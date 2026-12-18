@@ -45,11 +45,37 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] **Arsenal.** 15 armas de fogo e 3 facas, escolhidas no menu ou no B.
 - [ ] Equilibrar as armas depois de jogar em grupo. Os números estão em `src/sim/weapons.ts`.
 
+## Pedidos em andamento (antes da fase 4)
+
+- [x] Árvores no chão e morros mais perto, fora do muro
+- [ ] Bonecos blocados do Kenney, com personagem à escolha
+- [ ] Alt troca a câmera: primeira, segunda e terceira pessoa
+- [ ] Níveis de gráficos
+- [ ] Esc pausa, e Esc duas vezes sai da tela cheia, com aviso no canto
+- [ ] Nome novo (shitty fps shooter), fontes novas e HUD inspirado em Aviãozinho do Tráfico 3
+- [ ] Animações e sons no menu e no HUD, e placar do Tab mais completo
+- [ ] Elementos brasileiros nos mapas
+- [ ] Página de créditos
+- [ ] Contas com nome e senha, com as configurações salvas nelas
+- [ ] Sistema de amigos, e salas públicas, privadas e só pra amigos
+- [ ] Revisão de segurança de tudo isso
+
 ## Fase 4: regras de CS
 
 - [ ] **4.1 Rounds.** Sem respawn, tempo limite, vitória e troca de lado.
 - [ ] **4.2 Dinheiro e compra de armas.**
 - [ ] **4.3 Espectador** depois de morrer.
+
+## Celular e tablet
+
+Hoje o jogo só funciona com teclado e mouse.
+
+- [ ] **Controles na tela.** Alavanca pra andar, arrastar pra mirar, e botões de atirar, mirar, pular, agachar, correr, recarregar e trocar de arma. *Pronto quando:* dá pra matar um boneco de treino só com os polegares.
+- [ ] **Sem trava de mouse.** `app.ts` usa a trava pra saber se a pessoa está jogando. No toque precisa de outro sinal.
+- [ ] **Interface.** Menu e HUD que cabem em tela pequena deitada, com botões de pelo menos 44 px e longe do recorte da câmera. Aviso pra virar o aparelho.
+- [ ] **Desempenho.** Nível de gráficos mais baixo por padrão, e teste num celular de entrada.
+- [ ] **Tamanho e posição dos botões** nas opções.
+- [ ] **Equilíbrio.** Decidir se quem joga no toque ganha ajuda de mira contra quem usa mouse.
 
 ## Fase 5: extras
 
