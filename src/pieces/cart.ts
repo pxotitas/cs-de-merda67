@@ -9,7 +9,7 @@ export interface Cart extends Placement {
 }
 
 export const cart: PieceKind<Cart> = {
-  colliders: () => [box(1.5, 1.35, 2.2), box(1.9, 0.9, 0.9, 0, 0, 0.3)],
+  colliders: () => [box(1.5, 1.35, 2.2), box(1.9, 0.9, 0.9, 0, 0, 0.3), box(1.1, 0.45, 1.3, 0, 0, -1.7)],
   build: ({ load }) => {
     const parts: Part[] = [
       { geometry: chamferBox(1.4, 0.14, 2.2, 0.03, 0, 0.5), material: 'oak_planks' },

@@ -1,4 +1,4 @@
-import { box, chamferBox, lathe } from './geometry';
+import { chamferBox, lathe, octagon } from './geometry';
 import type { PieceKind, Placement } from './types';
 
 export interface Tower extends Placement {
@@ -7,7 +7,13 @@ export interface Tower extends Placement {
 }
 
 export const tower: PieceKind<Tower> = {
-  colliders: ({ height }) => [box(3.2, height, 3.2)],
+  colliders: ({ height }) => [
+    ...octagon(1.8, height - 0.6),
+    ...octagon(2.2, 2, height - 0.6),
+    ...octagon(1.5, 1, height + 1.4),
+    ...octagon(0.7, 2, height + 2.4),
+    ...octagon(0.2, 1.5, height + 4),
+  ],
   build: ({ height }) => [
     { geometry: lathe([[2, 0], [1.75, 0.7]], 8), material: 'stone_bricks_mossy' },
     { geometry: lathe([[1.75, 0.6], [1.6, height]], 8), material: 'stone_bricks' },

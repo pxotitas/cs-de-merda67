@@ -4,6 +4,17 @@ import type { Collider } from '../sim/types';
 
 type Point = readonly [number, number, number];
 
+/** Prisma de 8 lados feito de três caixas. radius é a distância até o meio de um lado. */
+export function octagon(radius: number, h: number, y = 0): Collider[] {
+  const side = radius * 0.83;
+  const middle = radius * 0.97;
+  return [
+    box(radius * 2, h, side, 0, y),
+    box(side, h, radius * 2, 0, y),
+    box(middle * 1.42, h, middle * 1.42, 0, y),
+  ];
+}
+
 export function box(
   w: number,
   h: number,

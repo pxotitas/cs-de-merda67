@@ -1,9 +1,13 @@
 import type { Collider } from '../sim/types';
+import { awning, type Awning } from './awning';
 import { barrel, type Barrel } from './barrel';
 import { bed, type Bed } from './bed';
+import { bench, type Bench } from './bench';
 import { block, type Block } from './block';
 import { bush, type Bush } from './bush';
 import { cart, type Cart } from './cart';
+import { column, type Column } from './column';
+import { container, type Container } from './container';
 import { crate, type Crate } from './crate';
 import { fence, type Fence } from './fence';
 import { floor, type Floor } from './floor';
@@ -27,19 +31,26 @@ import { shelf, type Shelf } from './shelf';
 import { stairs, type Stairs } from './stairs';
 import { stall, type Stall } from './stall';
 import { table, type Table } from './table';
+import { tank, type Tank } from './tank';
+import { tomb, type Tomb } from './tomb';
 import { tower, type Tower } from './tower';
 import { tree, type Tree } from './tree';
 import { wardrobe, type Wardrobe } from './wardrobe';
 import { well, type Well } from './well';
+import { windmill, type Windmill } from './windmill';
 import { placeCollider } from './transform';
 import type { Part, PieceKind } from './types';
 
 export type Piece =
+  | Awning
   | Barrel
   | Bed
+  | Bench
   | Block
   | Bush
   | Cart
+  | Column
+  | Container
   | Crate
   | Fence
   | Floor
@@ -63,17 +74,24 @@ export type Piece =
   | Stairs
   | Stall
   | Table
+  | Tank
+  | Tomb
   | Tower
   | Tree
   | Wardrobe
-  | Well;
+  | Well
+  | Windmill;
 
 const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = {
+  awning,
   barrel,
   bed,
+  bench,
   block,
   bush,
   cart,
+  column,
+  container,
   crate,
   fence,
   floor,
@@ -97,10 +115,13 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   stairs,
   stall,
   table,
+  tank,
+  tomb,
   tower,
   tree,
   wardrobe,
   well,
+  windmill,
 };
 
 function kindOf(piece: Piece): PieceKind<Piece> {

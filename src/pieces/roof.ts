@@ -31,13 +31,17 @@ export const roof: PieceKind<Roof> = {
         ),
       );
     const inner = d / 2 - 0.35;
+    const reach = half - 0.3;
+    const under = ((h - thick) * 0.3) / half + 0.04;
     const filling = convex(
       [-inner, inner].flatMap(
         (z) =>
           [
-            [-half + 0.3, 0, z],
-            [half - 0.3, 0, z],
-            [0, h - thick, z],
+            [-reach, 0, z],
+            [reach, 0, z],
+            [-reach, under, z],
+            [reach, under, z],
+            [0, h - thick + 0.04, z],
           ] as [number, number, number][],
       ),
     );

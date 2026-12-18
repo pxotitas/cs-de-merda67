@@ -7,7 +7,10 @@ export interface Tree extends Placement {
 }
 
 export const tree: PieceKind<Tree> = {
-  colliders: ({ height = 5 }) => [box(0.6, height * 0.6, 0.6)],
+  colliders: ({ height = 5 }) => {
+    const r = height * 0.28;
+    return [box(0.6, height * 0.6, 0.6), box(r * 1.5, r * 1.1, r * 1.5, 0, height * 0.72 - r * 0.5)];
+  },
   build: ({ at, height = 5 }) => {
     const random = seeded(at[0], at[2]);
     const trunk = height * 0.6;

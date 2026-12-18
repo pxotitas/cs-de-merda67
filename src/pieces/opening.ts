@@ -4,6 +4,14 @@ import type { Collider } from '../sim/types';
 import { box, chamferBox, projectUv } from './geometry';
 import type { Part, PieceKind, Placement, Size } from './types';
 
+const ARCH_STEPS = 5;
+/** O arco só começa a fechar acima disso, pra ninguém de pé enfiar a cabeça na curva. */
+const HEADROOM = 1.95;
+
+function archRise({ width, height }: Opening['hole']): number {
+  return Math.max(0.2, Math.min(width / 2, height - HEADROOM));
+}
+
 /** Parede com um vão: arco, porta ou janela (quando sill > 0). */
 export interface Opening extends Placement {
   kind: 'opening';
@@ -22,6 +30,19 @@ export const opening: PieceKind<Opening> = {
     const parts: Collider[] = [box(side, h, d, -offset), box(side, h, d, offset)];
     if (top < h) parts.push(box(hole.width, h - top, d, 0, top));
     if (sill > 0) parts.push(box(hole.width, sill, d));
+    if (hole.round) {
+      const half = hole.width / 2;
+      const rise = archRise(hole);
+      for (let i = 0; i < ARCH_STEPS; i++) {
+        // Do meio pra fora, cada fatia desce até o ponto mais baixo da curva nela.
+        const inner = (half * (i + 1)) / (ARCH_STEPS + 1);
+        const outer = (half * (i + 2)) / (ARCH_STEPS + 1);
+        const bottom = top - rise + rise * Math.sqrt(1 - (inner / half) ** 2);
+        for (const side of [-1, 1]) {
+          parts.push(box(outer - inner, top - bottom, d, (side * (inner + outer)) / 2, bottom));
+        }
+      }
+    }
     return parts;
   },
   build: ({ size: [w, h, d], hole, material, trim }) => {
@@ -34,10 +55,10 @@ export const opening: PieceKind<Opening> = {
     const bottom = sill > 0 ? sill : 0.001;
     cut.moveTo(-half, bottom);
     if (hole.round) {
-      const radius = Math.min(half, hole.height * 0.5);
+      const rise = archRise(hole);
       for (let i = 0; i <= 6; i++) {
         const a = Math.PI - (i / 6) * Math.PI;
-        cut.lineTo(Math.cos(a) * half, top - radius + Math.sin(a) * radius);
+        cut.lineTo(Math.cos(a) * half, top - rise + Math.sin(a) * rise);
       }
     } else {
       cut.lineTo(-half, top).lineTo(half, top);

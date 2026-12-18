@@ -1,4 +1,4 @@
-import { box, chamferBox, lathe } from './geometry';
+import { chamferBox, lathe, octagon } from './geometry';
 import type { Part, PieceKind, Placement } from './types';
 
 export interface Fountain extends Placement {
@@ -9,7 +9,7 @@ const SIDES = 8;
 const RADIUS = 2.3;
 
 export const fountain: PieceKind<Fountain> = {
-  colliders: () => [box(4.5, 0.75, 3.1), box(3.1, 0.75, 4.5), box(0.9, 2.5, 0.9)],
+  colliders: () => [...octagon(RADIUS, 0.75), ...octagon(0.5, 1.5), ...octagon(0.95, 0.55, 1.5), ...octagon(0.26, 0.8, 2)],
   build: () => {
     const side = 2 * RADIUS * Math.tan(Math.PI / SIDES);
     const rim: Part[] = Array.from({ length: SIDES }, (_, i) => ({
