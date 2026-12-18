@@ -220,12 +220,13 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       screenClock = 0.3;
       setScreenPlaying(stage.nearestScreen() < SCREEN_RANGE);
     }
+    // Mudar o tamanho apaga a tela: depois do desenho, piscaria um quadro preto.
+    if (settings.resolution === 'auto' && autoScale.track(dt * 1000)) stage.setResolution(resolution(), settings.crisp);
     drawFrame(dt);
     const waiting = session.match?.[1] === 1;
     presenter.update(combat, controls.look.yaw, waiting);
     matchHud.update(session.match, ownTeam());
     debug.update(dt, performance.now() - begin, player, stage, self()?.ping ?? 0);
-    if (settings.resolution === 'auto' && autoScale.track(dt * 1000)) stage.setResolution(resolution(), settings.crisp);
     if (settings.fps !== 'vsync') stage.markFrame();
   }, () => stage.gpuReady());
 
