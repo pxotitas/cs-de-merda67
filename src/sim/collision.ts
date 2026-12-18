@@ -75,8 +75,9 @@ export function moveHorizontal(
   }
 
   const top = Math.max(...touching.map((c) => topAt(c, nx, nz)));
-  const canStep = grounded || touching.every((c) => c.uphill);
-  if (canStep && top - body.y <= PLAYER.stepHeight && isFree(world, nx, top, nz, height)) {
+  const slope = touching.every((c) => c.uphill);
+  const reach = grounded || slope ? PLAYER.stepHeight : PLAYER.airStepHeight;
+  if (top - body.y <= reach && isFree(world, nx, top, nz, height)) {
     body.x = nx;
     body.y = top;
     body.z = nz;

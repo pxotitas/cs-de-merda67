@@ -23,11 +23,11 @@ const surfRoute: Piece[] = [
   { kind: 'ramp', at: [0, TOP - 14, 20.5], size: [7, 6.5, 12], material: 'wool_blue' },
 ];
 
-/** Caminho de bhop: cada bloco fica um pulo correndo à frente e um pouco mais baixo. */
-const bhopRoute: Piece[] = Array.from({ length: 9 }, (_, i): Piece => ({
+/** Caminho de bhop: a distância cresce porque cada pulo emendado sai mais rápido. */
+const bhopRoute: Piece[] = [54.2, 48.8, 43, 36.8, 30.2, 23.3, 16].map((z, i): Piece => ({
   kind: 'block',
-  at: [-9.5 + Math.sin(i * 1.1) * 0.4, TOP - 2 - i * 1.45, 54.2 - i * 4.9],
-  size: [2.6, 0.6, 2.6],
+  at: [-9.5 + Math.sin(i * 1.1) * 0.4, TOP - 2 - i * 1.45, z],
+  size: [2.8, 0.6, 3],
   material: i % 2 ? 'stone_bricks' : 'oak_planks',
   cut: 0.12,
 }));

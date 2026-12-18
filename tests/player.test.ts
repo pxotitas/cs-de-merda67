@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MOVE, PLAYER, TICK } from '../src/sim/config';
 import { createPlayer, stepPlayer } from '../src/sim/player';
 import { splitColliders } from '../src/sim/world';
-import type { Collider, PlayerInput } from '../src/sim/types';
+import type { Collider, PlayerInput, PlayerState } from '../src/sim/types';
 
 const ground: Collider = { minX: -50, maxX: 50, minY: -1, maxY: 0, minZ: -50, maxZ: 50 };
 const idle: PlayerInput = { forward: 0, right: 0, yaw: 0, jump: false, crouch: false, walk: false };
@@ -95,20 +95,56 @@ describe('movimento', () => {
     expect(jump(true)).toBe(1.5);
   });
 
-  it('bhop: segurar o pulo mantém a velocidade, e virar o mouse junto aumenta', () => {
+  /** Segura W e espaço por um tempo e devolve a velocidade final. */
+  function hop(world: Collider[], seconds: number, player: PlayerState, input: Partial<PlayerInput> = {}) {
+    run(world, { forward: 1, jump: true, ...input }, seconds, player);
+    return Math.hypot(player.vx, player.vz);
+  }
+
+  it('bhop: segurando W e espaço, cada pulo emendado acelera até o limite', () => {
+    const { player } = run([ground], { forward: 1 }, 1);
+    expect(hop([ground], 1.6, player)).toBeGreaterThan(MOVE.runSpeed + 0.3);
+    expect(hop([ground], 5, player)).toBeCloseTo(MOVE.hopMaxSpeed, 1);
+  });
+
+  it('correr no chão não passa da velocidade normal', () => {
+    const { player } = run([ground], { forward: 1 }, 3);
+    expect(Math.hypot(player.vx, player.vz)).toBeCloseTo(MOVE.runSpeed, 1);
+  });
+
+  it('bhop: quem bateu recupera a velocidade sem soltar o espaço', () => {
+    const player = { ...createPlayer(0, 0.5, 0), vz: -1 };
+    expect(hop([ground], 0.5, player)).toBeGreaterThan(MOVE.runSpeed * 0.95);
+  });
+
+  it('bhop: virando a mira com W, a trajetória acompanha sem perder velocidade', () => {
+    const { player } = run([ground], { forward: 1 }, 1);
+    const before = hop([ground], 3, player);
+    let yaw = 0;
     const world = splitColliders([ground]);
-    const hop = (strafe: boolean) => {
-      const { player } = run([ground], { forward: 1 }, 1);
-      let yaw = 0;
-      for (let i = 0; i < 2 / TICK; i++) {
-        if (strafe) yaw = Math.atan2(-player.vx, -player.vz) + 0.02;
-        const keys = strafe ? { right: -1 } : { forward: 1 };
-        stepPlayer(player, { ...idle, ...keys, yaw, jump: true }, world, TICK);
-      }
-      return Math.hypot(player.vx, player.vz);
-    };
-    expect(hop(false)).toBeCloseTo(MOVE.runSpeed, 1);
-    expect(hop(true)).toBeGreaterThan(MOVE.runSpeed * 1.4);
+    for (let i = 0; i < 1 / TICK; i++) {
+      yaw += Math.PI / 2 / (1 / TICK);
+      stepPlayer(player, { ...idle, forward: 1, jump: true, yaw }, world, TICK);
+    }
+    expect(Math.hypot(player.vx, player.vz)).toBeGreaterThanOrEqual(before - 0.1);
+    expect(player.vx / Math.hypot(player.vx, player.vz)).toBeLessThan(-0.9);
+  });
+
+  it('bhop: de lado e virando o mouse, passa do limite do W', () => {
+    const { player } = run([ground], { forward: 1 }, 1);
+    hop([ground], 6, player);
+    const world = splitColliders([ground]);
+    for (let i = 0; i < 3 / TICK; i++) {
+      const yaw = Math.atan2(-player.vx, -player.vz) + 0.02;
+      stepPlayer(player, { ...idle, right: -1, yaw, jump: true }, world, TICK);
+    }
+    expect(Math.hypot(player.vx, player.vz)).toBeGreaterThan(MOVE.hopMaxSpeed + 1);
+  });
+
+  it('raspar numa quina desvia em vez de parar', () => {
+    const post: Collider = { minX: 0.1, maxX: 0.4, minY: 0, maxY: 3, minZ: -3, maxZ: -2.7 };
+    const { player } = run([ground, post], { forward: 1 }, 1.2);
+    expect(player.z).toBeLessThan(-4);
   });
 });
 

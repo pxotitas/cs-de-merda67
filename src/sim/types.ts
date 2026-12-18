@@ -30,6 +30,8 @@ export interface PlayerState {
   vz: number;
   grounded: boolean;
   crouched: boolean;
+  /** Ticks seguidos no chão, pra saber se o pulo foi emendado. */
+  groundTicks: number;
 }
 
 /** Colliders separados pelo jeito de tocar: chão e parede, ou rampa de surf. */

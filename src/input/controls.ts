@@ -4,6 +4,8 @@ import type { PlayerInput } from '../sim/types';
 const MAX_PITCH = Math.PI / 2 - 0.02;
 const RADIANS_PER_PIXEL = 0.0022;
 const SETTLE_MS = 120;
+/** Apertar o pulo um pouco antes de cair ainda vale (em ticks). */
+const JUMP_BUFFER = 7;
 
 /** Teclado e mouse. Fora da tela cheia, agachar é só no C: Ctrl+W fecharia a aba. */
 export class Controls {
@@ -11,12 +13,13 @@ export class Controls {
   sensitivity = 1;
   private readonly keys = new Set<string>();
   private lockedAt = 0;
-  private wheelJump = false;
+  private jumpTicks = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     addEventListener('keydown', (e) => {
       if (!this.locked) return;
       if (!e.metaKey) e.preventDefault();
+      if (e.code === 'Space' && !e.repeat) this.jumpTicks = JUMP_BUFFER;
       this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
@@ -26,7 +29,7 @@ export class Controls {
       this.lockedAt = performance.now();
     });
     document.addEventListener('wheel', () => {
-      if (this.locked) this.wheelJump = true;
+      if (this.locked) this.jumpTicks = JUMP_BUFFER;
     });
     document.addEventListener('mousemove', (e) => {
       if (!this.locked) return;
@@ -55,8 +58,8 @@ export class Controls {
   read(): PlayerInput {
     const axis = (positive: string, negative: string) =>
       Number(this.keys.has(positive)) - Number(this.keys.has(negative));
-    const jump = this.keys.has('Space') || this.wheelJump;
-    this.wheelJump = false;
+    const jump = this.keys.has('Space') || this.jumpTicks > 0;
+    this.jumpTicks = Math.max(0, this.jumpTicks - 1);
     return {
       forward: axis('KeyW', 'KeyS'),
       right: axis('KeyD', 'KeyA'),
