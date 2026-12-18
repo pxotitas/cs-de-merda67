@@ -1,6 +1,8 @@
 import type { Piece } from '../pieces';
 import { opposite } from '../pieces/transform';
-import type { GameMap, Spawn } from './types';
+import type { Placement } from '../pieces/types';
+import { bothHalves, bothSpawns } from './symmetry';
+import type { GameMap } from './types';
 
 const X = 20;
 const Z = 28;
@@ -54,14 +56,18 @@ const gate: Piece[] = [
 
 const spawnArea: Piece[] = [
   { kind: 'floor', at: [0, 0, 23.5], size: [13, 7.5], material: 'cobblestone' },
-  { kind: 'lamp', at: [6, 0, 22] },
-  { kind: 'lamp', at: [-6, 0, 22] },
+  { kind: 'lamp', at: [2.7, 0, 21.4] },
+  { kind: 'lamp', at: [-2.7, 0, 21.4] },
   { kind: 'tree', at: [-11, 0, 25], height: 5.5 },
   { kind: 'tree', at: [12, 0, 25.5], height: 4.8 },
   { kind: 'crate', at: [8.6, 0, 26.6], size: 1.2 },
   { kind: 'crate', at: [9.9, 0, 26.8] },
   { kind: 'barrel', at: [-8, 0, 27.2] },
-  { kind: 'bush', at: [-17, 0, 26], size: 1.2 },
+  { kind: 'picture', at: [6.4, 0.2, 20.55], turn: 2, size: [3, 2.8], image: 'baldi', frame: 0.18 },
+  { kind: 'table', at: [-9.2, 0, 22.6], stools: true },
+  { kind: 'cart', at: [16.8, 0, 25.4], turn: 1, load: 'hay' },
+  { kind: 'hedge', at: [-17.6, 0, 24.5], turn: 1, length: 5 },
+  { kind: 'bush', at: [-17, 0, 27], size: 1.2 },
   { kind: 'bush', at: [16.5, 0, 22.5] },
   { kind: 'plants', at: [-13, 0, 24], area: [9, 6], count: 14, material: 'grass' },
   { kind: 'plants', at: [14, 0, 25], area: [6, 4], count: 8, material: 'golden_poppy' },
@@ -79,13 +85,18 @@ const house: Piece[] = [
   { kind: 'roof', at: [11.5, 3.4, 11.5], size: [8.4, 2.7, 8.2], material: 'roof_tiles', gable: 'plaster' },
   { kind: 'block', at: [13.4, 4, 13.2], size: [0.8, 2.5, 0.8], material: 'cobblestone' },
   { kind: 'block', at: [13.4, 6.45, 13.2], size: [1, 0.2, 1], material: 'stone' },
-  { kind: 'crate', at: [13.9, 0.06, 13.9] },
-  { kind: 'barrel', at: [13.9, 0.06, 9.1] },
-  { kind: 'barrel', at: [9, 0.06, 14] },
+  { kind: 'rug', at: [11, 0.06, 11.4], size: [2.8, 2.2], cloth: 'wool_blue' },
+  { kind: 'bed', at: [13.9, 0.06, 9.7], cloth: 'wool_blue' },
+  { kind: 'shelf', at: [9.45, 0.06, 8.65] },
+  { kind: 'wardrobe', at: [9.3, 0.06, 14], cloth: 'wool_blue' },
+  { kind: 'table', at: [13, 0.06, 13], width: 1.7, stools: true },
 ];
 
 const terrace: Piece[] = [
-  { kind: 'block', at: [-14, 0, 10], size: [8, 1.9, 8], material: 'cobblestone_mossy' },
+  { kind: 'block', at: [-17.75, 0, 10], size: [0.5, 1.9, 8], material: 'cobblestone_mossy', cut: 0.02 },
+  { kind: 'block', at: [-13, 0, 10], size: [6, 1.9, 8], material: 'cobblestone_mossy' },
+  // Esconderijo: túnel baixo, só passa agachado.
+  { kind: 'block', at: [-16.75, 1.4, 10], size: [1.5, 0.5, 7.9], material: 'dark_planks', cut: 0.02 },
   { kind: 'block', at: [-14, 1.85, 10], size: [8.16, 0.2, 8.16], material: 'stone_bricks' },
   { kind: 'stairs', at: [-14, 0, 15.5], size: [3, 2.05, 3], material: 'stone_bricks' },
   { kind: 'stairs', at: [-8, 0, 10], turn: 1, size: [3, 2.05, 4], material: 'oak_planks', smooth: true },
@@ -99,6 +110,16 @@ const terrace: Piece[] = [
 ];
 
 const lanes: Piece[] = [
+  { kind: 'hay', at: [-6.4, 0, 13.6], turn: 1 },
+  { kind: 'well', at: [-16.6, 0, 3.2], stone: 'cobblestone' },
+  { kind: 'cart', at: [17, 0, 5.4], turn: 2, load: 'burlap' },
+  { kind: 'hedge', at: [10.2, 0, 4.4], length: 4.4 },
+  { kind: 'hedge', at: [-16.4, 0, 18.4], length: 4.8, height: 1.9 },
+  { kind: 'hedge', at: [10.5, 0, 17.6], length: 5, height: 1.8 },
+  { kind: 'table', at: [6.4, 0, 9.6], turn: 1, width: 1.8 },
+  { kind: 'pot', at: [7.5, 0, 14.4] },
+  { kind: 'pot', at: [7.4, 0, 8.4], size: 0.8 },
+  { kind: 'pot', at: [16.6, 0, 13.8], size: 0.9 },
   { kind: 'floor', at: [0, 0, 13], size: [4.4, 14.5], material: 'cobblestone', layer: 2 },
   { kind: 'floor', at: [5.6, 0, 11.5], size: [5, 2.2], material: 'cobblestone' },
   { kind: 'floor', at: [17.2, 0, 11], size: [3.4, 17], material: 'dirt' },
@@ -152,22 +173,36 @@ const scenery: Piece[] = [
   }),
 ];
 
-const half: Piece[] = [...walls, ...gate, ...spawnArea, ...house, ...terrace, ...lanes];
-
-function toRed(piece: Piece): Piece {
-  const turned = opposite(piece);
-  return turned.kind === 'stall' ? { ...turned, cloth: 'wool_red' } : turned;
-}
-
-const blueSpawns: Spawn[] = [-4, -2, 0, 2, 4].map((x) => ({ team: 'blue', x, y: 0.1, z: 25, yaw: 0 }));
+const posters: Placement[] = [
+  { at: [19.96, 1.3, 7.6], turn: 1 },
+  { at: [19.96, 1.3, 17], turn: 1 },
+  { at: [-19.96, 1.3, 7], turn: 3 },
+  { at: [-19.96, 1.3, 16], turn: 3 },
+  { at: [14.56, 1.35, 13.6], turn: 1 },
+  { at: [7.96, 1.2, 13.7], turn: 1 },
+  { at: [9, 1.1, 19.51] },
+  { at: [-6, 1.3, 27.96] },
+  { at: [-12, 0.3, 5.96] },
+];
 
 export const vila: GameMap = {
+  id: 'vila',
   name: 'vila',
+  about: 'praça, casas e becos. bom pra qualquer número de gente.',
   halfSize: [X, Z],
-  pieces: [...half, ...half.map(toRed), ...center],
+  pieces: [...bothHalves([...walls, ...gate, ...spawnArea, ...house, ...terrace, ...lanes]), ...center],
   scenery,
-  spawns: [
-    ...blueSpawns,
-    ...blueSpawns.map((s): Spawn => ({ ...s, team: 'red', x: -s.x, z: -s.z, yaw: Math.PI })),
-  ],
+  posterSpots: [...posters, ...posters.map(opposite)],
+  spawns: bothSpawns([0, -2, 2, -4, 4].map((x) => [x, 0.1, 25.5] as const)),
+  ground: 'grass_top',
+  voidY: -10,
+  atmosphere: {
+    horizon: '#cfe6ee',
+    zenith: '#5fa6dc',
+    sun: '#ffe9c4',
+    sunPower: 2.6,
+    ambient: '#d4ebff',
+    bounce: '#8c7a5c',
+    fog: [45, 150],
+  },
 };

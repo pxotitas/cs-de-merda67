@@ -1,4 +1,6 @@
 import type { Piece } from '../pieces';
+import type { Placement } from '../pieces/types';
+import type { SolidMaterial } from '../render/materials';
 
 export type Team = 'blue' | 'red';
 
@@ -10,13 +12,32 @@ export interface Spawn {
   yaw: number;
 }
 
+export interface Atmosphere {
+  horizon: string;
+  zenith: string;
+  sun: string;
+  sunPower: number;
+  ambient: string;
+  bounce: string;
+  fog: readonly [near: number, far: number];
+}
+
 export interface GameMap {
+  id: string;
   name: string;
+  about: string;
   /** Peças com collider, dentro da área jogável. */
   pieces: Piece[];
-  /** Cenário de fora do muro, sem collider. */
+  /** Cenário de fora da barreira, sem collider. */
   scenery: Piece[];
+  /** Paredes onde os quadros podem aparecer. A cada partida, alguns são sorteados. */
+  posterSpots: Placement[];
   spawns: Spawn[];
-  /** Metade do tamanho da área jogável. */
+  /** Metade da área jogável. Uma barreira invisível fecha esse limite. */
   halfSize: readonly [x: number, z: number];
+  /** Material do chão, ou null pra mapa suspenso. */
+  ground: SolidMaterial | null;
+  /** Abaixo dessa altura o jogador volta pro spawn. */
+  voidY: number;
+  atmosphere: Atmosphere;
 }
