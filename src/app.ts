@@ -25,6 +25,7 @@ import type { Session, SessionHooks } from './session/session';
 import { currentWeapon, spreadOf } from './sim/combat';
 import { PLAYER } from './sim/config';
 import { createSolo } from './session/solo';
+import { canSee } from './sight';
 import { SkyWrath } from './skyWrath';
 import { ObjectivePresenter, type Holder } from './objectivePresenter';
 import { lookThrough, Spectator } from './spectator';
@@ -171,7 +172,8 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const cramped = behind < BODY_ROOM;
     const seen = watched && cramped ? others.filter(({ id }) => id !== watched.id) : others;
     const bodies = shown === 'primeira' || (!watched && cramped) ? seen : [...seen, ownBody()];
-    stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt);
+    const peeking = shown !== 'primeira' && !watched;
+    stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt, peeking ? outOfSight(eye, forward) : undefined);
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
     objective.update(session, ownTeam(), holderOf, dt);
@@ -198,6 +200,12 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const to = start.addScaledVector(way, Math.max(AIM_NEAREST, distance)).sub(eye).normalize();
     const turn = Math.atan2(-to.x, -to.z) - Math.atan2(-way.x, -way.z);
     return { yaw: Math.atan2(Math.sin(turn), Math.cos(turn)), pitch: Math.asin(to.y) - Math.asin(way.y) };
+  }
+
+  /** Inimigos que a câmera de fora mostraria mas os olhos do boneco não alcançam. */
+  function outOfSight(eye: Vector3, way: Vector3): Set<number> {
+    const enemies = others.filter(({ id }) => session.members.find((member) => member.id === id)?.team !== ownTeam());
+    return new Set(enemies.filter((enemy) => !canSee(session.world, eye, way, enemy)).map(({ id }) => id));
   }
 
   /** Neste modo quem morre só volta no próximo round. */

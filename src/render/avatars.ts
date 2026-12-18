@@ -26,6 +26,7 @@ interface Avatar {
   weapon: number;
   x: number;
   z: number;
+  hidden: boolean;
 }
 
 /** Os outros jogadores. Cada um custa um desenho, mais a sombra no chão e o nome. */
@@ -70,7 +71,7 @@ export class Avatars {
     const root = new Group();
     root.add(body, shadow, tag);
     this.group.add(root);
-    return { root, body, material, gun, shadow, rig, tag, look, team, weapon: -1, x: 0, z: 0 };
+    return { root, body, material, gun, shadow, rig, tag, look, team, weapon: -1, x: 0, z: 0, hidden: false };
   }
 
   private remove(id: number): void {
@@ -86,7 +87,7 @@ export class Avatars {
     for (const id of [...this.avatars.keys()]) this.remove(id);
   }
 
-  update(views: readonly RemoteView[], members: readonly Member[], own: { id: number; team: Team }, eye: Vector3, forward: Vector3, dt: number): void {
+  update(views: readonly RemoteView[], members: readonly Member[], own: { id: number; team: Team }, eye: Vector3, forward: Vector3, dt: number, hidden: ReadonlySet<number> = new Set()): void {
     const present = new Set(views.map((view) => view.id));
     for (const id of [...this.avatars.keys()]) if (!present.has(id)) this.remove(id);
 
@@ -100,6 +101,7 @@ export class Avatars {
         avatar = this.create(look, member);
         this.avatars.set(view.id, avatar);
       }
+      avatar.hidden = hidden.has(view.id);
       const { root, body, rig, tag, shadow, gun } = avatar;
       if (avatar.weapon !== view.weapon) {
         avatar.weapon = view.weapon;
@@ -123,6 +125,6 @@ export class Avatars {
 
   /** A neblina já cobriu quem está mais longe que isto. */
   hideBeyond(eye: Vector3, distance: number): void {
-    for (const { root } of this.avatars.values()) root.visible = root.position.distanceTo(eye) < distance;
+    for (const { root, hidden } of this.avatars.values()) root.visible = !hidden && root.position.distanceTo(eye) < distance;
   }
 }
