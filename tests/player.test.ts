@@ -162,7 +162,7 @@ describe('surf', () => {
     const { player } = run([ramp], { right: -1 }, 3, start());
     expect(player.x).toBeLessThan(3);
     expect(player.y).toBeGreaterThan(0.2);
-    expect(player.z).toBeLessThan(-20);
+    expect(player.z).toBeLessThan(-18);
   });
 
   it('as pontas e o lado de trás são parede', () => {

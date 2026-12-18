@@ -10,7 +10,7 @@ export const PLAYER = {
   /** Degrau que dá pra vencer no ar, pra não enroscar em meio-fio pulando. */
   airStepHeight: 0.3,
   /** Quina de até este tamanho empurra o jogador pro lado em vez de parar. */
-  cornerSlip: 0.28,
+  cornerSlip: 0.42,
 };
 
 export const MOVE = {
