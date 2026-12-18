@@ -20,6 +20,8 @@ export const torres = plan({
     block([0, 0, 37.5], [12, 3.4, 0.6], 'stone_bricks'),
     { kind: 'tree', at: [-7, 0, 34], height: 5 },
     { kind: 'bush', at: [7, 0, 34.4] },
+    { kind: 'bench', at: [7.6, 0, 30], turn: 1 },
+    { kind: 'prop', model: 'fogueira', at: [-5.8, 0, 31] },
     // Ponte a pé, com cobertura no meio.
     block([0, -0.5, 17], [3.4, 0.5, 16], 'oak_planks', 0.02),
     ...crates([-1, 18.6, 1.1], [1, 14, 1]),

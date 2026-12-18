@@ -46,7 +46,9 @@ function gate(z: number): Piece[] {
   return [
     { kind: 'opening', at: [0, 0, z], size: [5, 4.4, 1.2], hole: { width: 3, height: 3.2, round: true }, material: 'stone_bricks' },
     { kind: 'roof', at: [0, 4.4, z], size: [1.8, 0.9, 5.4], turn: 1, material: 'roof_tiles', gable: 'stone_bricks' },
-    ...[14, -14, 25, -25].map((x): Piece => ({
+    // Atrás deste pedaço fica o fundo de uma casa: um arco aqui daria pra parede.
+    { kind: 'block', at: [14, 0, z], size: [4, 3.4, 0.9], material: 'stone_bricks' },
+    ...[-14, 25, -25].map((x): Piece => ({
       kind: 'opening',
       at: [x, 0, z],
       size: [4, 3.8, 1],

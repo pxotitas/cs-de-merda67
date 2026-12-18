@@ -5,6 +5,7 @@ import { barTable, type BarTable } from './barTable';
 import { bed, type Bed } from './bed';
 import { bench, type Bench } from './bench';
 import { block, type Block } from './block';
+import { building, type Building } from './building';
 import { bush, type Bush } from './bush';
 import { cannon, type Cannon } from './cannon';
 import { car, type Car } from './car';
@@ -33,6 +34,7 @@ import { picture, type Picture } from './picture';
 import { plants, type Plants } from './plants';
 import { pole, type Pole } from './pole';
 import { pot, type Pot } from './pot';
+import { prop, type Prop } from './prop';
 import { ramp, type Ramp } from './ramp';
 import { rock, type Rock } from './rock';
 import { roof, type Roof } from './roof';
@@ -62,6 +64,7 @@ export type Piece =
   | Bed
   | Bench
   | Block
+  | Building
   | Bush
   | Cannon
   | Car
@@ -90,6 +93,7 @@ export type Piece =
   | Plants
   | Pole
   | Pot
+  | Prop
   | Ramp
   | Rock
   | Roof
@@ -117,6 +121,7 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   bed,
   bench,
   block,
+  building,
   bush,
   cannon,
   car,
@@ -145,6 +150,7 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   plants,
   pole,
   pot,
+  prop,
   ramp,
   rock,
   roof,

@@ -167,6 +167,7 @@ const bazaar: Piece[] = [
     at: [3, 4.1, z],
     size: [8.4, 2.6],
     cloth: i % 2 ? 'wool_red' : 'wool_blue',
+    legs: true,
   })),
   { kind: 'stall', at: [0, 0, 25], turn: 3, width: 3, cloth: 'burlap' },
   { kind: 'stall', at: [6, 0, 30.4], turn: 1, width: 3, cloth: 'burlap' },

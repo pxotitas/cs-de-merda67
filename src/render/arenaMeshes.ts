@@ -7,9 +7,10 @@ import { chamferBox, lathe } from '../pieces/geometry';
 import type { Part } from '../pieces/types';
 import type { LooseThings } from '../session/session';
 import { WEAPONS } from '../sim/weapons';
+import { flyingGeometry } from './flyingModels';
 import { Mesher } from './mesher';
 import { SUN_DIRECTION } from './sun';
-import { weaponGeometry } from './weaponMesh';
+
 
 const DROP_PARTS: Record<DropKind, () => Part[]> = {
   munição: () => [
@@ -28,6 +29,8 @@ const DROP_PARTS: Record<DropKind, () => Part[]> = {
 };
 /** Coisa voando fica maior que o real, senão ninguém vê chegando. */
 const FLYING_SCALE = 1.7;
+/** Pastel sai girando, porque ninguém joga pastel de ponta. */
+const TUMBLING = 'pasteleira';
 /** Quanto do caminho até a posição nova anda por segundo. */
 const CHASE = 26;
 
@@ -72,7 +75,7 @@ export class ArenaMeshes {
 
   update({ flying, broken, drops }: LooseThings, dt: number, seconds: number): void {
     if (broken.join() !== this.shownBroken) this.buildBarrels(broken);
-    this.sync(this.moving, flying, (weapon) => weaponGeometry(weapon));
+    this.sync(this.moving, flying, flyingGeometry);
     this.sync(this.dropped, drops, (kind) => this.dropGeometry[kind]);
     const ease = 1 - Math.exp(-CHASE * dt);
     for (const [id, weapon, x, y, z] of flying) {
@@ -81,7 +84,7 @@ export class ArenaMeshes {
       const way = to.clone().sub(mesh.position);
       mesh.position.addScaledVector(way, ease);
       mesh.scale.setScalar(FLYING_SCALE);
-      const spins = WEAPONS[weapon].projectile!.bounce > 0 || WEAPONS[weapon].projectile!.effect === 'spring';
+      const spins = WEAPONS[weapon].projectile!.bounce > 0 || WEAPONS[weapon].projectile!.effect === 'spring' || WEAPONS[weapon].id === TUMBLING;
       if (spins) mesh.rotation.set(seconds * 9 + id, seconds * 6, 0);
       // A frente dos modelos é -z, e lookAt aponta o +z da malha.
       else if (way.lengthSq() > 1e-4) mesh.lookAt(mesh.position.clone().sub(way));

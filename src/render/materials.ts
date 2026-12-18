@@ -73,9 +73,11 @@ const VARIED: readonly SolidMaterial[] = [
   'stone',
   'stone_bricks',
 ];
-const ARRAY_MATERIALS = [...BLOCK_TEXTURES, ...GLOWING, ...CUTOUT] as const;
+/** Cores chapadas de src/render/palette.ts, pintadas na hora em vez de vir de arquivo. */
+export const FLAT = 'palette';
+const ARRAY_MATERIALS = [...BLOCK_TEXTURES, ...GLOWING, ...CUTOUT, FLAT] as const;
 
-/** Arquivos na ordem em que vão pra placa de vídeo. No máximo 64: os bits de cima são marcas. */
+/** Na ordem em que vão pra placa de vídeo. */
 export const ARRAY_TEXTURES = ARRAY_MATERIALS.flatMap((name) =>
   isVaried(name) ? [name, `${name}_2`, `${name}_3`] : [name],
 );

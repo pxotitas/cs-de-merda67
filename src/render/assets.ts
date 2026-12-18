@@ -8,9 +8,10 @@ import {
   TextureLoader,
   type Texture,
 } from 'three';
-import { ARRAY_TEXTURES, POSTERS, SCREEN, type PictureMaterial } from './materials';
+import { ARRAY_TEXTURES, FLAT, POSTERS, SCREEN, type PictureMaterial } from './materials';
+import { loadKit } from '../pieces/kit';
 import { PEOPLE } from '../sim/characters';
-import { PALETTE, PALETTE_COLUMNS } from './trolls';
+import { drawPalette } from './palette';
 import { createScreenTexture } from './screen';
 
 /** Lado das texturas: as originais, e as pintadas por cima delas. */
@@ -44,7 +45,7 @@ async function loadPixels(url: string, size: number): Promise<Uint8ClampedArray>
 export async function loadBlocks(detail: Detail): Promise<DataArrayTexture> {
   const size = SIZE[detail];
   const folder = detail === 'hd' ? 'textures-hd' : 'textures';
-  const layers = await Promise.all(ARRAY_TEXTURES.map((name) => loadPixels(`/${folder}/${name}.png`, size)));
+  const layers = await Promise.all(ARRAY_TEXTURES.map((name) => (name === FLAT ? drawPalette(size) : loadPixels(`/${folder}/${name}.png`, size))));
   const texture = toArrayTexture(layers, size);
   texture.wrapS = texture.wrapT = RepeatWrapping;
   return texture;
@@ -86,16 +87,6 @@ function drawVest(context: CanvasRenderingContext2D, color: string): Uint8Clampe
   return context.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE).data;
 }
 
-/** As cores das fantasias em quadrados. */
-function drawPalette(context: CanvasRenderingContext2D): Uint8ClampedArray {
-  const cell = SKIN_SIZE / PALETTE_COLUMNS;
-  Object.values(PALETTE).forEach((color, i) => {
-    context.fillStyle = color;
-    context.fillRect((i % PALETTE_COLUMNS) * cell, Math.floor(i / PALETTE_COLUMNS) * cell, cell, cell);
-  });
-  return context.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE).data;
-}
-
 async function loadSkins(): Promise<DataArrayTexture> {
   const image = new Image();
   image.src = '/characters/skins.webp';
@@ -108,7 +99,7 @@ async function loadSkins(): Promise<DataArrayTexture> {
     context.drawImage(image, -column * SKIN_SIZE, -row * SKIN_SIZE);
     return context.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE).data;
   });
-  return toArrayTexture([...layers, ...VESTS.map((color) => drawVest(context, color)), drawPalette(context)], SKIN_SIZE);
+  return toArrayTexture([...layers, ...VESTS.map((color) => drawVest(context, color)), drawPalette(SKIN_SIZE)], SKIN_SIZE);
 }
 
 export async function loadAssets(detail: Detail): Promise<Assets> {
@@ -118,9 +109,10 @@ export async function loadAssets(detail: Detail): Promise<Assets> {
     texture.colorSpace = SRGBColorSpace;
     return texture;
   };
-  const [blocks, skins, sun, moon, ...posters] = await Promise.all([
+  const [blocks, skins, , sun, moon, ...posters] = await Promise.all([
     loadBlocks(detail),
     loadSkins(),
+    loadKit(),
     loader.loadAsync('/sky/sun.webp'),
     loader.loadAsync('/sky/moon.webp'),
     ...POSTERS.map((name) => load(`/posters/${name}.jpg`)),

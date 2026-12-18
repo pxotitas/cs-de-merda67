@@ -2,7 +2,8 @@ import { Matrix4, Object3D, Vector3 } from 'three';
 import type { RemoteView } from '../net/interpolation';
 import { PLAYER, RUN_SPEED } from '../sim/config';
 import { WEAPONS, type WeaponKind } from '../sim/weapons';
-import { BODY, BONES, type Bone } from './characterModel';
+import { BONES, type Bone } from './bones';
+import { BODY } from './characterModel';
 import { modelOf } from './weaponMesh';
 
 /** Passos por metro andado. */

@@ -29,8 +29,9 @@ export interface MeshChunk {
 }
 
 const SHADE_HEIGHT = 1.4;
-const GLOW = 128;
-const VARIED = 64;
+/** Marcas somadas ao número da camada. O shader em blockMaterial.ts usa os mesmos valores. */
+export const GLOW = 1024;
+export const VARIED = 512;
 /** O sorteio do desenho se repete a cada tantos blocos. */
 const CELLS = 8;
 
@@ -72,7 +73,7 @@ class ChunkBuilder {
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(this.positions), 3));
     geometry.setAttribute('uv', new BufferAttribute(new Float32Array(this.uvs), 2));
     geometry.setAttribute('light', new BufferAttribute(new Uint8Array(this.lights), 3, true));
-    geometry.setAttribute('layer', new BufferAttribute(new Uint8Array(this.layers), 1));
+    geometry.setAttribute('layer', new BufferAttribute(new Uint16Array(this.layers), 1));
     if (this.bones.length > 0) {
       geometry.setAttribute('normal', new BufferAttribute(new Int8Array(this.normals), 3, true));
       geometry.setAttribute('bone', new BufferAttribute(new Uint8Array(this.bones), 1));

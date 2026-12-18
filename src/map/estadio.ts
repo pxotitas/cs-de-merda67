@@ -49,5 +49,5 @@ export const estadio = plan({
     { kind: 'picolé', at: [-22.6, 0, 8] },
     { kind: 'picolé', at: [0, 0, 26] },
   ],
-  scenery: ring(24, 46, 58, ([x, , z], i): Piece => block([x, 0, z], [9, 8 + ((i * 7) % 5) * 2, 9], i % 2 ? 'plaster' : 'stone', 0.2)),
+  scenery: ring(24, 46, 58, ([x, , z], i): Piece => ({ kind: 'building', at: [x, 0, z], size: [9, 8 + ((i * 7) % 5) * 2, 9], material: i % 2 ? 'plaster' : 'stone' })),
 });

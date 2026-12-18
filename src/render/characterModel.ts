@@ -1,12 +1,11 @@
-import { BoxGeometry, BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import type { Team } from '../map/types';
 import { PEOPLE } from '../sim/characters';
+import { BONES, type Bone } from './bones';
 import mesh from './characterMesh.json';
 import { SUN_DIRECTION } from './sun';
-import { PALETTE, PALETTE_COLUMNS, trollOf, type Prop } from './trolls';
-
-export const BONES = ['torso', 'head', 'armLeft', 'armRight', 'legLeft', 'legRight'] as const;
-export type Bone = (typeof BONES)[number];
+import { trollOf, type Troll } from './trolls';
+import type { Prop } from './trollShapes';
 
 const SOURCE: Record<Bone, keyof typeof mesh> = {
   torso: 'torso',
@@ -80,20 +79,18 @@ function addPart(builder: Builder, name: Bone, layer: number, stretch: readonly 
   }
 }
 
-/** Caixa de cor chapada da fantasia. */
-function addProp(builder: Builder, [bone, size, at, color]: Prop): void {
-  const index = Object.keys(PALETTE).indexOf(color);
-  const u = ((index % PALETTE_COLUMNS) + 0.5) / PALETTE_COLUMNS;
-  const v = 1 - (Math.floor(index / PALETTE_COLUMNS) + 0.5) / PALETTE_COLUMNS;
-  const box = new BoxGeometry(...size).toNonIndexed().translate(at[0], at[1] + size[1] / 2, at[2]);
-  const position = box.getAttribute('position');
-  const normal = box.getAttribute('normal');
+type Rect = readonly [x: number, y: number, width: number, height: number];
+
+/** Pedaço liso da textura do colete. */
+const PLAIN: Rect = [0.02, 0.3, 0.08, 0.08];
+
+/** Forma de cor chapada da fantasia. */
+function addProp(builder: Builder, { bone, geometry, team }: Prop, side: Team): void {
+  const { position, normal, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++) {
-    builder.vertex([position.getX(i), position.getY(i), position.getZ(i)], [normal.getX(i), normal.getY(i), normal.getZ(i)], u, v, PALETTE_LAYER, BONES.indexOf(bone));
+    builder.vertex([position.getX(i), position.getY(i), position.getZ(i)], [normal.getX(i), normal.getY(i), normal.getZ(i)], team ? PLAIN[0] : uv.getX(i), team ? PLAIN[1] : uv.getY(i), team ? VEST_LAYER[side] : PALETTE_LAYER, BONES.indexOf(bone));
   }
 }
-
-type Rect = readonly [x: number, y: number, width: number, height: number];
 
 /** Placa do colete, na frente (-z) ou atrás. art é o pedaço da textura que ela mostra. */
 function addPlate(builder: Builder, team: Team, side: 1 | -1, [x, y, width, height]: Rect, art: Rect, depth: number): void {
@@ -113,8 +110,6 @@ function addPlate(builder: Builder, team: Team, side: 1 | -1, [x, y, width, heig
   for (const [right, up] of order) corner(right, up);
 }
 
-const PLAIN: Rect = [0.02, 0.3, 0.08, 0.08];
-
 /** Colete de pelada na cor do time, deixando ver a roupa por baixo. */
 function addVest(builder: Builder, team: Team, depth: number): void {
   addPlate(builder, team, 1, [0, 0.05, 0.47, 0.5], [0, 0, 1, 1], depth);
@@ -123,12 +118,20 @@ function addVest(builder: Builder, team: Team, depth: number): void {
 }
 
 const VEST_DEPTH = 0.215;
+const VEST_HALF = 0.235;
+const VEST_GAP = 0.012;
 
 /** O colete fica por cima da fantasia, senão não dá pra saber o time. */
-function coverOf(character: number): number {
-  const troll = trollOf(character);
-  const widest = Math.max(0, ...(troll?.props ?? []).filter(([bone]) => bone === 'torso').map(([, size, at]) => size[2] / 2 + Math.abs(at[2])));
-  return Math.max(VEST_DEPTH * (troll?.scale?.torso?.[2] ?? 1), widest + 0.012);
+function coverOf(troll: Troll | undefined, props: readonly Prop[]): number {
+  let widest = troll?.hide?.includes('torso') ? 0 : VEST_DEPTH * (troll?.scale?.torso?.[2] ?? 1);
+  for (const { bone, geometry } of props) {
+    if (bone !== 'torso') continue;
+    const { position } = geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      if (Math.abs(position.getX(i)) < VEST_HALF) widest = Math.max(widest, Math.abs(position.getZ(i)) + VEST_GAP);
+    }
+  }
+  return widest;
 }
 
 const cache = new Map<string, BufferGeometry>();
@@ -142,8 +145,9 @@ export function characterGeometry(character: number, team: Team): BufferGeometry
   for (const name of BONES) {
     if (!troll?.hide?.includes(name)) addPart(builder, name, troll?.skin ?? character, troll?.scale?.[name]);
   }
-  for (const prop of troll?.props ?? []) addProp(builder, prop);
-  addVest(builder, team, coverOf(character));
+  const props = troll?.props?.() ?? [];
+  for (const prop of props) addProp(builder, prop, team);
+  if (!props.some((prop) => prop.team)) addVest(builder, team, coverOf(troll, props));
   geometry = builder.build();
   geometry.boundingSphere!.center.set(0, 0.9, 0);
   geometry.boundingSphere!.radius = 1.4;

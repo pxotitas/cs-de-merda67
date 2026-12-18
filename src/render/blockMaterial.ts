@@ -1,5 +1,6 @@
 import { Color, DoubleSide, FrontSide, Matrix4, ShaderMaterial, type DataArrayTexture, type Texture, type Vector3 } from 'three';
 import type { Atmosphere } from '../map/types';
+import { GLOW, VARIED } from './mesher';
 import { SUN_DIRECTION } from './sun';
 
 /** Valores de luz compartilhados por tudo que usa textura de bloco. */
@@ -100,8 +101,8 @@ const VERTEX = `
     vec4 view = viewMatrix * world;
     gl_Position = projectionMatrix * view;
     vUv = uv;
-    bool glows = layer >= 128.0;
-    vLayer = glows ? layer - 128.0 : layer;
+    bool glows = layer >= ${GLOW}.0;
+    vLayer = glows ? layer - ${GLOW}.0 : layer;
     vAmbient = glows ? vec3(1.0) : mix(bounce, sky, shine.y) * shine.x;
     vSun = glows ? vec3(0.0) : sun * shine.z * shine.x;
     #ifdef WORLD
@@ -158,9 +159,9 @@ const FRAGMENT = `
 
   void main() {
     float layer = vLayer;
-    if (layer >= 64.0) {
+    if (layer >= ${VARIED}.0) {
       vec2 cell = mod(floor(vUv), 8.0);
-      layer += floor(fract(sin(cell.x * 12.99 + cell.y * 78.23) * 437.5) * 3.0) - 64.0;
+      layer += floor(fract(sin(cell.x * 12.99 + cell.y * 78.23) * 437.5) * 3.0) - ${VARIED}.0;
     }
     vec4 texel = texture(blocks, vec3(vUv, layer));
     #ifdef CUTOUT

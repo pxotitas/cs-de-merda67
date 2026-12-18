@@ -1,15 +1,20 @@
-import { box, chamferBox, lathe } from './geometry';
+import { box, chamferBox, seeded } from './geometry';
+import { kitColliders, kitGeometry, type KitModel } from './kit';
 import type { PieceKind, Placement } from './types';
 
 export interface Tomb extends Placement {
   kind: 'tomb';
 }
 
+const STONES: readonly KitModel[] = ['lapide-redonda', 'lapide-cruz', 'lapide-larga', 'lapide-quebrada'];
+
+/** A lápide sai do lugar onde está, pra ser a mesma na colisão e no desenho de todo mundo. */
+const stoneAt = ([x, , z]: Placement['at']): KitModel => STONES[Math.floor(seeded(x, z)() * STONES.length)];
+
 export const tomb: PieceKind<Tomb> = {
-  colliders: () => [box(0.8, 1.15, 0.3), box(0.9, 0.2, 1.7, 0, 0, -0.8)],
-  build: () => [
-    { geometry: chamferBox(0.8, 0.8, 0.22), material: 'stone_bricks_mossy' },
-    { geometry: lathe([[0.4, -0.11], [0.4, 0.11]], 8).rotateX(Math.PI / 2).translate(0, 0.78, 0), material: 'stone_bricks_mossy' },
-    { geometry: chamferBox(0.9, 0.16, 1.7, 0.05, 0, 0, -0.8), material: 'dirt' },
+  colliders: ({ at }) => [...kitColliders(stoneAt(at)), box(0.9, 0.2, 1.5, 0, 0, -1)],
+  build: ({ at }) => [
+    { geometry: kitGeometry(stoneAt(at)), material: 'palette' },
+    { geometry: chamferBox(0.9, 0.16, 1.5, 0.05, 0, 0, -1), material: 'dirt' },
   ],
 };
