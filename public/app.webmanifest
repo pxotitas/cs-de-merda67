@@ -1,14 +1,14 @@
 {
-  "name": "cs do claude",
-  "short_name": "cs do claude",
+  "name": "shitty counter strike",
+  "short_name": "shitty CS",
   "description": "Joguinho de tiro 3D pra jogar com os amigos.",
   "lang": "pt-BR",
   "start_url": "/",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
-  "background_color": "#333b2b",
-  "theme_color": "#3d4534",
+  "background_color": "#1c1917",
+  "theme_color": "#1c1917",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" }

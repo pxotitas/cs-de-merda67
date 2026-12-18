@@ -12,6 +12,8 @@ export function bindMapPicker(maps: readonly GameMap[], selected: GameMap, onPic
   const list = find<HTMLFieldSetElement>('#maps');
   const art = find<HTMLElement>('#art');
   const show = (map: GameMap) => {
+    find('#map-name').textContent = map.name;
+    find('#map-about').textContent = map.about;
     for (const image of art.querySelectorAll('img')) image.classList.toggle('on', image.dataset.map === map.id);
   };
   for (const map of maps) {
@@ -28,8 +30,7 @@ export function bindMapPicker(maps: readonly GameMap[], selected: GameMap, onPic
     });
     const image = Object.assign(document.createElement('img'), { src: `/maps/${map.id}-mini.webp`, alt: '' });
     const name = Object.assign(document.createElement('strong'), { textContent: map.name });
-    const about = Object.assign(document.createElement('span'), { textContent: map.about });
-    label.append(input, image, name, about);
+    label.append(input, image, name);
     input.addEventListener('change', () => {
       show(map);
       onPick(map);

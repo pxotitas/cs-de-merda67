@@ -7,6 +7,9 @@ export class Hud {
   private readonly crosshair = find<SVGElement>('#crosshair');
   private readonly speed = find<HTMLElement>('#speed');
   private readonly radar = find<HTMLElement>('#radar');
+  private readonly stamina = find<HTMLElement>('#stamina');
+  private readonly breath = find<HTMLElement>('#stamina i');
+  private shownStamina = 1;
   private gap = 0;
   private shownGap = -1;
 
@@ -22,6 +25,13 @@ export class Hud {
     const gap = Math.round(this.gap * 2) / 2;
     if (gap !== this.shownGap) this.crosshair.style.setProperty('--gap', `${gap}px`);
     this.shownGap = gap;
+    if (player.stamina !== this.shownStamina) {
+      this.shownStamina = player.stamina;
+      this.breath.style.transform = `scaleX(${player.stamina})`;
+      this.stamina.ariaValueNow = String(Math.round(player.stamina * 100));
+      this.stamina.classList.toggle('on', player.stamina < 1);
+      this.stamina.classList.toggle('winded', player.winded);
+    }
     const text = String(Math.round(speed * UNITS_PER_METER));
     if (this.speed.textContent !== text) this.speed.textContent = text;
   }

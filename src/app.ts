@@ -101,6 +101,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const others = session.others();
     const { player } = session;
     stage.arms.update(player, controls.look, dt);
+    if (player.winded) controls.sprint = false;
     hud.update(player, dt);
     if (settings.radar) {
       const team = ownTeam();

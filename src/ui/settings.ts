@@ -1,3 +1,4 @@
+import { loadText, saveText } from '../browser/storage';
 import { FRAME_LIMITS, type FrameLimit } from '../loop';
 import { RESOLUTIONS, type Resolution } from '../render/resolution';
 
@@ -21,7 +22,7 @@ type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[ke
 export type NumberSetting = KeysOf<number>;
 export type ToggleSetting = KeysOf<boolean>;
 
-const KEY = 'cs-do-claude:settings';
+const KEY = 'settings';
 const DEFAULTS: Settings = {
   sensitivity: 1,
   volume: 0.6,
@@ -40,7 +41,7 @@ const DEFAULTS: Settings = {
 export function loadSettings(): Settings {
   let saved: Partial<Settings> = {};
   try {
-    saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
+    saved = JSON.parse(loadText(KEY) ?? '{}') as Partial<Settings>;
   } catch {
     // Sem opções salvas ou arquivo estragado: usa o padrão.
   }
@@ -51,9 +52,5 @@ export function loadSettings(): Settings {
 }
 
 export function saveSettings(settings: Settings): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(settings));
-  } catch {
-    // Aba anônima pode bloquear; as opções só valem até fechar.
-  }
+  saveText(KEY, JSON.stringify(settings));
 }

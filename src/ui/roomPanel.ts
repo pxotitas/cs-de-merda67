@@ -1,7 +1,9 @@
 import type { Member } from '../net/protocol';
+import { loadText, saveText } from '../browser/storage';
 import { find } from './dom';
 
-const NAME_KEY = 'cs-do-claude:name';
+const NAME_KEY = 'name';
+const TEAM_SIZE = 5;
 
 export interface RoomActions {
   create(name: string): Promise<void>;
@@ -11,7 +13,7 @@ export interface RoomActions {
   copyInvite(): Promise<string>;
 }
 
-/** Janela "jogar com amigos": criar, entrar e ver quem está na sala. */
+/** Painel "jogar com amigos": criar, entrar e ver quem está na sala. */
 export class RoomPanel {
   private readonly outside = find<HTMLFormElement>('#room-out');
   private readonly inside = find<HTMLElement>('#room-in');
@@ -21,11 +23,7 @@ export class RoomPanel {
   private readonly teams = { blue: find<HTMLElement>('#team-blue'), red: find<HTMLElement>('#team-red') };
 
   constructor(actions: RoomActions) {
-    try {
-      this.name.value = localStorage.getItem(NAME_KEY) ?? '';
-    } catch {
-      // Sem armazenamento, o nome só vale até recarregar.
-    }
+    this.name.value = loadText(NAME_KEY) ?? '';
     this.outside.addEventListener('submit', (e) => {
       e.preventDefault();
       if (!this.code.value.trim()) {
@@ -48,11 +46,7 @@ export class RoomPanel {
       this.name.focus();
       return;
     }
-    try {
-      localStorage.setItem(NAME_KEY, name);
-    } catch {
-      // Mesmo caso de cima.
-    }
+    saveText(NAME_KEY, name);
     this.setBusy(true);
     this.say(progress);
     action(name)
@@ -81,21 +75,27 @@ export class RoomPanel {
     if (!room) return;
     find('#room-name').textContent = room.code;
     find('#room-hint').textContent = room.isHost
-      ? 'mande o convite, escolha o mapa no início e entre quando quiser. a partida roda no seu PC, então deixe o jogo aberto.'
+      ? 'você escolhe o mapa. a partida roda no seu PC: se você sair, a sala fecha.'
       : 'quem criou a sala escolhe o mapa.';
   }
 
   setMembers(members: readonly Member[], selfId: number): void {
     for (const team of ['blue', 'red'] as const) {
-      this.teams[team].replaceChildren(
-        ...members.filter((m) => m.team === team).map(({ id, name, playing, ping }) => {
-          const item = document.createElement('li');
-          const label = Object.assign(document.createElement('span'), { textContent: id === selfId ? `${name} (você)` : name });
-          const detail = !playing ? 'no menu' : id === 0 ? 'host' : `${ping} ms`;
-          item.append(label, Object.assign(document.createElement('span'), { textContent: detail }));
-          return item;
-        }),
-      );
+      const rows = members.filter((m) => m.team === team).map(({ id, name, playing, ping }) => {
+        const row = document.createElement('li');
+        row.classList.toggle('self', id === selfId);
+        const detail = !playing ? 'no menu' : id === 0 ? 'host' : `${ping} ms`;
+        for (const text of [id === selfId ? `${name} (você)` : name, detail]) {
+          row.append(Object.assign(document.createElement('span'), { textContent: text }));
+        }
+        return row;
+      });
+      const free = TEAM_SIZE - rows.length;
+      if (free > 0) {
+        const textContent = free === 1 ? '1 vaga livre' : `${free} vagas livres`;
+        rows.push(Object.assign(document.createElement('li'), { className: 'empty', textContent }));
+      }
+      this.teams[team].replaceChildren(...rows);
     }
   }
 }

@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Joguinho de tiro 3D no navegador, feito pra jogar com os amigos." />
-    <meta name="theme-color" content="#3d4534" />
-    <meta property="og:title" content="cs do claude" />
+    <meta name="theme-color" content="#1c1917" />
+    <meta property="og:title" content="shitty counter strike" />
     <meta property="og:description" content="abre e joga, sem instalar nada." />
-    <meta property="og:image" content="https://cs-do-claude.vercel.app/maps/capa.jpg" />
-    <meta property="og:url" content="https://cs-do-claude.vercel.app/" />
+    <meta property="og:image" content="https://shitty-cs.vercel.app/maps/capa.jpg" />
+    <meta property="og:url" content="https://shitty-cs.vercel.app/" />
     <meta name="twitter:card" content="summary_large_image" />
-    <title>cs do claude</title>
+    <title>shitty counter strike</title>
     <link rel="icon" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="manifest" href="/app.webmanifest" />
@@ -26,7 +26,10 @@
         <rect x="-13" y="-1" width="9" height="2" class="left" />
         <rect x="4" y="-1" width="9" height="2" class="right" />
       </svg>
-      <div id="speed">0</div>
+      <div id="motion">
+        <div id="stamina" role="meter" aria-label="fôlego" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+        <div id="speed">0</div>
+      </div>
     </div>
 
     <pre id="debug" hidden></pre>
@@ -34,60 +37,68 @@
     <main id="menu" data-state="home">
       <div id="art" aria-hidden="true"></div>
 
-      <h1>cs do <em>claude</em></h1>
-
-      <nav>
-        <button id="play" type="button" disabled>carregando</button>
-        <button type="button" data-window="room" aria-expanded="false">jogar com amigos</button>
-        <button id="home" type="button">voltar pro início</button>
-        <button type="button" data-window="options" aria-expanded="false">opções</button>
-        <button type="button" data-window="keys" aria-expanded="false">controles</button>
-        <button id="toggle-fullscreen" type="button">tela cheia</button>
-        <button id="share" type="button">copiar link</button>
-        <p id="status" role="status"></p>
-      </nav>
-
-      <fieldset id="maps" aria-label="escolher mapa"></fieldset>
-
-      <section id="room" class="window" aria-label="jogar com amigos" hidden>
-        <header><h2>jogar com amigos</h2><button type="button" class="close" aria-label="fechar"></button></header>
-        <form id="room-out" class="rows">
-          <div class="row">
-            <label for="player-name">seu nome</label>
-            <input id="player-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" />
-          </div>
-          <div class="row">
-            <label for="room-code">código da sala</label>
-            <input id="room-code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" />
-          </div>
-          <div class="actions">
-            <button id="join-room" type="submit">entrar na sala</button>
-            <button id="create-room" type="button">criar uma sala</button>
-          </div>
-          <p>quem cria a sala roda a partida. se essa pessoa sair, a sala fecha.</p>
-        </form>
-        <div id="room-in" class="rows" hidden>
-          <div class="code">
-            <span>sala</span>
-            <strong id="room-name"></strong>
-            <button id="copy-invite" type="button">copiar convite</button>
-          </div>
-          <div class="teams">
-            <div><h3>azul</h3><ul id="team-blue"></ul></div>
-            <div><h3>vermelho</h3><ul id="team-red"></ul></div>
-          </div>
-          <p id="room-hint"></p>
-          <div class="actions">
-            <button id="switch-team" type="button">trocar de time</button>
-            <button id="leave-room" type="button">sair da sala</button>
-          </div>
+      <header id="bar">
+        <h1>shitty <em>counter strike</em></h1>
+        <nav aria-label="menu">
+          <button type="button" data-page="play-page" aria-current="page">jogar</button>
+          <button type="button" data-page="options">opções</button>
+          <button type="button" data-page="keys">controles</button>
+        </nav>
+        <div class="tools">
+          <button id="share" type="button">copiar link</button>
+          <button id="toggle-fullscreen" type="button">tela cheia</button>
         </div>
-        <p id="room-status" role="status"></p>
+      </header>
+
+      <section id="play-page" class="page" aria-label="jogar">
+        <div id="map-panel">
+          <h2 id="map-name"></h2>
+          <p id="map-about"></p>
+          <fieldset id="maps" aria-label="escolher mapa"></fieldset>
+        </div>
+
+        <div id="side">
+          <div id="lobby" class="panel">
+            <form id="room-out">
+              <h3>jogar com amigos</h3>
+              <div class="field">
+                <label for="player-name">seu nome</label>
+                <input id="player-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" />
+              </div>
+              <button id="create-room" type="button" class="solid">criar uma sala</button>
+              <div class="field join">
+                <label for="room-code">código da sala</label>
+                <input id="room-code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+                <button id="join-room" type="submit" class="solid">entrar</button>
+              </div>
+            </form>
+            <div id="room-in" hidden>
+              <div class="code">
+                <div>
+                  <h3>sala</h3>
+                  <strong id="room-name"></strong>
+                </div>
+                <button id="copy-invite" type="button" class="solid">copiar convite</button>
+              </div>
+              <div class="team blue"><h4>azul</h4><ul id="team-blue"></ul></div>
+              <div class="team red"><h4>vermelho</h4><ul id="team-red"></ul></div>
+              <p id="room-hint"></p>
+              <div class="actions">
+                <button id="switch-team" type="button" class="solid">trocar de time</button>
+                <button id="leave-room" type="button" class="quiet">sair da sala</button>
+              </div>
+            </div>
+            <p id="room-status" role="status"></p>
+          </div>
+          <button id="play" type="button" disabled>carregando</button>
+          <button id="home" type="button" class="quiet">voltar pro início</button>
+          <p id="status" role="status"></p>
+        </div>
       </section>
 
-      <section id="options" class="window" aria-label="opções" hidden>
-        <header><h2>opções</h2><button type="button" class="close" aria-label="fechar"></button></header>
-        <div class="rows">
+      <section id="options" class="page panel sheet" aria-label="opções" hidden>
+        <div>
+          <h2>vídeo</h2>
           <div class="row">
             <label for="resolution">resolução</label>
             <select id="resolution"></select>
@@ -96,57 +107,58 @@
             <label for="fps">quadros por segundo</label>
             <select id="fps"></select>
           </div>
-          <div class="row">
-            <label for="viewDistance">distância de visão (neblina)</label>
+          <div class="row slider">
+            <label for="viewDistance">distância de visão</label>
             <output for="viewDistance"></output>
             <input id="viewDistance" type="range" min="25" max="170" step="5" />
           </div>
-          <label class="check"><input name="stretch" type="checkbox" /> esticar a imagem na tela toda</label>
-          <label class="check"><input name="crisp" type="checkbox" /> pixels aparentes</label>
-          <label class="check"><input name="shadows" type="checkbox" /> sombras</label>
-          <label class="check"><input name="antialias" type="checkbox" /> suavizar bordas (pesa, e recarrega a página)</label>
+          <label class="check">sombras <input name="shadows" type="checkbox" /></label>
+          <label class="check">pixels aparentes <input name="crisp" type="checkbox" /></label>
+          <label class="check">esticar a imagem na tela toda <input name="stretch" type="checkbox" /></label>
+          <label class="check">suavizar bordas (pesa, e recarrega a página) <input name="antialias" type="checkbox" /></label>
         </div>
-        <div class="rows">
-          <div class="row">
+        <div>
+          <h2>jogo</h2>
+          <div class="row slider">
             <label for="sensitivity">sensibilidade do mouse</label>
             <output for="sensitivity"></output>
             <input id="sensitivity" type="range" min="0.1" max="3" step="0.05" />
           </div>
-          <div class="row">
+          <div class="row slider">
             <label for="volume">volume</label>
             <output for="volume"></output>
             <input id="volume" type="range" min="0" max="1" step="0.05" />
           </div>
-          <label class="check"><input name="radar" type="checkbox" /> radar</label>
-          <label class="check"><input name="speedometer" type="checkbox" /> velocímetro</label>
-          <label class="check"><input name="fullscreen" type="checkbox" /> entrar em tela cheia ao jogar</label>
+          <label class="check">radar <input name="radar" type="checkbox" /></label>
+          <label class="check">velocímetro <input name="speedometer" type="checkbox" /></label>
+          <label class="check">entrar em tela cheia ao jogar <input name="fullscreen" type="checkbox" /></label>
         </div>
       </section>
 
-      <section id="keys" class="window" aria-label="controles" hidden>
-        <header><h2>controles</h2><button type="button" class="close" aria-label="fechar"></button></header>
-        <dl class="rows">
-          <dt>WASD</dt>
-          <dd>andar</dd>
-          <dt>espaço ou roda do mouse</dt>
-          <dd>pular</dd>
-          <dt>C</dt>
-          <dd>agachar</dd>
-          <dt>shift</dt>
-          <dd>andar sem fazer barulho</dd>
-          <dt>esc</dt>
-          <dd>pausar</dd>
-          <dt>F11</dt>
-          <dd>entrar e sair da tela cheia</dd>
-          <dt>F3</dt>
-          <dd>mostrar fps e posição</dd>
-        </dl>
-        <p>
-          <strong>bhop:</strong> aperte espaço de novo bem na hora de cair (a roda do mouse ajuda). no ar, solte o W,
-          segure A ou D e vire a mira pro mesmo lado pra ganhar velocidade.
-        </p>
-        <p><strong>surf:</strong> caia na rampa, solte o W e segure A ou D na direção dela.</p>
-        <p><strong>pulo agachado:</strong> pule e agache no ar pra subir em caixas altas.</p>
+      <section id="keys" class="page panel sheet" aria-label="controles" hidden>
+        <div>
+          <h2>teclas</h2>
+          <dl>
+            <div><dt>andar</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
+            <div><dt>correr (liga e desliga)</dt><dd><kbd>ctrl</kbd><kbd>X</kbd></dd></div>
+            <div><dt>andar em silêncio</dt><dd><kbd>shift</kbd></dd></div>
+            <div><dt>pular</dt><dd><kbd>espaço</kbd><kbd>roda</kbd></dd></div>
+            <div><dt>agachar</dt><dd><kbd>C</kbd></dd></div>
+            <div><dt>menu</dt><dd><kbd>esc</kbd></dd></div>
+            <div><dt>tela cheia</dt><dd><kbd>F11</kbd></dd></div>
+            <div><dt>fps e posição</dt><dd><kbd>F3</kbd></dd></div>
+          </dl>
+          <p>em janela, prefira o X pra correr: no navegador, ctrl+W fecha a aba. em tela cheia no Chrome o ctrl é seguro.</p>
+        </div>
+        <div>
+          <h2>movimento</h2>
+          <h3>bhop</h3>
+          <p>segure W e espaço. cada pulo emendado sai mais rápido, e a mira faz a curva.</p>
+          <h3>surf</h3>
+          <p>caia na rampa, solte o W e segure A ou D na direção dela. a mira escolhe pra onde você vai.</p>
+          <h3>pulo agachado</h3>
+          <p>pule e agache no ar pra subir em caixas altas.</p>
+        </div>
       </section>
     </main>
 

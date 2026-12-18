@@ -1,5 +1,5 @@
 {
-  "name": "cs-do-claude",
+  "name": "shitty-cs",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -14,7 +14,8 @@
     "check": "tsc --noEmit && vitest run && vite build"
   },
   "dependencies": {
-    "@fontsource-variable/pixelify-sans": "^5.3.1",
+    "@fontsource-variable/saira": "^5.3.1",
+    "@fontsource/jersey-15": "^5.3.1",
     "peerjs": "^1.5.5",
     "three": "^0.187.0"
   },

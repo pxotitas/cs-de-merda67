@@ -25,7 +25,7 @@ export class Radar {
       const height = c.maxY - c.minY;
       if (c.minY > 2 && height < WALL) continue;
       const floor = c.minY < 0 || c.uphill;
-      plan.fillStyle = floor ? '#4f8f48' : height >= WALL ? '#9af08a' : '#5fae55';
+      plan.fillStyle = floor ? '#4a433b' : height >= WALL ? '#d8ccb8' : '#8a7d6c';
       plan.fillRect((c.minX + halfX) * SCALE, (c.minZ + halfZ) * SCALE, (c.maxX - c.minX) * SCALE, (c.maxZ - c.minZ) * SCALE);
     }
   }

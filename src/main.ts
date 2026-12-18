@@ -1,4 +1,5 @@
-import '@fontsource-variable/pixelify-sans';
+import '@fontsource-variable/saira';
+import '@fontsource/jersey-15';
 import './ui/style.css';
 import type { App } from './app';
 import { GameAudio } from './audio/audio';
@@ -75,7 +76,6 @@ async function start(): Promise<void> {
   const ready = new Promise<void>((resolve) => (markReady = resolve));
   const invited = cleanCode(roomFromLink());
   if (invited) {
-    menu.openWindow('room');
     panel.invite(invited);
   }
 
@@ -86,7 +86,6 @@ async function start(): Promise<void> {
       menu.setRoom(room !== null);
       maps.setEnabled(!room || room.isHost);
       rememberRoom(room?.code ?? null);
-      if (room) menu.openWindow('room');
     },
     onMembers: (members, selfId) => panel.setMembers(members, selfId),
     onMap(map) {
@@ -95,7 +94,6 @@ async function start(): Promise<void> {
       rememberMap(map.id);
     },
     onRoomEnd(reason) {
-      menu.openWindow('room');
       panel.say(reason);
     },
   });
