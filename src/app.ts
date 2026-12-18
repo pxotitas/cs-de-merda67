@@ -20,15 +20,17 @@ import { placeCamera, VIEWPOINTS, type Viewpoint } from './render/viewpoint';
 import { setScreenPlaying } from './render/screen';
 import { Stage } from './render/stage';
 import type { Gate, Room, RoomEvents } from './session/room';
-import type { MatchRules } from './session/match';
+import { respawnsIn, type MatchRules } from './session/match';
 import type { Session, SessionHooks } from './session/session';
 import { currentWeapon, spreadOf } from './sim/combat';
 import { PLAYER } from './sim/config';
 import { createSolo } from './session/solo';
 import { SkyWrath } from './skyWrath';
+import { lookThrough, Spectator } from './spectator';
 import { playStepSounds } from './stepSounds';
 import { Arsenal } from './ui/arsenal';
 import { Blindness } from './ui/blindness';
+import { Chat } from './ui/chat';
 import { CombatFeedback } from './ui/combatFeedback';
 import { MatchHud } from './ui/matchHud';
 import { Wardrobe } from './ui/wardrobe';
@@ -91,6 +93,8 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const matchHud = new MatchHud(audio);
   const blindness = new Blindness();
   const radar = new Radar();
+  const chat = new Chat();
+  const spectator = new Spectator();
   const antialiasAtStart = settings.antialias;
 
   let session: Session;
@@ -147,15 +151,17 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     controls.zoom = zoom;
     stage.setZoom(zoom);
     stage.viewModel.update(player, combat, controls.look, dt);
+    const watched = spectator.update(combat.health <= 0 && waitsRound(), others, session.members, session.selfId, dt);
+    if (watched) lookThrough(camera, watched);
     const eye = camera.position.clone();
     const forward = camera.getWorldDirection(camera.position.clone());
     // Com a luneta, a câmera volta pros olhos: de fora não dá pra mirar longe.
-    const shown = combat.zoom > 0 && currentWeapon(combat).scope ? 'primeira' : viewpoint;
+    const shown = watched ? 'terceira' : combat.zoom > 0 && currentWeapon(combat).scope ? 'primeira' : viewpoint;
     controls.selfie = shown === 'segunda';
     stage.viewModel.visible = shown === 'primeira';
     const behind = placeCamera(camera, shown, session.world);
-    hud.point(shown === 'primeira' ? null : shown === 'segunda' ? 'hidden' : aimOnScreen(eye, forward));
-    const bodies = shown === 'primeira' || behind < BODY_ROOM ? others : [...others, ownBody()];
+    hud.point(watched || shown === 'primeira' ? null : shown === 'segunda' ? 'hidden' : aimOnScreen(eye, forward));
+    const bodies = shown === 'primeira' || (!watched && behind < BODY_ROOM) ? others : [...others, ownBody()];
     stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt);
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
@@ -176,6 +182,9 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const spot = new Vector3(end.x, end.y, end.z).project(stage.camera);
     return { x: (spot.x * stage.viewport.cssWidth) / 2, y: (-spot.y * stage.viewport.cssHeight) / 2 };
   }
+
+  /** Neste modo quem morre só volta no próximo round. */
+  const waitsRound = () => session.match !== null && !respawnsIn(session.match[1]);
 
   const placeOf = (id: number) => (id === session.selfId ? session.player : (others.find((other) => other.id === id) ?? null));
 
@@ -241,8 +250,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     // Mudar o tamanho apaga a tela: depois do desenho, piscaria um quadro preto.
     if (settings.resolution === 'auto' && autoScale.track(dt * 1000)) stage.setResolution(resolution(), settings.crisp);
     drawFrame(dt);
-    const waiting = session.match?.[1] === 1;
-    presenter.update(combat, controls.look.yaw, waiting);
+    presenter.update(combat, spectator.watching ? stage.camera.rotation.y : controls.look.yaw, waitsRound(), spectator.watching);
     matchHud.update(session.match, ownTeam());
     debug.update(dt, performance.now() - begin, player, stage, self()?.ping ?? 0);
     if (settings.fps !== 'vsync') stage.markFrame();
@@ -288,6 +296,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const roomEvents: RoomEvents = {
     onSession: useSession,
     onMembers: (members) => events.onMembers(members, session.selfId),
+    onChat: (from, text, team) => showChat(from, text, team),
     onEnd(reason) {
       closeRoom();
       if (document.pointerLockElement) document.exitPointerLock();
@@ -300,6 +309,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     room.close();
     room = null;
     background.setRunning(false);
+    chat.clear();
     goHome();
     events.onRoom(null);
   }
@@ -329,6 +339,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       autoScale.restart();
     } else {
       audio.setSteps(false);
+      chat.close();
       setScreenPlaying(false);
     }
     refreshLoop();
@@ -365,6 +376,18 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     if (!controls.locked && !(await lockMouse(canvas))) menu.say('clique pra voltar ao jogo.');
   }
 
+  function showChat(from: number, text: string, team: boolean): void {
+    chat.add(session.members.find((member) => member.id === from), text, team);
+    audio.play('ui_key', { gain: 0.5 });
+  }
+
+  chat.onToggle = (open) => controls.setTyping(open);
+  chat.onSend = (text, team) => {
+    if (room) room.say(text, team);
+    else showChat(session.selfId, text, team);
+  };
+  controls.onChat = (team) => chat.open(team);
+  controls.onClick = (way) => spectator.next(way);
   arsenal.onChange = (loadout) => session.arm(loadout);
   stage.viewModel.wear(wardrobe.character);
   wardrobe.onChange = (character) => {

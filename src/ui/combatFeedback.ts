@@ -96,9 +96,10 @@ export class CombatFeedback {
   }
 
   /** waiting: só volta no próximo round. */
-  update(dead: boolean, waiting: boolean): void {
-    if (this.death.hidden !== !dead) this.death.hidden = !dead;
-    if (!dead) return;
+  update(dead: boolean, waiting: boolean, watching: boolean): void {
+    const shown = dead && !watching;
+    if (this.death.hidden !== !shown) this.death.hidden = !shown;
+    if (!shown) return;
     const left = Math.max(1, Math.ceil(COMBAT.respawnTime - (performance.now() - this.diedAt) / 1000));
     const title = waiting ? 'espera o round acabar' : `volta em ${left}`;
     if (this.deathTitle.textContent !== title) this.deathTitle.textContent = title;

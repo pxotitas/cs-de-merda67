@@ -25,6 +25,11 @@ export class Controls implements LocalInput {
   sprint = false;
   onArsenal = () => {};
   onCamera = () => {};
+  onChat: (team: boolean) => void = () => {};
+  /** Apertou atirar (1) ou mirar (-1). Morto, troca quem está assistindo. */
+  onClick: (way: 1 | -1) => void = () => {};
+  /** Escrevendo no chat: as teclas são da caixa de texto. */
+  private typing = false;
   private readonly actions = new Map<string, Action>();
   /** Teclas apertadas agora. Duas teclas podem fazer a mesma coisa. */
   private readonly keys = new Set<string>();
@@ -38,14 +43,17 @@ export class Controls implements LocalInput {
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.bind(defaultBindings());
     addEventListener('keydown', (e) => {
-      if (!this.locked || e.metaKey) return;
+      if (!this.locked || this.typing || e.metaKey) return;
       if (!this.actions.has(e.code) && !SWALLOWED.has(e.code)) return;
       e.preventDefault();
       if (!e.repeat) this.press(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     document.addEventListener('mousedown', (e) => {
-      if (this.locked) this.press(`mouse${e.button}`);
+      if (!this.locked) return;
+      // Sem isto o clique tiraria o foco da caixa de texto.
+      if (this.typing) e.preventDefault();
+      else this.press(`mouse${e.button}`);
     });
     document.addEventListener('mouseup', (e) => this.keys.delete(`mouse${e.button}`));
     document.addEventListener('contextmenu', (e) => {
@@ -57,7 +65,7 @@ export class Controls implements LocalInput {
       this.lockedAt = performance.now();
     });
     document.addEventListener('wheel', () => {
-      if (!this.locked) return;
+      if (!this.locked || this.typing) return;
       this.press('wheel');
       this.keys.delete('wheel');
     });
@@ -90,11 +98,18 @@ export class Controls implements LocalInput {
     if (action === 'sprint') this.sprint = !this.sprint;
     if (action === 'camera') this.onCamera();
     if (action === 'arsenal') this.onArsenal();
+    if (action === 'chat' || action === 'teamChat') this.onChat(action === 'teamChat');
+    if (action === 'fire' || action === 'aim') this.onClick(action === 'fire' ? 1 : -1);
   }
 
   private holds(action: Action): boolean {
     for (const key of this.keys) if (this.actions.get(key) === action) return true;
     return false;
+  }
+
+  setTyping(typing: boolean): void {
+    this.typing = typing;
+    this.release();
   }
 
   private release(): void {

@@ -24,6 +24,8 @@ export const ACTIONS = {
   arsenal: ['arsenal', ['KeyB']],
   camera: ['trocar a câmera', ['AltLeft']],
   scoreboard: ['placar', ['Tab']],
+  chat: ['conversar com todos', ['Enter', 'KeyT']],
+  teamChat: ['conversar só com o time', ['KeyY']],
 } as const satisfies Record<string, readonly [label: string, keys: readonly string[]]>;
 
 export type Action = keyof typeof ACTIONS;

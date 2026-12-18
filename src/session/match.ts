@@ -1,7 +1,11 @@
 import type { Team } from '../map/types';
 import { TICK_RATE } from '../sim/config';
 
-export type MatchMode = 'mata-mata' | 'eliminação';
+/** A posição na lista é o número que viaja pela rede. */
+export const MODES = ['mata-mata', 'eliminação'] as const;
+export type MatchMode = (typeof MODES)[number];
+const RESPAWNS: Record<MatchMode, boolean> = { 'mata-mata': true, eliminação: false };
+export const respawnsIn = (mode: number) => RESPAWNS[MODES[mode] ?? 'mata-mata'];
 
 export interface MatchRules {
   mode: MatchMode;

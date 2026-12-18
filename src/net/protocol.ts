@@ -14,6 +14,7 @@ export const PROTOCOL_VERSION = 14;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 export const SNAPSHOT_TICKS = 2;
+export const CHAT_LENGTH = 120;
 
 export interface Member {
   id: number;
@@ -37,13 +38,14 @@ export interface Command {
 }
 
 export type Hello = { type: 'hello'; version: number; name: string; character: number; ticket: string | null };
-export type ClientEvent = Hello | { type: 'team' } | { type: 'loadout'; loadout: Loadout } | { type: 'character'; character: number };
+export type ClientEvent = Hello | { type: 'team' } | { type: 'loadout'; loadout: Loadout } | { type: 'character'; character: number } | { type: 'chat'; text: string; team: boolean };
 export type HostEvent =
   | ({ type: 'kill' } & KillEvent)
   | { type: 'welcome'; id: number; epoch: number; map: string; seed: number; members: Member[] }
   | { type: 'reject'; reason: 'version' | 'full' | 'kicked' | 'friends' }
   | { type: 'members'; members: Member[] }
-  | { type: 'map'; epoch: number; map: string; seed: number };
+  | { type: 'map'; epoch: number; map: string; seed: number }
+  | { type: 'chat'; from: number; text: string; team: boolean };
 
 /** seq, teclas, yaw, pitch */
 type PackedCommand = [number, number, number, number];
@@ -239,11 +241,14 @@ export function unpackShot([shooter, weapon, ...rest]: PackedShot): ShotEvent {
 export const packHit = ({ victim, damage, head }: HitEvent): Snapshot['hits'][number] => [victim, damage, Number(head)];
 export const packHurt = ({ attacker, damage }: HurtEvent): Snapshot['hurts'][number] => [attacker, damage];
 
-export function cleanName(name: unknown): string {
-  const text = typeof name === 'string' ? name : '';
-  // Tira caracteres de controle e de direção, que bagunçam a lista.
-  return text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, NAME_LENGTH) || 'sem nome';
+/** Tira caracteres de controle e de direção, que bagunçam a lista. */
+function cleanText(value: unknown, length: number): string {
+  const text = typeof value === 'string' ? value.slice(0, length * 4) : '';
+  return text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim().slice(0, length);
 }
+
+export const cleanName = (name: unknown): string => cleanText(name, NAME_LENGTH) || 'sem nome';
+export const cleanChat = (text: unknown): string => cleanText(text, CHAT_LENGTH);
 
 const MAX_COMMANDS = 24;
 
@@ -307,6 +312,10 @@ export function readHostEvent(data: unknown): HostEvent | null {
     }
     case 'map':
       return { type: 'map', ...match };
+    case 'chat': {
+      const text = cleanChat(data.text);
+      return text ? { type: 'chat', from: count(data.from), text, team: data.team === true } : null;
+    }
     case 'reject':
       return { type: 'reject', reason: REASONS.find((reason) => reason === data.reason) ?? 'full' };
     case 'kill':

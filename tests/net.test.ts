@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { rampas } from '../src/map/rampas';
 import { vila } from '../src/map/vila';
-import { cleanName, packCommand, quantizeYaw, readCommands, readHello, readHostEvent, readSnapshot, type CommandMessage, type Snapshot } from '../src/net/protocol';
+import { cleanChat, cleanName, packCommand, quantizeYaw, readCommands, readHello, readHostEvent, readSnapshot, type CommandMessage, type Snapshot } from '../src/net/protocol';
 import { ClientSession } from '../src/session/clientSession';
 import { HostSession } from '../src/session/hostSession';
 import type { LocalInput, SessionHooks } from '../src/session/session';
 import { eyeOf } from '../src/sim/combat';
+import { DEFAULT_CHARACTER } from '../src/sim/characters';
 import { MOVE, TICK } from '../src/sim/config';
 import { IDLE_INPUT, type PlayerInput } from '../src/sim/types';
 import { cleanLoadout, weaponIndex } from '../src/sim/weapons';
@@ -231,7 +232,7 @@ describe('o host não confia em ninguém', () => {
     const event = readHostEvent({ type: 'members', members: [member] });
     expect(event).toEqual({
       type: 'members',
-      members: [{ id: 1, name: 'a', team: 'blue', character: 0, verified: false, playing: true, ping: 0, kills: 1, deaths: 0 }],
+      members: [{ id: 1, name: 'a', team: 'blue', character: DEFAULT_CHARACTER, verified: false, playing: true, ping: 0, kills: 1, deaths: 0 }],
     });
     for (const bad of [null, { type: 'hack' }, { type: 'members', members: Array(50).fill(member) }, { type: 'kill', weapon: 99 }]) {
       expect(readHostEvent(bad)).toBeNull();
@@ -242,6 +243,13 @@ describe('o host não confia em ninguém', () => {
     const hello = { type: 'hello', version: 1, name: 'px', character: 2 };
     expect(readHello({ ...hello, ticket: "'; drop table --" })?.ticket).toBeNull();
     expect(readHello({ ...hello, ticket: 'a1'.repeat(24) })?.ticket).toBe('a1'.repeat(24));
+  });
+
+  it('limpa e corta a conversa', () => {
+    expect(cleanChat('  oi\u202e\n gente ')).toBe('oi gente');
+    expect(cleanChat('a'.repeat(5000))).toHaveLength(120);
+    expect(readHostEvent({ type: 'chat', from: 1, text: '\u0000' })).toBeNull();
+    expect(readHostEvent({ type: 'chat', from: 1, text: 'oi', team: 'sim' })).toEqual({ type: 'chat', from: 1, text: 'oi', team: false });
   });
 
   it('limpa nomes', () => {

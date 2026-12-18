@@ -121,9 +121,9 @@ export class CombatPresenter implements CombatHooks {
     if (at || kill.victim === selfId) this.audio.play('death', { gain: 0.6, at, reach: 5 });
   }
 
-  update(combat: CombatState, yaw: number, waiting: boolean): void {
+  update(combat: CombatState, yaw: number, waiting: boolean, watching: boolean): void {
     this.audio.listen(this.stage.camera.position, yaw);
-    this.feedback.update(combat.health <= 0, waiting);
+    this.feedback.update(combat.health <= 0, waiting, watching);
     this.ownWeaponSounds(combat);
     this.footsteps();
   }

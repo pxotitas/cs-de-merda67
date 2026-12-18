@@ -3,6 +3,7 @@ import { findMap, MAPS } from '../map';
 import type { GameMap } from '../map/types';
 import { ClientTransport, HostTransport, NetError, type Guest } from '../net/peer';
 import {
+  cleanChat,
   cleanName,
   PROTOCOL_VERSION,
   readCommands,
@@ -32,6 +33,9 @@ const SILENCE_MS = 8000;
 const SWITCH_MS = 1000;
 /** Mensagens de estado aceitas por segundo, por convidado. O normal são 30. */
 const MAX_STATE_RATE = 90;
+/** Conversa: até tantas mensagens a cada tanto tempo, por pessoa. */
+const CHAT_BURST = 5;
+const CHAT_WINDOW_MS = 6000;
 
 export interface Identity {
   name: string;
@@ -62,6 +66,7 @@ export interface RoomEvents {
   /** Começou ou trocou a partida: hora de montar o mapa. */
   onSession(session: Session): void;
   onMembers(members: readonly Member[]): void;
+  onChat(from: number, text: string, team: boolean): void;
   /** A sala acabou sem o jogador pedir. */
   onEnd(reason: string): void;
 }
@@ -72,6 +77,7 @@ export interface Room {
   readonly session: Session;
   changeMap(map: GameMap): void;
   switchTeam(): void;
+  say(text: string, team: boolean): void;
   kick(id: number): void;
   close(): void;
 }
@@ -82,7 +88,7 @@ class HostRoom implements Room {
   private transport!: HostTransport;
   /** Já mandaram oi e esperam a resposta do servidor de contas. */
   private readonly waiting = new Set<Guest>();
-  private readonly ids = new Map<Guest, { id: number; heardAt: number; switchedAt: number; second: number; received: number }>();
+  private readonly ids = new Map<Guest, { id: number; heardAt: number; switchedAt: number; second: number; received: number; said: number[] }>();
   private readonly timer = setInterval(() => this.housekeeping(), MEMBERS_EVERY_MS);
 
   constructor(
@@ -161,10 +167,32 @@ class HostRoom implements Room {
       this.shareMembers();
       return;
     }
+    if (event?.type === 'chat') {
+      const now = Date.now();
+      entry.said = entry.said.filter((at) => now - at < CHAT_WINDOW_MS);
+      const text = cleanChat(event.text);
+      if (!text || entry.said.length >= CHAT_BURST) return;
+      entry.said.push(now);
+      this.spread(entry.id, text, event.team === true);
+      return;
+    }
     if (event?.type !== 'team' || Date.now() - entry.switchedAt < SWITCH_MS) return;
     entry.switchedAt = Date.now();
     this.session.switchTeam(entry.id);
     this.shareMembers();
+  }
+
+  /** Mensagem de time só sai pra quem é do time, senão bastava olhar a rede pra ler. */
+  private spread(from: number, text: string, team: boolean): void {
+    const teamOf = (id: number) => this.session.members.find((member) => member.id === id)?.team;
+    const reads = (id: number) => !team || teamOf(id) === teamOf(from);
+    for (const [guest, { id }] of this.ids) if (reads(id)) this.tell(guest, { type: 'chat', from, text, team });
+    if (reads(this.session.selfId)) this.events.onChat(from, text, team);
+  }
+
+  say(text: string, team: boolean): void {
+    const clean = cleanChat(text);
+    if (clean) this.spread(this.session.selfId, clean, team);
   }
 
   private async greet(guest: Guest, data: unknown): Promise<void> {
@@ -182,7 +210,7 @@ class HostRoom implements Room {
       return;
     }
     const { id } = this.session.addMember(account ?? hello.name, hello.character, account !== null);
-    this.ids.set(guest, { id, heardAt: Date.now(), switchedAt: 0, second: 0, received: 0 });
+    this.ids.set(guest, { id, heardAt: Date.now(), switchedAt: 0, second: 0, received: 0, said: [] });
     const { epoch, map, seed, members } = this.session;
     this.tell(guest, { type: 'welcome', id, epoch, map: map.id, seed, members });
     this.shareMembers();
@@ -310,6 +338,9 @@ class ClientRoom implements Room {
           case 'map':
             this.start(event.map, event.seed, event.epoch);
             break;
+          case 'chat':
+            this.events.onChat(event.from, event.text, event.team);
+            break;
           case 'kill':
             this.hooks.onKill(event);
             break;
@@ -364,6 +395,10 @@ class ClientRoom implements Room {
   changeMap(): void {}
 
   kick(): void {}
+
+  say(text: string, team: boolean): void {
+    this.transport.send('events', { type: 'chat', text, team });
+  }
 
   switchTeam(): void {
     this.transport.send('events', { type: 'team' });

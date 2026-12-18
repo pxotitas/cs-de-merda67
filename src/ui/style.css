@@ -1610,6 +1610,81 @@ body:not(.playing) #hud {
   transform-origin: left;
 }
 
+#chat {
+  position: absolute;
+  bottom: 128px;
+  left: 24px;
+  display: grid;
+  gap: 6px;
+  width: min(420px, 40vw);
+}
+
+#chat ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#chat li {
+  overflow-wrap: anywhere;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+}
+
+#chat li i {
+  margin-right: 6px;
+  color: var(--accent);
+  font-style: normal;
+}
+
+#chat ol:not(.open) .old {
+  display: none;
+}
+
+#chat form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--panel);
+}
+
+#chat label {
+  flex: none;
+  color: var(--accent);
+}
+
+#chat input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  outline: none;
+}
+
+#spectate {
+  position: absolute;
+  bottom: 96px;
+  left: 50%;
+  display: grid;
+  padding: 6px 20px 10px;
+  background: rgb(12 6 5 / 0.8);
+  text-align: center;
+  translate: -50% 0;
+  clip-path: var(--notch);
+}
+
+#spectate strong {
+  color: var(--accent);
+  font: 400 34px/1.1 var(--display);
+}
+
+#spectate span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
 #round-banner {
   position: absolute;
   top: 26%;
