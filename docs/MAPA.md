@@ -15,6 +15,21 @@
 | vila | `src/map/vila.ts` | Praça murada com fazenda, feira, igreja, moinho e cemitério |
 | deserto | `src/map/deserto.ts` | Três caminhos, pátio de contêineres, ruínas e bazar |
 | rampas | `src/map/rampas.ts` | Ilhas no céu, com percurso de surf e de bhop até a arena |
+| favela | `favela.ts` | Laje, beco, boteco e fio. Dá pra ir de telhado em telhado |
+| castelo | `castelo.ts` | Duas muralhas com passarela e um campo no meio |
+| cidade | `cidade.ts` | Rua com carros entre prédios de dois andares |
+| metrô | `metro.ts` | Fechado. Vagões pra atravessar e um mezanino |
+| navio | `navio.ts` | Convés suspenso, contêineres e grade com buracos |
+| praia | `praia.ts` | Aberto, cortado por um píer |
+| neve | `neve.ts` | Cabanas e lago congelado |
+| cemitério | `cemiterio.ts` | Neblina baixa e cobertura rala |
+| biblioteca | `biblioteca.ts` | Fechado. Corredores de estante e galeria |
+| estádio | `estadio.ts` | Campo aberto com arquibancada |
+| labirinto | `labirinto.ts` | Cerca viva gerada com semente fixa |
+| telhados | `telhados.ts` | Prédios ligados por tábuas, sobre o vazio |
+| torres | `torres.ts` | Pilares no vazio, feito pra rojão e mola |
+
+**Tema:** peça, comida e enfeite combinam com o lugar. Orelhão, boteco, caixa d'água, coxinha e guaraná ficam na favela.
 
 Você edita só a metade azul (z positivo). `bothHalves` gera a vermelha girando tudo 180° e troca azul por vermelho. O que fica exatamente no meio vai em `center`.
 
@@ -25,12 +40,14 @@ Você edita só a metade azul (z positivo). `bothHalves` gera a vermelha girando
 
 ### Criar um mapa novo
 
-1. Copie o mapa mais parecido e troque `id`, `name` e `about`.
-2. `halfSize` define a barreira invisível em volta. Ninguém passa dela.
-3. `ground: null` faz um mapa suspenso. Quem cai abaixo de `voidY` volta pro spawn.
-4. Preencha `posterSpots` com pelo menos 6 paredes livres de 1,4 m.
-5. Coloque um telão (`picture` com `image: 'baldi'`) perto de cada spawn.
-6. Registre em `src/map/index.ts` e salve em `public/maps` a arte do menu (`<id>.webp`, 1600×900) e a miniatura (`<id>-mini.webp`, 320×240).
+Os mapas menores usam `plan`, de `src/map/build.ts`, que já faz o muro, o telão, os spawns e os lugares de quadro.
+
+1. Copie o mais parecido, como `cidade.ts`, e troque `id`, `name` e `about`.
+2. `half` é metade da largura e do comprimento. Ninguém passa disso.
+3. `ground: null` faz um mapa suspenso. Ponha também um `posters` com paredes que sirvam.
+4. `indoor: true` em lugar fechado, pra noite não apagar a luz. Use `boost` no ar pra clarear.
+5. Escolha duas ou três comidas do tema, de `MEALS` e `BITES` em `src/sim/snacks.ts`.
+6. Registre em `src/map/index.ts` e salve em `public/maps` a arte do menu (`<id>.webp`, 1280×720) e a miniatura (`<id>-mini.webp`, 320×180).
 
 Medidas úteis:
 
@@ -47,11 +64,11 @@ Medidas úteis:
 
 Casas prontas, com telhado, janelas e móveis, saem de `house` e `twoStoryHouse`, em `src/map/buildings.ts`.
 
-`npm test` confere spawns, barreira, quadros, caminhos e esconderijos, e faz um robô descer o mapa rampas surfando e no bhop.
+`npm test` confere spawns, barreira, quadros, caminhos e esconderijos, se dá pra ir a pé de um spawn até o outro, se toda comida é alcançável, e faz um robô descer o mapa rampas surfando e no bhop.
 
 ## Quadros e telão
 
-A cada carregamento, 6 lugares de `posterSpots` são sorteados pras imagens de `public/posters`. Pra adicionar uma imagem, salve um JPG quadrado de 512 px ali e coloque o nome em `POSTERS`, em `src/render/materials.ts`.
+A cada carregamento, 10 lugares de `posterSpots` são sorteados pras imagens de `public/posters`. Pra adicionar uma imagem, salve um JPG quadrado de 384 px ali e coloque o nome em `POSTERS`, em `src/render/materials.ts`.
 
 O telão toca `public/video/baldi.mp4`, sem som e só durante o jogo.
 
@@ -59,8 +76,11 @@ O telão toca `public/video/baldi.mp4`, sem som e só durante o jogo.
 
 - **Construção:** `awning`, `block`, `column`, `floor`, `island`, `opening` (arco, porta ou janela), `ramp` (surf), `roof`, `stairs` (com `smooth` vira rampa), `tower`
 - **Natureza:** `bush`, `hedge`, `hill`, `palm`, `plants`, `rock`, `tree`
-- **Móveis e objetos:** `barrel`, `bed`, `bench`, `cart`, `container`, `crate`, `fence`, `fountain`, `lamp`, `picture`, `pot`, `rug`, `sandbags`, `shelf`, `stall`, `table`, `tank`, `tomb`, `well`, `windmill`
+- **Móveis e objetos:** `barrel`, `bed`, `bench`, `cart`, `container`, `crate`, `fence`, `fountain`, `lamp`, `picture`, `pot`, `rug`, `sandbags`, `shelf`, `stall`, `table`, `tank`, `tomb`, `car`, `train`, `flag`, `cannon`, `coffin`, `goal`, `parasol`, `snowman`, `well`, `windmill`
+- **Da favela:** `barTable`, `chair`, `dish`, `payphone`, `pole`, `waterTank`
 - **Esconderijos:** `hay` (entra agachado), `wardrobe` (a cortina não segura ninguém), `hedge` (dá pra sumir dentro)
+
+`barrel` explode com tiro, então fica fora da malha do mapa e é desenhado por `src/render/arenaMeshes.ts`.
 
 Moita, cerca viva, mato, tapete e caminho no chão não têm colisão.
 
@@ -86,8 +106,9 @@ PNG de 16×16 em `public/textures`, com bordas que se repetem sem emenda. Pra ad
 
 1. Salve o PNG com nome em `snake_case`.
 2. Coloque o nome em `src/render/materials.ts`: `BLOCK_TEXTURES` pra comum, `CUTOUT` pra transparente, `GLOWING` pra coisa que brilha.
-3. Se quiser três desenhos sorteados por bloco, salve também `nome_2` e `nome_3` e coloque o nome em `VARIED`. O total de arquivos não pode passar de 64.
-4. Registre a origem em `CREDITOS.md`.
+3. Se quiser três desenhos sorteados por bloco, salve também `nome_2` e `nome_3` e coloque o nome em `VARIED`. O total de arquivos não pode passar de 64, **e já está em 64**: textura nova só no lugar de outra.
+4. Rode `python3 scripts/paint_textures.py` pra pintar a versão de 64 px, usada do gráfico médio pra cima.
+5. Registre a origem em `CREDITOS.md`.
 
 ## Sons
 
