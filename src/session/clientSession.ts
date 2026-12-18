@@ -3,7 +3,7 @@ import { BreakableField } from '../map/breakableField';
 import type { GameMap } from '../map/types';
 import { createWorld } from '../map/world';
 import { Interpolation, type RemoteView } from '../net/interpolation';
-import { packCommand, SNAPSHOT_TICKS, unpackSelf, unpackShot, type ClientEvent, type Command, type CommandMessage, type Member, type Snapshot } from '../net/protocol';
+import { packCommand, unpackSelf, unpackShot, type ClientEvent, type Command, type CommandMessage, type Member, type Snapshot } from '../net/protocol';
 import { createCombat, type CombatState, type Shot } from '../sim/combat';
 import { PLAYER, TICK } from '../sim/config';
 import { createPlayer } from '../sim/player';
@@ -34,7 +34,10 @@ export class ClientSession implements Session {
   player: PlayerState;
   before: PlayerState;
   combat: CombatState = createCombat(DEFAULT_LOADOUT);
+  /** Ida e volta na rede. Quem mede é a sala. */
   ping = 0;
+  /** Do aperto da tecla até a resposta do host, contando os quadros dos dois lados. */
+  response = 0;
   snacksTaken = 0;
   loose: LooseThings = { flying: [], broken: [], drops: [], wrath: null };
   match: Snapshot['match'] = null;
@@ -44,8 +47,9 @@ export class ClientSession implements Session {
   private readonly field: BreakableField;
   private readonly blasts: OwnBlasts;
   private newestBlast = 0;
+  private newestNews = -1;
   private readonly clock = new TickClock();
-  private readonly interpolation = new Interpolation(DELAY);
+  private readonly interpolation = new Interpolation(DELAY, true);
   private pending: (Command & { sentAt: number })[] = [];
   private seq = 0;
   private newestTick = -1;
@@ -110,9 +114,7 @@ export class ClientSession implements Session {
       if (shot) this.preview(shot, command.seq);
       this.blasts.push(command.seq, this.player);
     }
-    if (this.seq % SNAPSHOT_TICKS === 0) {
-      this.send({ epoch: this.epoch, ping: this.ping, seen: this.interpolation.shownAt(this.now()) / TICK, commands: this.pending.slice(-RESEND).map(packCommand) });
-    }
+    this.send({ epoch: this.epoch, ping: Math.round(this.ping), seen: Math.round((this.interpolation.shownAt(this.now()) / TICK) * 1e3) / 1e3, commands: this.pending.slice(-RESEND).map(packCommand) });
   }
 
   /** Mostra o próprio tiro na hora. O dano só vem quando o host confirma. */
@@ -149,13 +151,17 @@ export class ClientSession implements Session {
     }
     const now = this.now();
     this.interpolation.push(snapshot.tick * TICK, now, snapshot.others);
-    for (const shot of snapshot.shots) this.hooks.onShot(unpackShot(shot));
-    for (const [victim, damage, head] of snapshot.hits) this.hooks.onHit({ victim, damage, head: head > 0 });
-    for (const [attacker, damage] of snapshot.hurts) this.hooks.onHurt({ attacker, damage });
+    for (const [tick, shots, hits, hurts] of snapshot.news) {
+      if (tick <= this.newestNews) continue;
+      this.newestNews = tick;
+      for (const shot of shots) this.hooks.onShot(unpackShot(shot));
+      for (const [victim, damage, head] of hits) this.hooks.onHit({ victim, damage, head: head > 0 });
+      for (const [attacker, damage] of hurts) this.hooks.onHurt({ attacker, damage });
+    }
     if (!snapshot.self) return;
 
     const acked = this.pending.find((command) => command.seq === snapshot.ack);
-    if (acked) this.ping += ((now - acked.sentAt) * 1000 - this.ping) * 0.1;
+    if (acked) this.response += ((now - acked.sentAt) * 1000 - this.response) * 0.1;
     this.pending = this.pending.filter((command) => command.seq > snapshot.ack);
     this.blasts.forget(snapshot.ack);
 

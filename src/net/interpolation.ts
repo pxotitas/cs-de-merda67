@@ -27,6 +27,11 @@ interface Sample {
 }
 
 const KEEP_SECONDS = 1;
+const LEAST_DELAY = 0.04;
+const MOST_DELAY = 0.2;
+const MARGIN = 0.012;
+/** Por pacote: um engasgo isolado some em uns três segundos. */
+const FORGET = 0.99;
 /** Salto maior que isto é respawn: aparece no lugar novo em vez de atravessar o mapa. */
 const TELEPORT = 4;
 
@@ -42,8 +47,21 @@ export class Interpolation {
   /** Diferença entre o relógio do host e o daqui. */
   private offset: number | null = null;
 
-  /** delay: quantos segundos atrás desenhar. Precisa cobrir a variação da rede. */
-  constructor(private readonly delay: number) {}
+  /** Média do tempo entre dois pacotes. */
+  private gap = 1 / 30;
+  /** O maior atraso recente, que vai sendo esquecido. */
+  private jitter = 0.03;
+  private newest = 0;
+
+  /** delay: quantos segundos atrás desenhar. Com adaptive, acompanha a rede: boa mostra o presente, ruim não trava. */
+  constructor(private delay: number, private readonly adaptive = false) {}
+
+  private adapt(hostTime: number, late: number): void {
+    this.gap += (Math.min(0.2, hostTime - this.newest) - this.gap) * 0.05;
+    this.jitter = Math.max(late, this.jitter * FORGET);
+    const wanted = Math.min(MOST_DELAY, Math.max(LEAST_DELAY, this.gap + this.jitter + MARGIN));
+    this.delay += (wanted - this.delay) * (wanted > this.delay ? 0.1 : 0.01);
+  }
 
   /** hostTime e now em segundos. */
   push(hostTime: number, now: number, others: readonly (readonly number[])[]): void {
@@ -51,6 +69,9 @@ export class Interpolation {
     if (this.offset === null || Math.abs(measured - this.offset) > 0.5) this.offset = measured;
     // Pacote adiantado vale mais que atrasado: atraso é só a rede engasgando.
     else this.offset += (measured - this.offset) * (measured > this.offset ? 0.2 : 0.01);
+
+    if (this.adaptive && this.newest > 0) this.adapt(hostTime, Math.max(0, this.offset - measured));
+    this.newest = hostTime;
 
     const present = new Set<number>();
     for (const [id, x, y, z, yaw, pitch, flags, weapon] of others) {

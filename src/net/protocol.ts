@@ -13,10 +13,11 @@ import { cleanCharacter } from '../sim/characters';
 import { SLOTS, WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 20;
+export const PROTOCOL_VERSION = 21;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
-export const SNAPSHOT_TICKS = 2;
+/** Até esta quantidade de convidados, o host manda o estado a cada tick. Com mais gente, a cada dois, pra não encher a internet dele. */
+export const FEW_GUESTS = 4;
 export const CHAT_LENGTH = 120;
 
 export interface Member {
@@ -67,6 +68,11 @@ export interface CommandMessage {
   commands: PackedCommand[];
 }
 
+type PackedHit = [victim: number, damage: number, head: number];
+type PackedHurt = [attacker: number, damage: number];
+/** Tick em que saiu, tiros dos outros, quem este jogador acertou e quem acertou ele. */
+export type News = [tick: number, shots: PackedShot[], hits: PackedHit[], hurts: PackedHurt[]];
+
 export interface Snapshot {
   epoch: number;
   tick: number;
@@ -76,9 +82,8 @@ export interface Snapshot {
   respawn: [count: number, yaw: number];
   self: number[] | null;
   others: PackedOther[];
-  shots: PackedShot[];
-  hits: [victim: number, damage: number, head: number][];
-  hurts: [attacker: number, damage: number][];
+  /** Tiros e acertos dos últimos envios. Repetem, caso um pacote se perca, e o convidado ignora o que já viu. */
+  news: News[];
   /** Um bit por comida do mapa que já foi comida. */
   snacks: number;
   /** id, arma, x, y, z do que está voando. */
@@ -247,8 +252,8 @@ export function unpackShot([shooter, weapon, ...rest]: PackedShot): ShotEvent {
   return { shooter, weapon, ends };
 }
 
-export const packHit = ({ victim, damage, head }: HitEvent): Snapshot['hits'][number] => [victim, damage, Number(head)];
-export const packHurt = ({ attacker, damage }: HurtEvent): Snapshot['hurts'][number] => [attacker, damage];
+export const packHit = ({ victim, damage, head }: HitEvent): PackedHit => [victim, damage, Number(head)];
+export const packHurt = ({ attacker, damage }: HurtEvent): PackedHurt => [attacker, damage];
 
 /** Tira caracteres de controle e de direção, que bagunçam a lista. */
 function cleanText(value: unknown, length: number): string {
@@ -341,6 +346,12 @@ function isPlaced(data: unknown, kinds: number): boolean {
   return Array.isArray(data) && data.length <= MAX_PLACED && data.every((entry) => isNumbers(entry, 5) && Number.isInteger(entry[1]) && entry[1] >= 0 && entry[1] < kinds);
 }
 
+function isNews(data: unknown): data is News {
+  if (!Array.isArray(data) || data.length !== 4 || !Number.isInteger(data[0])) return false;
+  const isRows = (list: unknown): list is number[][] => Array.isArray(list) && list.every((row) => Array.isArray(row) && row.every(Number.isFinite));
+  return data.slice(1).every(isRows) && (data[1] as number[][]).every((shot) => WEAPONS[shot[1]] !== undefined);
+}
+
 export function readSnapshot(data: unknown): Snapshot | null {
   if (!isRecord(data) || !Number.isFinite(data.tick) || !Number.isFinite(data.epoch) || !Number.isFinite(data.ack)) return null;
   if (!Number.isInteger(data.snacks) || !Array.isArray(data.broken) || !data.broken.every(Number.isInteger)) return null;
@@ -353,9 +364,6 @@ export function readSnapshot(data: unknown): Snapshot | null {
   if (!isNumbers(data.respawn, 2) || !(data.self === null || isNumbers(data.self, SELF_LENGTH))) return null;
   if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 8) && WEAPONS[o[7]] !== undefined)) return null;
   if (data.self && !isNumbers(data.self.slice(LOADOUT_AT, LOADOUT_AT + SLOTS).filter((w: number) => WEAPONS[w]), SLOTS)) return null;
-  if (!Array.isArray(data.shots) || !data.shots.every((shot: number[]) => WEAPONS[shot?.[1]])) return null;
-  for (const list of [data.shots, data.hits, data.hurts]) {
-    if (!Array.isArray(list) || !list.every((entry: unknown) => Array.isArray(entry) && entry.every(Number.isFinite))) return null;
-  }
+  if (!Array.isArray(data.news) || !data.news.every(isNews)) return null;
   return data as unknown as Snapshot;
 }

@@ -31,8 +31,8 @@ const REFUSALS = {
 };
 const SILENCE_MS = 8000;
 const SWITCH_MS = 1000;
-/** Mensagens de estado aceitas por segundo, por convidado. O normal são 30. */
-const MAX_STATE_RATE = 90;
+/** Mensagens de estado aceitas por segundo, por convidado. O normal são 60. */
+const MAX_STATE_RATE = 150;
 /** Conversa: até tantas mensagens a cada tanto tempo, por pessoa. */
 const CHAT_BURST = 5;
 const CHAT_WINDOW_MS = 6000;
@@ -73,6 +73,8 @@ export interface RoomEvents {
 
 export interface Room {
   readonly code: string;
+  /** A conexão com o host passa por um servidor intermediário, e por isso o ping sobe. */
+  readonly relayed: boolean;
   readonly isHost: boolean;
   readonly session: Session;
   changeMap(map: GameMap): void;
@@ -86,6 +88,7 @@ export interface Room {
 
 class HostRoom implements Room {
   readonly isHost = true;
+  readonly relayed = false;
   session: HostSession;
   private transport!: HostTransport;
   /** Já mandaram oi e esperam a resposta do servidor de contas. */
@@ -301,6 +304,7 @@ class HostRoom implements Room {
 
 class ClientRoom implements Room {
   readonly isHost = false;
+  relayed = false;
   session!: ClientSession;
   private transport!: ClientTransport;
   private heardAt = Date.now();
@@ -376,12 +380,21 @@ class ClientRoom implements Room {
     }
     this.timer = setInterval(() => {
       if (Date.now() - this.heardAt > SILENCE_MS) this.end('a conexão com o host caiu.');
+      else void this.measure();
     }, 1000);
     this.events.onMembers(this.members);
   }
 
+  private async measure(): Promise<void> {
+    const quality = await this.transport.measure();
+    if (!quality) return;
+    this.session.ping = Math.max(1, quality.ping);
+    this.relayed = quality.relayed;
+  }
+
   private start(map: string, seed: number, epoch: number): void {
     const { members, local, hooks, transport } = this;
+    const ping = this.session?.ping ?? 0;
     this.session = new ClientSession(
       findMap(map),
       seed,
@@ -393,6 +406,7 @@ class ClientRoom implements Room {
       (message) => transport.send('state', message),
       (event) => transport.send('events', event),
     );
+    this.session.ping = ping;
     this.events.onSession(this.session);
   }
 

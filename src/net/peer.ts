@@ -1,5 +1,7 @@
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
+import { decode, encode } from './codec';
 import { randomCode } from './code';
+import { iceConfig, measureLink, openStateChannel, type LinkQuality } from './link';
 
 const ID_PREFIX = 'csdc-';
 const CONNECT_TIMEOUT = 15000;
@@ -10,9 +12,10 @@ export type Channel = 'events' | 'state';
 /** Servidor que apresenta os jogadores. Por padrão o público do PeerJS; dá pra trocar no build. */
 function serverOptions(): PeerOptions {
   const server = import.meta.env.VITE_PEER_SERVER as string | undefined;
-  if (!server) return {};
+  if (!server) return { config: iceConfig };
   const url = new URL(server);
   return {
+    config: iceConfig,
     host: url.hostname,
     port: Number(url.port) || (url.protocol === 'https:' ? 443 : 80),
     path: url.pathname,
@@ -52,16 +55,31 @@ export interface HostHandlers {
 }
 
 /** Se a rede de alguém engasgar, snapshots novos são descartados em vez de fazer fila. */
-const MAX_BUFFER = 64 * 1024;
+const MAX_BUFFER = 8 * 1024;
 
-function sendOn(connection: DataConnection | undefined, channel: Channel, data: unknown): void {
-  if (!connection?.open) return;
-  if (channel === 'state' && (connection.dataChannel?.bufferedAmount ?? 0) > MAX_BUFFER) return;
-  void connection.send(data);
+/** Uma conexão com dois canais: eventos que sempre chegam, e estado que pode se perder. */
+class Link {
+  private state: RTCDataChannel | null = null;
+
+  constructor(readonly connection: DataConnection, onMessage: (channel: Channel, data: unknown) => void) {
+    connection.on('data', (data) => onMessage('events', data));
+    const begin = () => {
+      this.state = openStateChannel(connection);
+      this.state.addEventListener('message', ({ data }) => onMessage('state', decode(data)));
+    };
+    if (connection.open) begin();
+    else connection.once('open', begin);
+  }
+
+  send(channel: Channel, data: unknown): void {
+    if (!this.connection.open) return;
+    if (channel === 'events') void this.connection.send(data);
+    else if (this.state?.readyState === 'open' && this.state.bufferedAmount <= MAX_BUFFER) this.state.send(encode(data));
+  }
 }
 
 export class HostTransport {
-  private readonly guests = new Map<string, { guest: Guest; channels: Partial<Record<Channel, DataConnection>> }>();
+  private readonly guests = new Map<string, Guest>();
 
   private constructor(
     private readonly peer: Peer,
@@ -90,25 +108,13 @@ export class HostTransport {
   }
 
   private accept(connection: DataConnection): void {
-    const channel: Channel = connection.label === 'state' ? 'state' : 'events';
-    let entry = this.guests.get(connection.peer);
-    if (!entry) {
-      const channels: Partial<Record<Channel, DataConnection>> = {};
-      const guest: Guest = {
-        send: (name, data) => sendOn(channels[name], name, data),
-        close: () => {
-          channels.events?.close();
-          channels.state?.close();
-        },
-      };
-      entry = { guest, channels };
-      this.guests.set(connection.peer, entry);
-    }
-    const { guest, channels } = entry;
-    channels[channel] = connection;
-    connection.on('data', (data) => this.handlers.onMessage(guest, channel, data));
+    const guest: Guest = { send: (channel, data) => link.send(channel, data), close: () => connection.close() };
+    const link = new Link(connection, (channel, data) => this.handlers.onMessage(guest, channel, data));
+    this.guests.get(connection.peer)?.close();
+    this.guests.set(connection.peer, guest);
     const leave = () => {
-      if (!this.guests.delete(connection.peer)) return;
+      if (this.guests.get(connection.peer) !== guest) return;
+      this.guests.delete(connection.peer);
       guest.close();
       this.handlers.onLeave(guest);
     };
@@ -131,7 +137,7 @@ export class ClientTransport {
 
   private constructor(
     private readonly peer: Peer,
-    private readonly channels: Record<Channel, DataConnection>,
+    private readonly link: Link,
     handlers: ClientHandlers,
   ) {
     const close = () => {
@@ -139,33 +145,26 @@ export class ClientTransport {
       this.close();
       handlers.onClose();
     };
-    for (const channel of ['events', 'state'] as const) {
-      channels[channel].on('data', (data) => handlers.onMessage(channel, data));
-      channels[channel].on('close', close);
-      channels[channel].on('error', close);
-    }
+    link.connection.on('close', close);
+    link.connection.on('error', close);
   }
 
   static async open(code: string, handlers: ClientHandlers): Promise<ClientTransport> {
     const peer = await openPeer().catch((error: unknown) => {
       throw error instanceof NetError ? error : new NetError('sem conexão com o servidor de salas. confira a internet.');
     });
-    const connect = (label: Channel) =>
-      peer.connect(ID_PREFIX + code, { label, reliable: label === 'events', serialization: 'json' });
-    const channels = { events: connect('events'), state: connect('state') };
+    const connection = peer.connect(ID_PREFIX + code, { reliable: true, serialization: 'json' });
+    const link = new Link(connection, (channel, data) => handlers.onMessage(channel, data));
     try {
       await new Promise<void>((resolve, reject) => {
         const timer = setTimeout(
           () => reject(new NetError('achei a sala, mas a conexão direta não fechou. pode ser a rede de um dos dois.')),
           CONNECT_TIMEOUT,
         );
-        const ready = () => {
-          if (!channels.events.open || !channels.state.open) return;
+        connection.on('open', () => {
           clearTimeout(timer);
           resolve();
-        };
-        channels.events.on('open', ready);
-        channels.state.on('open', ready);
+        });
         peer.on('error', (error) => {
           clearTimeout(timer);
           reject(new NetError(error.type === 'peer-unavailable' ? `não existe sala ${code} aberta agora.` : 'a conexão falhou.'));
@@ -175,11 +174,15 @@ export class ClientTransport {
       peer.destroy();
       throw error;
     }
-    return new ClientTransport(peer, channels, handlers);
+    return new ClientTransport(peer, link, handlers);
   }
 
   send(channel: Channel, data: unknown): void {
-    sendOn(this.channels[channel], channel, data);
+    this.link.send(channel, data);
+  }
+
+  measure(): Promise<LinkQuality | null> {
+    return measureLink(this.link.connection.peerConnection).catch(() => null);
   }
 
   close(): void {

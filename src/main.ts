@@ -151,8 +151,9 @@ async function start(): Promise<void> {
       maps.setEnabled(!room || room.isHost);
       rememberRoom(room?.code ?? null);
     },
-    onMembers(members, selfId, mode) {
+    onMembers(members, selfId, mode, relayed) {
       panel.setMembers(members, selfId);
+      panel.setRelayed(relayed);
       panel.setMatch(mode ? `${mode} em ${wanted.name}` : `mapa: ${wanted.name}`);
     },
     onMap(map) {

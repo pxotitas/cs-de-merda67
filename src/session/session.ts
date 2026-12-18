@@ -26,6 +26,8 @@ export interface SessionHooks extends CombatHooks {
  * de uma sala vazia, então só existem dois tipos: HostSession e ClientSession.
  */
 export interface Session {
+  /** Do aperto da tecla até o host responder, em milissegundos. Só o convidado tem. */
+  readonly response?: number;
   readonly map: GameMap;
   readonly world: World;
   readonly seed: number;

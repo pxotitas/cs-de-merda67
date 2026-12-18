@@ -130,6 +130,10 @@ export class RoomPanel {
     if (line.textContent !== text) line.textContent = text;
   }
 
+  setRelayed(relayed: boolean): void {
+    find<HTMLElement>('#room-relayed').hidden = !relayed;
+  }
+
   setMembers(members: readonly Member[], selfId: number): void {
     for (const team of ['blue', 'red'] as const) {
       const rows = members.filter((m) => m.team === team).map((member) => this.row(member, selfId));

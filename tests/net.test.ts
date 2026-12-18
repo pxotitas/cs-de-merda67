@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { rampas } from '../src/map/rampas';
 import { vila } from '../src/map/vila';
+import { decode, encode } from '../src/net/codec';
+import { Interpolation } from '../src/net/interpolation';
 import { cleanChat, cleanName, packCommand, quantizeYaw, readCommands, readHello, readHostEvent, readSnapshot, type CommandMessage, type Snapshot } from '../src/net/protocol';
 import { ClientSession } from '../src/session/clientSession';
 import { HostSession } from '../src/session/hostSession';
@@ -22,7 +24,7 @@ interface Network {
   loss?: number;
 }
 
-/** Host e convidado ligados por uma rede de mentira, passando por JSON como na vida real. */
+/** Host e convidado ligados por uma rede de mentira, passando pelo binário como na vida real. */
 function connect(map = vila, { delay, jitter = 0, loss = 0 }: Network, guest: LocalInput, clientHooks: Partial<SessionHooks> = {}) {
   let now = 0;
   let seed = 7;
@@ -30,7 +32,7 @@ function connect(map = vila, { delay, jitter = 0, loss = 0 }: Network, guest: Lo
   const wire: { at: number; deliver: () => void }[] = [];
   const post = (data: unknown, deliver: (data: unknown) => void) => {
     if (random() < loss) return;
-    const copy = JSON.parse(JSON.stringify(data)) as unknown;
+    const copy = decode(encode(data));
     wire.push({ at: now + delay + random() * jitter, deliver: () => deliver(copy) });
   };
 
@@ -75,8 +77,8 @@ describe('previsão e host', () => {
     expect(Math.max(...errors)).toBeLessThan(0.001);
     expect(Math.hypot(client.player.x - real.x, client.player.z - real.z)).toBeLessThan(MOVE.runSpeed * 0.25);
     expect(client.player.z).not.toBeCloseTo(39.5, 0);
-    expect(client.ping).toBeGreaterThan(80);
-    expect(client.ping).toBeLessThan(160);
+    expect(client.response).toBeGreaterThan(80);
+    expect(client.response).toBeLessThan(160);
   });
 
   it('quem entra nasce olhando pro lado do spawn do time', () => {
@@ -283,4 +285,41 @@ describe('o host não confia em ninguém', () => {
     expect(host.members.filter((m) => m.team === 'red')).toHaveLength(5);
     expect(host.isFull).toBe(true);
   });
+});
+
+describe('estado em binário', () => {
+  it('todo número volta igual, e fica bem menor que em JSON', () => {
+    const state = { epoch: 3, tick: 81234, self: [-12.3456789012, 0, 1 / 3, -0.0001, 1e9, 3.1416], others: [[4, -31.207, 0.06, 28.4, 1.234, -0.2, 3, 12]], bomb: null, broken: Array.from({ length: 60 }, (_, i) => i) };
+    expect(decode(encode(state))).toEqual(state);
+    expect(encode(state).byteLength).toBeLessThan(JSON.stringify(state).length / 2);
+  });
+
+  it('lixo vira null em vez de travar', () => {
+    for (const bytes of [[], [0xc5, 255, 255, 255, 127], [0xc6, 9, 1], [0xff], Array(40).fill(0xa1), [0xc1, ...Array(30).fill(255)]]) {
+      expect(decode(new Uint8Array(bytes).buffer)).toBeNull();
+    }
+    expect(decode('{"tick":1}')).toBeNull();
+  });
+});
+
+it('rede boa mostra os outros mais perto do presente que rede ruim', () => {
+  const shownLate = (jitter: number) => {
+    const view = new Interpolation(0.1, true);
+    for (let i = 1; i <= 1200; i++) view.push(i / 60, i / 60 + 0.03 + (i % 7 === 0 ? jitter : 0), []);
+    return 1200 / 60 - view.shownAt(1200 / 60 + 0.03);
+  };
+  expect(shownLate(0.002)).toBeLessThan(0.06);
+  expect(shownLate(0.08)).toBeGreaterThan(0.08);
+});
+
+it('com 15% de perda, cada acerto chega uma vez só', () => {
+  const hits: number[] = [];
+  const { host, member, run } = connect(vila, { delay: 0.04, loss: 0.15 }, keys({}), { onHit: ({ damage }) => hits.push(damage) });
+  run(1);
+  for (let damage = 1; damage <= 30; damage++) {
+    host['settle']({ hits: [{ attacker: member.id, victim: 0, damage, head: false }], kills: [] });
+    run(0.1);
+  }
+  run(0.5);
+  expect(hits).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
 });

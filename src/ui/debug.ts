@@ -18,7 +18,7 @@ export class DebugPanel {
   }
 
   /** work: milissegundos que o jogo levou pra montar este quadro. */
-  update(dt: number, work: number, player: PlayerState, stage: Stage, ping: number): void {
+  update(dt: number, work: number, player: PlayerState, stage: Stage, network: string): void {
     this.frames++;
     this.elapsed += dt;
     this.work += work;
@@ -35,7 +35,7 @@ export class DebugPanel {
         `${width} × ${height}`,
         `${calls} calls, ${triangles} tri`,
         `pos ${position}`,
-        `ping ${ping} ms`,
+        network,
       ].join('\n');
     }
     this.frames = this.elapsed = this.work = this.slowest = 0;

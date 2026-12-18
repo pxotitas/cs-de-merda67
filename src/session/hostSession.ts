@@ -16,7 +16,7 @@ import {
   packHurt,
   packSelf,
   packShot,
-  SNAPSHOT_TICKS,
+  FEW_GUESTS,
   type Command,
   type Member,
   type Snapshot,
@@ -39,6 +39,8 @@ const MAX_BUDGET = 12;
 const MAX_STEPS_PER_TICK = 4;
 const MAX_QUEUE = 40;
 const HOST_DELAY = 0.06;
+/** Por quantos ticks tiro e acerto continuam sendo mandados. */
+const REPEAT_TICKS = 8;
 const BOMB_WEAPON = weaponIndex('bombona');
 const FISH_WEAPON = weaponIndex('peixada');
 
@@ -68,8 +70,9 @@ interface Seat {
   using: boolean;
 }
 
-/** O que aconteceu desde o último snapshot. */
+/** O que aconteceu entre dois envios. */
 interface Frame {
+  tick: number;
   shots: ShotEvent[];
   hits: (HitEvent & HurtEvent)[];
 }
@@ -99,7 +102,10 @@ export class HostSession implements Session {
   private rounds: Match | null;
   private readonly objective: Objective | null;
   private roundStart = 0;
-  private frame: Frame = { shots: [], hits: [] };
+  private frame: Frame = { tick: 0, shots: [], hits: [] };
+  /** Os últimos envios com novidade, repetidos caso um se perca. */
+  private recent: Frame[] = [];
+  private sentAt = 0;
   private tickCount = 0;
   private nextId = 1;
 
@@ -315,6 +321,7 @@ export class HostSession implements Session {
 
   advance(dt: number): void {
     this.clock.run(dt, () => this.tick());
+    this.publish();
   }
 
   private tick(): void {
@@ -333,11 +340,19 @@ export class HostSession implements Session {
     this.settle(this.wrath.step(this.tickCount, this.fighters()));
     this.fish.step(this.tickCount, this.handlers());
     this.stepMatch();
-    if (this.tickCount % SNAPSHOT_TICKS !== 0) return;
     const now = this.tickCount * TICK;
     this.interpolation.push(now, now, this.packOthers(0));
+  }
+
+  /** Um envio por quadro no máximo: dois ticks no mesmo quadro chegariam juntos de qualquer jeito. */
+  private publish(): void {
+    const every = this.seats.size - 1 > FEW_GUESTS ? 2 : 1;
+    if (this.tickCount - this.sentAt < every) return;
+    this.sentAt = this.tickCount;
+    if (this.frame.shots.length + this.frame.hits.length > 0) this.recent.push({ ...this.frame, tick: this.tickCount });
+    this.recent = this.recent.filter(({ tick }) => this.tickCount - tick < REPEAT_TICKS);
+    this.frame = { tick: 0, shots: [], hits: [] };
     this.output.onSnapshot((id) => this.snapshotFor(id));
-    this.frame = { shots: [], hits: [] };
   }
 
   /** Na eliminação, quem cai do mapa morre até o próximo round. */
@@ -509,9 +524,12 @@ export class HostSession implements Session {
       pets: this.pets,
       bomb: this.objective?.viewFor(seat.member.team, this.tickCount) ?? null,
       others: this.packOthers(id),
-      shots: this.frame.shots.filter((shot) => shot.shooter !== id).map(packShot),
-      hits: this.frame.hits.filter((hit) => hit.attacker === id && hit.victim !== id).map(packHit),
-      hurts: this.frame.hits.filter((hit) => hit.victim === id).map(packHurt),
+      news: this.recent.map(({ tick, shots, hits }) => [
+        tick,
+        shots.filter((shot) => shot.shooter !== id).map(packShot),
+        hits.filter((hit) => hit.attacker === id && hit.victim !== id).map(packHit),
+        hits.filter((hit) => hit.victim === id).map(packHurt),
+      ]),
     };
   }
 

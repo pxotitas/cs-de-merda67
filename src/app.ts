@@ -66,7 +66,7 @@ const network = () => import('./session/room');
 export interface AppEvents {
   onRoom(room: Room | null): void;
   /** mode: o modo da partida, ou null se ainda não chegou. */
-  onMembers(members: readonly Member[], selfId: number, mode: string | null): void;
+  onMembers(members: readonly Member[], selfId: number, mode: string | null, relayed: boolean): void;
   onMap(map: GameMap): void;
   /** A sala acabou sem o jogador pedir. */
   onRoomEnd(reason: string): void;
@@ -122,6 +122,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   let backToFullscreen = false;
   let screenClock = 0;
   let advancedAt = performance.now();
+  let drawnAt = performance.now();
   let matchStart = performance.now();
   let openArsenal = false;
   let others: readonly RemoteView[] = [];
@@ -271,8 +272,14 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const self = () => session.members.find((member) => member.id === session.selfId);
   const ownTeam = () => self()?.team ?? 'blue';
 
+  function describeNetwork(): string {
+    if (!room || room.isHost) return room ? 'rede: você é o host' : 'rede: sozinho';
+    return `ping ${self()?.ping ?? 0} ms${room.relayed ? ' (por servidor intermediário)' : ''}, resposta ${Math.round(session.response ?? 0)} ms`;
+  }
+
   const loop = new FrameLoop((dt) => {
     const begin = performance.now();
+    drawnAt = begin;
     advance();
     others = session.others();
     const { player, combat } = session;
@@ -304,12 +311,12 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     drawFrame(dt);
     presenter.update(combat, spectator.watching ? stage.camera.rotation.y : controls.look.yaw, waitsRound(), spectator.watching);
     matchHud.update(session.match, ownTeam(), session.bomb);
-    debug.update(dt, performance.now() - begin, player, stage, self()?.ping ?? 0);
+    debug.update(dt, performance.now() - begin, player, stage, describeNetwork());
     if (settings.fps !== 'vsync') stage.markFrame();
   }, () => stage.gpuReady());
 
   const background = new BackgroundTicker(() => {
-    if (performance.now() - advancedAt > STALLED * 1000) advance();
+    if (performance.now() - drawnAt > STALLED * 1000) advance();
   });
 
   /** Sozinho, o menu pausa. Numa sala a partida continua por trás dele. */
@@ -347,7 +354,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
 
   const roomEvents: RoomEvents = {
     onSession: useSession,
-    onMembers: (members) => events.onMembers(members, session.selfId, modeName()),
+    onMembers: (members) => events.onMembers(members, session.selfId, modeName(), room?.relayed ?? false),
     onChat: (from, text, team) => showChat(from, text, team),
     onEnd(reason) {
       closeRoom();
@@ -379,7 +386,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     started = false;
     background.setRunning(true);
     events.onRoom(room);
-    events.onMembers(room.session.members, room.session.selfId, modeName());
+    events.onMembers(room.session.members, room.session.selfId, modeName(), room.relayed);
     menu.setState('home');
   }
 
