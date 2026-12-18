@@ -1,6 +1,11 @@
 import { COMBAT, PLAYER, SNACK } from './config';
 
-export type SnackKind = 'coxinha' | 'guarana';
+/** Cada mapa usa as do tema dele. As grandes curam o dobro das pequenas. */
+export const MEALS = ['coxinha', 'pão', 'espetinho', 'queijo', 'sanduíche', 'peixe', 'abóbora'] as const;
+export const BITES = ['guaraná', 'maçã', 'coco', 'café', 'picolé'] as const;
+export type SnackKind = (typeof MEALS)[number] | (typeof BITES)[number];
+
+const healOf = (kind: SnackKind) => ((MEALS as readonly string[]).includes(kind) ? SNACK.meal : SNACK.bite);
 
 export interface Snack {
   kind: SnackKind;
@@ -28,7 +33,7 @@ export class SnackShelf {
     const index = this.snacks.findIndex((snack, i) => tick >= this.backAt[i] && inReach(body, snack));
     if (index < 0) return health;
     this.backAt[index] = tick + SNACK.backTicks;
-    return Math.min(COMBAT.health, health + SNACK.heal[this.snacks[index].kind]);
+    return Math.min(COMBAT.health, health + healOf(this.snacks[index].kind));
   }
 
   /** Um bit por comida que já foi comida e ainda não voltou. */

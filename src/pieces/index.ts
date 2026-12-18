@@ -6,15 +6,20 @@ import { bed, type Bed } from './bed';
 import { bench, type Bench } from './bench';
 import { block, type Block } from './block';
 import { bush, type Bush } from './bush';
+import { cannon, type Cannon } from './cannon';
+import { car, type Car } from './car';
 import { cart, type Cart } from './cart';
 import { chair, type Chair } from './chair';
+import { coffin, type Coffin } from './coffin';
 import { column, type Column } from './column';
 import { container, type Container } from './container';
 import { crate, type Crate } from './crate';
 import { dish, type Dish } from './dish';
 import { fence, type Fence } from './fence';
+import { flag, type Flag } from './flag';
 import { floor, type Floor } from './floor';
 import { fountain, type Fountain } from './fountain';
+import { goal, type Goal } from './goal';
 import { hay, type Hay } from './hay';
 import { hedge, type Hedge } from './hedge';
 import { hill, type Hill } from './hill';
@@ -22,6 +27,7 @@ import { island, type Island } from './island';
 import { lamp, type Lamp } from './lamp';
 import { opening, type Opening } from './opening';
 import { palm, type Palm } from './palm';
+import { parasol, type Parasol } from './parasol';
 import { payphone, type Payphone } from './payphone';
 import { picture, type Picture } from './picture';
 import { plants, type Plants } from './plants';
@@ -33,12 +39,14 @@ import { roof, type Roof } from './roof';
 import { rug, type Rug } from './rug';
 import { sandbags, type Sandbags } from './sandbags';
 import { shelf, type Shelf } from './shelf';
+import { snowman, type Snowman } from './snowman';
 import { stairs, type Stairs } from './stairs';
 import { stall, type Stall } from './stall';
 import { table, type Table } from './table';
 import { tank, type Tank } from './tank';
 import { tomb, type Tomb } from './tomb';
 import { tower, type Tower } from './tower';
+import { train, type Train } from './train';
 import { tree, type Tree } from './tree';
 import { wardrobe, type Wardrobe } from './wardrobe';
 import { waterTank, type WaterTank } from './waterTank';
@@ -55,15 +63,20 @@ export type Piece =
   | Bench
   | Block
   | Bush
+  | Cannon
+  | Car
   | Cart
   | Chair
+  | Coffin
   | Column
   | Container
   | Crate
   | Dish
   | Fence
+  | Flag
   | Floor
   | Fountain
+  | Goal
   | Hay
   | Hedge
   | Hill
@@ -71,6 +84,7 @@ export type Piece =
   | Lamp
   | Opening
   | Palm
+  | Parasol
   | Payphone
   | Picture
   | Plants
@@ -82,12 +96,14 @@ export type Piece =
   | Rug
   | Sandbags
   | Shelf
+  | Snowman
   | Stairs
   | Stall
   | Table
   | Tank
   | Tomb
   | Tower
+  | Train
   | Tree
   | Wardrobe
   | WaterTank
@@ -102,15 +118,20 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   bench,
   block,
   bush,
+  cannon,
+  car,
   cart,
   chair,
+  coffin,
   column,
   container,
   crate,
   dish,
   fence,
+  flag,
   floor,
   fountain,
+  goal,
   hay,
   hedge,
   hill,
@@ -118,6 +139,7 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   lamp,
   opening,
   palm,
+  parasol,
   payphone,
   picture,
   plants,
@@ -129,12 +151,14 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   rug,
   sandbags,
   shelf,
+  snowman,
   stairs,
   stall,
   table,
   tank,
   tomb,
   tower,
+  train,
   tree,
   wardrobe,
   waterTank,

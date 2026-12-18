@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { COMBAT, SNACK } from '../src/sim/config';
 import { SnackShelf, type Snack } from '../src/sim/snacks';
 
-const snacks: Snack[] = [{ kind: 'coxinha', at: [0, 0.74, 0] }, { kind: 'guarana', at: [10, 0, 0] }];
+const snacks: Snack[] = [{ kind: 'coxinha', at: [0, 0.74, 0] }, { kind: 'guaraná', at: [10, 0, 0] }];
 const near = { x: 0.7, y: 0, z: 0 };
 
 describe('comida', () => {
   it('cura sem passar do máximo e some', () => {
     const shelf = new SnackShelf(snacks);
-    expect(shelf.eat(near, 30, 100)).toBe(30 + SNACK.heal.coxinha);
+    expect(shelf.eat(near, 30, 100)).toBe(30 + SNACK.meal);
     expect(shelf.taken(100)).toBe(0b01);
     expect(shelf.eat(near, 30, 101)).toBe(30);
     expect(shelf.eat({ x: 10, y: 0, z: 0 }, 99, 101)).toBe(COMBAT.health);

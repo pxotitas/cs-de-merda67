@@ -14,10 +14,15 @@ export function bindMapPicker(maps: readonly GameMap[], selected: GameMap, onPic
   const show = (map: GameMap) => {
     find('#map-name').textContent = map.name;
     find('#map-about').textContent = map.about;
-    for (const image of art.querySelectorAll('img')) image.classList.toggle('on', image.dataset.map === map.id);
+    for (const image of art.querySelectorAll('img')) {
+      const on = image.dataset.map === map.id;
+      // A imagem grande só baixa quando o mapa é escolhido.
+      if (on && !image.src) image.src = `/maps/${map.id}.webp`;
+      image.classList.toggle('on', on);
+    }
   };
   for (const map of maps) {
-    const scene = Object.assign(document.createElement('img'), { alt: '', src: `/maps/${map.id}.webp` });
+    const scene = Object.assign(document.createElement('img'), { alt: '' });
     scene.dataset.map = map.id;
     art.append(scene);
 
@@ -28,7 +33,7 @@ export function bindMapPicker(maps: readonly GameMap[], selected: GameMap, onPic
       value: map.id,
       checked: map === selected,
     });
-    const image = Object.assign(document.createElement('img'), { src: `/maps/${map.id}-mini.webp`, alt: '' });
+    const image = Object.assign(document.createElement('img'), { src: `/maps/${map.id}-mini.webp`, alt: '', loading: 'lazy' as const });
     const name = Object.assign(document.createElement('strong'), { textContent: map.name });
     label.append(input, image, name);
     input.addEventListener('change', () => {
@@ -41,7 +46,9 @@ export function bindMapPicker(maps: readonly GameMap[], selected: GameMap, onPic
   return {
     show(map) {
       show(map);
-      list.querySelector<HTMLInputElement>(`input[value="${map.id}"]`)!.checked = true;
+      const input = list.querySelector<HTMLInputElement>(`input[value="${map.id}"]`)!;
+      input.checked = true;
+      input.parentElement!.scrollIntoView({ block: 'nearest' });
     },
     setEnabled(enabled) {
       list.disabled = !enabled;

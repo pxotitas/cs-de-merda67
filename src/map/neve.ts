@@ -1,0 +1,43 @@
+import type { Piece } from '../pieces';
+import { AIR, at, crates, plan, ring } from './build';
+import { house } from './buildings';
+
+export const neve = plan({
+  id: 'neve',
+  name: 'neve',
+  about: 'cabana, lago congelado e boneco de neve servindo de escudo.',
+  half: [26, 32],
+  ground: 'snow',
+  wall: { material: 'stone', height: 4.4 },
+  air: AIR.frio,
+  blue: [
+    ...house({ at: [-15, 20], size: [9, 8], wall: 'dark_planks', trim: 'oak_log_side', north: 'door', east: 'door', south: 'window', roof: 'gable', roofing: 'snow' }),
+    ...house({ at: [15.4, 12], size: [8, 9], wall: 'oak_planks', trim: 'dark_planks', west: 'door', south: 'door', north: 'window', roof: 'gable', roofing: 'snow' }),
+    { kind: 'table', at: [-16.4, 0.06, 20.6], stools: true },
+    { kind: 'bed', at: [17.6, 0.06, 9.4], cloth: 'wool_red' },
+    { kind: 'shelf', at: [14.4, 0.06, 15.9], turn: 2 },
+    { kind: 'rug', at: [-14, 0.06, 18.6], size: [2.6, 1.8], cloth: 'wool_red' },
+    ...at('snowman', [-4.6, 15], [5.4, 21], [9, 4.4], [-18.6, 6], [21.6, 22]),
+    ...[[-22, 12, 6], [22.4, 4, 6.4], [8.6, 26.6, 5.6], [-8, 27, 6], [-9.6, 9.4, 5.2], [22, 27, 6.6]].map(([x, z, height]): Piece => ({ kind: 'tree', at: [x, 0, z], height })),
+    { kind: 'rock', at: [1.6, 0, 11], size: [2.6, 1.5, 2.2] },
+    { kind: 'rock', at: [-13, 0, 4.6], size: [2.4, 1.4, 2] },
+    { kind: 'rock', at: [16, 0, 24], size: [2, 1.2, 1.8] },
+    { kind: 'cart', at: [3.6, 0, 16], turn: 1, load: 'snow' },
+    { kind: 'fence', at: [-5.4, 0, 21.6], length: 5 },
+    { kind: 'fence', at: [10.4, 0, 17.6], length: 4 },
+    ...at('lamp', [-9, 16], [10, 12]),
+    ...at('barrel', [-9.4, 22.6], [10.4, 8.6], [18, 19], [-21.6, 25]),
+    ...crates([-9.6, 18.6, 1.1], [20.4, 18.2, 1.2], [-3.4, 6.4, 1.2]),
+  ],
+  // Lago congelado.
+  center: [{ kind: 'floor', at: [0, 0, 0], size: [15, 9], material: 'water' }, { kind: 'rock', at: [0, 0, 0], size: [2.6, 1.7, 2.6] }],
+  snacks: [
+    { kind: 'queijo', at: [-13.4, 0.06, 21.6] },
+    { kind: 'café', at: [14, 0.06, 11] },
+    { kind: 'café', at: [-20, 0, 3] },
+  ],
+  scenery: [
+    ...ring(30, 42, 50, (spot, i): Piece => ({ kind: 'tree', at: spot, height: 8 + ((i * 7) % 5), simple: true })),
+    ...ring(12, 88, 94, (spot, i): Piece => ({ kind: 'hill', at: spot, size: [52, 22 + ((i * 5) % 4) * 9, 44], layers: ['stone', 'snow', 'snow'] })),
+  ],
+});

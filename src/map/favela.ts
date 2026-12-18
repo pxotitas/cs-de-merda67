@@ -1,0 +1,61 @@
+import type { Piece } from '../pieces';
+import { BAR_TABLE_TOP } from '../pieces/barTable';
+import { AIR, at, block, crates, plan, ring, ROOF, terrace } from './build';
+import { twoStoryHouse, UPPER_FLOOR } from './buildings';
+
+/** Boteco: mesa amarela, cadeiras e toldo. */
+const bar = (x: number, z: number): Piece[] => [
+  { kind: 'barTable', at: [x, 0, z] },
+  { kind: 'chair', at: [x, 0, z + 0.95] },
+  { kind: 'chair', at: [x - 0.95, 0, z], turn: 3 },
+];
+
+export const favela = plan({
+  id: 'favela',
+  name: 'favela',
+  about: 'laje, beco, boteco e fio pra todo lado. dá pra ir de telhado em telhado.',
+  half: [24, 34],
+  ground: 'asphalt',
+  wall: { material: 'brick_red', height: 5 },
+  air: AIR.quente,
+  blue: [
+    ...terrace({ at: [-14.6, 21], size: [8, 8], wall: 'brick_red', trim: 'stone', floor: 'tile', east: 'door', north: 'window', south: 'door' }, 1),
+    ...terrace({ at: [14.2, 21.4], size: [8.4, 8], wall: 'plaster', trim: 'brick_red', floor: 'tile', west: 'door', north: 'door' }, -1),
+    ...twoStoryHouse({ at: [15.4, 7.6], size: [9, 9], wall: 'brick_red', trim: 'stone', floor: 'tile', north: 'door', south: 'window', east: 'door', roof: 'flat' }),
+    ...terrace({ at: [-13.4, 7.4], size: [8, 8], wall: 'brick_red', trim: 'plaster', floor: 'tile', north: 'door', south: 'door' }, -1),
+    // Ponte de tábua entre as duas lajes do oeste.
+    block([-14, ROOF + 0.35, 14.2], [1.4, 0.15, 6.4], 'oak_planks', 0.01),
+    { kind: 'waterTank', at: [-16.6, ROOF, 19] },
+    { kind: 'waterTank', at: [16.4, ROOF, 19.6] },
+    { kind: 'waterTank', at: [20.6, 0, 14.6], legs: 2.2 },
+    { kind: 'dish', at: [-11.6, ROOF, 5] },
+    { kind: 'dish', at: [12.4, ROOF, 23.4], turn: 3 },
+    { kind: 'sandbags', at: [-15.2, ROOF, 4.6], length: 2.5 },
+    ...bar(-5.4, 15.4),
+    ...bar(4.6, 26.4),
+    { kind: 'awning', at: [-5.2, 3, 15.6], size: [4, 3], cloth: 'wool_red' },
+    { kind: 'payphone', at: [7.4, 0, 13.4], turn: 3 },
+    { kind: 'pole', at: [7.6, 0, 29.4], wires: 15 },
+    { kind: 'pole', at: [7.6, 0, 14.4], wires: 13 },
+    { kind: 'pole', at: [-7.4, 0, 28], wires: 14 },
+    { kind: 'car', at: [2.4, 0, 8.6], paint: 'plastic_yellow' },
+    { kind: 'car', at: [-2.6, 0, 22], turn: 1, paint: 'wool_blue' },
+    ...at('barrel', [8.4, 17], [-8.2, 12], [20.6, 26.4], [-20.8, 14.2], [5.6, 4.4]),
+    ...crates([-4.6, 9.6, 1.2], [-5.9, 9.9], [20.4, 18], [8.6, 28.4], [-20.6, 27, 1.3]),
+    { kind: 'bed', at: [-16.8, 0.06, 23], cloth: 'wool_blue' },
+    { kind: 'shelf', at: [17, 0.06, 24.7], turn: 2 },
+    { kind: 'table', at: [16.6, 0.06, 8], stools: true },
+    { kind: 'bed', at: [18.2, UPPER_FLOOR, 5], cloth: 'wool_red' },
+    { kind: 'bush', at: [-21, 0, 22], size: 1.1 },
+    { kind: 'floor', at: [0, 0, 17], size: [7, 30], material: 'cobblestone' },
+  ],
+  center: [block([0, 0, 0], [5, 1.1, 0.6], 'brick_red')],
+  snacks: [
+    { kind: 'coxinha', at: [-5.4, BAR_TABLE_TOP, 15.4] },
+    { kind: 'guaraná', at: [4.6, BAR_TABLE_TOP, 26.4] },
+    { kind: 'guaraná', at: [-13.4, ROOF, 8.6] },
+  ],
+  scenery: ring(34, 44, 56, ([x, , z], i): Piece => block([x, 0, z], [7 + (i % 3) * 2, 6 + ((i * 7) % 6) * 2.2, 7], i % 3 === 0 ? 'plaster' : 'brick_red', 0.1)).concat(
+    ring(10, 100, 108, ([x, y, z], i): Piece => ({ kind: 'hill', at: [x, y, z], size: [58, 22 + ((i * 5) % 4) * 6, 46] })),
+  ),
+});

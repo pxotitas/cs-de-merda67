@@ -43,8 +43,9 @@ const NIGHT = {
 
 /** night: 0 é dia, 1 é noite. */
 export function applyAtmosphere(lighting: Lighting, atmosphere: Atmosphere, night = 0): void {
-  lighting.sky.value.set(atmosphere.ambient).multiplyScalar(AMBIENT_POWER);
-  lighting.bounce.value.set(atmosphere.bounce).multiplyScalar(AMBIENT_POWER);
+  const { boost = 1 } = atmosphere;
+  lighting.sky.value.set(atmosphere.ambient).multiplyScalar(AMBIENT_POWER * boost);
+  lighting.bounce.value.set(atmosphere.bounce).multiplyScalar(AMBIENT_POWER * boost);
   lighting.sun.value.set(atmosphere.sun).multiplyScalar(atmosphere.sunPower / Math.PI);
   lighting.fogColor.value.set(atmosphere.horizon).lerp(NIGHT.fog, night);
   lighting.sky.value.lerp(NIGHT.ambient, night);

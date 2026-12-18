@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { ShuffleBag } from './audio/shuffleBag';
 import type { GameAudio, SoundName } from './audio/audio';
 import type { BlastEvent, CombatHooks, HitEvent, HurtEvent, KillEvent, ShotEvent } from './combat/events';
 import type { RemoteView } from './net/interpolation';
@@ -33,7 +34,6 @@ const BLAST_SOUNDS: Record<BlastEffect, [sound: SoundName, gain: number, reach: 
   arrow: ['impact', 0.8, 4],
 };
 const SHAKE_RANGE = 14;
-/** Um por morte sem morrer, na ordem. Da nona em diante repete o último. */
 const KILL_SOUNDS = ['kill_1', 'kill_2', 'kill_3', 'kill_4', 'kill_5', 'kill_6', 'kill_7', 'kill_8', 'kill_9'] as const;
 const STEP_LENGTH = 2.1;
 const RELOAD_SOUND_LENGTH = 0.75;
@@ -50,6 +50,8 @@ export class CombatPresenter implements CombatHooks {
   private slot = 0;
   private reloading = false;
   private clicked = false;
+  /** Tocam da segunda morte seguida em diante, sem repetir na mesma sequência. */
+  private readonly killSounds = new ShuffleBag(KILL_SOUNDS);
   private jammed = false;
   private meals = 0;
 
@@ -112,7 +114,8 @@ export class CombatPresenter implements CombatHooks {
     if (kill.killer === selfId && kill.victim !== selfId) {
       this.feedback.hit('kill');
       const life = this.feedback.countKill(kill.head);
-      this.audio.play(KILL_SOUNDS[Math.min(life, KILL_SOUNDS.length) - 1], { gain: 0.7 });
+      if (life === 1) this.killSounds.restart();
+      else this.audio.play(this.killSounds.next(), { gain: 0.7 });
     }
     if (kill.victim === selfId && Math.random() < 0.35) this.audio.play('voice_loser', { gain: 0.7 });
     const at = others.find((other) => other.id === kill.victim);

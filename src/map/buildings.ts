@@ -20,6 +20,7 @@ export interface House {
   /** Sentido da cumeeira. */
   ridge?: 'northSouth' | 'eastWest';
   rise?: number;
+  roofing?: SolidMaterial;
   /** Lados sem mureta na laje, pra entrar por uma escada. */
   open?: readonly ('north' | 'south' | 'east' | 'west')[];
 }
@@ -76,7 +77,7 @@ function walls(house: House, y: number, height: number, sides: Record<'north' | 
 }
 
 function roofOf(house: House, y: number): Piece[] {
-  const { at: [x, z], size: [w, d], wall, roof, ridge = 'northSouth', rise = 2.6, open = [] } = house;
+  const { at: [x, z], size: [w, d], wall, roof, ridge = 'northSouth', rise = 2.6, roofing = 'roof_tiles', open = [] } = house;
   if (roof === 'gable') {
     const along = ridge === 'northSouth';
     return [
@@ -85,7 +86,7 @@ function roofOf(house: House, y: number): Piece[] {
         at: [x, y, z],
         turn: along ? 0 : 1,
         size: [(along ? w : d) + 1.4, rise, (along ? d : w) + 1.2],
-        material: 'roof_tiles',
+        material: roofing,
         gable: wall,
       },
     ];

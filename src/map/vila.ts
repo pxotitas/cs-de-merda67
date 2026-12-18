@@ -1,7 +1,6 @@
 import type { Piece } from '../pieces';
 import { opposite } from '../pieces/transform';
 import type { Placement } from '../pieces/types';
-import { BAR_TABLE_TOP } from '../pieces/barTable';
 import { house as buildHouse, shift, twoStoryHouse, UPPER_FLOOR } from './buildings';
 import { bothHalves, bothSnacks, bothSpawns } from './symmetry';
 import type { GameMap } from './types';
@@ -112,7 +111,6 @@ const terrace: Piece[] = [
   { kind: 'crate', at: [-10.8, 2.05, 12.9] },
   { kind: 'barrel', at: [-11.8, 2.05, 13.4] },
   { kind: 'lamp', at: [-10.5, 2.05, 6.5] },
-  { kind: 'dish', at: [-16.6, 2.05, 8], turn: 1 },
   { kind: 'bush', at: [-10.6, 0, 15], size: 0.9 },
 ];
 
@@ -221,14 +219,6 @@ const market: Piece[] = [
   { kind: 'lamp', at: [2.9, 0, 27.4] },
   { kind: 'lamp', at: [-2.9, 0, 29.2] },
   { kind: 'cart', at: [0.6, 0, 24.6], turn: 1, load: 'burlap' },
-  // Boteco na porta da estalagem.
-  { kind: 'barTable', at: [-7.9, 0, 22.6] },
-  { kind: 'chair', at: [-7.9, 0, 23.55] },
-  { kind: 'chair', at: [-8.85, 0, 22.6], turn: 3 },
-  { kind: 'payphone', at: [3.7, 0, 21.2], turn: 2 },
-  { kind: 'pole', at: [8.9, 0, 32.4], wires: 11 },
-  { kind: 'pole', at: [8.9, 0, 21.4] },
-  { kind: 'waterTank', at: [28.2, 0, 22.4], legs: 2.2 },
   // Estalagem de dois andares.
   ...twoStoryHouse({
     at: [-14.5, 27.4],
@@ -324,9 +314,9 @@ const posters: Placement[] = [
 ];
 
 const snacks = bothSnacks([
-  { kind: 'coxinha', at: [-7.9, BAR_TABLE_TOP, 22.6] },
-  { kind: 'guarana', at: [11, BASE, 11] },
-  { kind: 'guarana', at: [-24.4, 0, 8] },
+  { kind: 'pão', at: [-7.9, 0, 22.6] },
+  { kind: 'maçã', at: [11, BASE, 11] },
+  { kind: 'maçã', at: [-24.4, 0, 8] },
 ]);
 
 export const vila: GameMap = {

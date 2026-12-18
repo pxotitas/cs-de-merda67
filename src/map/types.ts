@@ -21,6 +21,8 @@ export interface Atmosphere {
   ambient: string;
   bounce: string;
   fog: readonly [near: number, far: number];
+  /** Multiplica a luz ambiente. Lugar fechado precisa de mais, porque o sol não entra. */
+  boost?: number;
 }
 
 export interface GameMap {
@@ -43,4 +45,6 @@ export interface GameMap {
   /** Abaixo dessa altura o jogador volta pro spawn. */
   voidY: number;
   atmosphere: Atmosphere;
+  /** Fechado: a noite de fora não apaga a luz de dentro. */
+  indoor?: boolean;
 }

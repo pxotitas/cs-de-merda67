@@ -104,6 +104,12 @@ describe.each(MAPS.map((map) => [map.name, map] as const))('mapa %s', (_, map) =
   });
 });
 
+// Em rampas o caminho é outro, com teste próprio mais embaixo.
+it.each(MAPS.filter((map) => map !== rampas).map((map) => [map.name, map] as const))('%s: dá pra ir a pé de um spawn até o do inimigo', (_, map) => {
+  const walked = explore(createWorld(map), map.spawns[0].x, map.spawns[0].z);
+  for (const spawn of map.spawns) expect(reaches(walked, spawn.x, 0, spawn.z), `spawn em ${spawn.x} ${spawn.z}`).toBe(true);
+});
+
 describe.each<[string, GameMap, [string, number, number, number][]]>([
   ['vila', vila, [['casa', 11, 0, 11], ['terraço', -14, 2, 10], ['guarda-roupa', 9.3, 0, 13.9], ['celeiro', 25.6, 0, 12], ['cemitério', -24.4, 0, 8], ['igreja', 14.6, 0, 27], ['estalagem, andar de cima', -13.6, 3.45, 27.4]]],
   ['deserto', deserto, [['galpão', 15, 0, 12], ['plataforma', -19, 1.5, 6], ['túnel', -8, 0, 11], ['guarda-roupa', 21.3, 0, 15.5], ['contêiner', 33.8, 0, 7], ['ruínas', -30.4, 0, 12], ['sobrado, andar de cima', -5, 3.45, 28], ['telhado do bazar', 13.6, 3.7, 28]]],

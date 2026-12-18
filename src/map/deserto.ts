@@ -1,6 +1,5 @@
 import type { Piece } from '../pieces';
 import { opposite } from '../pieces/transform';
-import { BAR_TABLE_TOP } from '../pieces/barTable';
 import type { Placement } from '../pieces/types';
 import { house, shift, twoStoryHouse, UPPER_FLOOR } from './buildings';
 import { bothHalves, bothSnacks, bothSpawns } from './symmetry';
@@ -210,15 +209,7 @@ const bazaar: Piece[] = [
   { kind: 'crate', at: [16, 3.7, 30.6], size: 1.1 },
   { kind: 'hay', at: [15.6, BASE, 25.6], turn: 1 },
   { kind: 'table', at: [12, BASE, 30], width: 1.8, stools: true },
-  { kind: 'waterTank', at: [11, 3.7, 30.8] },
-  { kind: 'dish', at: [16.2, 3.7, 25] },
   // Pátio das palmeiras e acampamento.
-  { kind: 'barTable', at: [22.4, 0, 28.6] },
-  { kind: 'chair', at: [22.4, 0, 29.55] },
-  { kind: 'chair', at: [21.45, 0, 28.6], turn: 3 },
-  { kind: 'payphone', at: [7.6, 0, 34.6] },
-  { kind: 'pole', at: [21.4, 0, 34.4], wires: 13 },
-  { kind: 'pole', at: [21.4, 0, 21.4] },
   { kind: 'well', at: [27, 0, 28], stone: 'sandstone' },
   { kind: 'palm', at: [23.6, 0, 24], height: 5.6 },
   { kind: 'palm', at: [31.4, 0, 32.6], height: 5 },
@@ -286,9 +277,9 @@ const posters: Placement[] = [
 ];
 
 const snacks = bothSnacks([
-  { kind: 'coxinha', at: [22.4, BAR_TABLE_TOP, 28.6] },
-  { kind: 'guarana', at: [15, BASE, 12] },
-  { kind: 'guarana', at: [-30.4, 0, 12] },
+  { kind: 'espetinho', at: [22.4, 0, 28.6] },
+  { kind: 'coco', at: [15, BASE, 12] },
+  { kind: 'coco', at: [-30.4, 0, 12] },
 ]);
 
 export const deserto: GameMap = {

@@ -294,8 +294,11 @@ select:hover {
 
 #maps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  max-height: min(318px, 42vh);
+  overflow-y: auto;
+  scrollbar-color: var(--accent) var(--ground);
   margin: 0;
   padding: 0;
   border: 0;
@@ -337,8 +340,8 @@ select:hover {
 
 #maps strong {
   display: block;
-  padding: 6px 8px 4px;
-  font-size: 17px;
+  padding: 3px 6px 2px;
+  font-size: 15px;
   line-height: 1.2;
 }
 

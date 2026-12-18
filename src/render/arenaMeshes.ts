@@ -16,7 +16,11 @@ const DROP_PARTS: Record<DropKind, () => Part[]> = {
     { geometry: chamferBox(0.42, 0.26, 0.28, 0.04), material: 'camo' },
     { geometry: chamferBox(0.44, 0.07, 0.3, 0.02, 0, 0.1), material: 'hay' },
   ],
-  coxinha: () => [{ geometry: lathe([[0.1, 0], [0.19, 0.06], [0.2, 0.15], [0.12, 0.27], [0.03, 0.42]], 8, 4), material: 'coxinha' }],
+  curativo: () => [
+    { geometry: chamferBox(0.4, 0.26, 0.3, 0.04), material: 'wool_white' },
+    { geometry: chamferBox(0.2, 0.27, 0.07, 0.01, 0, 0.005), material: 'wool_red' },
+    { geometry: chamferBox(0.07, 0.27, 0.2, 0.01, 0, 0.005), material: 'wool_red' },
+  ],
   granadas: () => [
     { geometry: lathe([[0.08, 0], [0.16, 0.1], [0.13, 0.24], [0.05, 0.32]], 8, 4), material: 'leaves' },
     { geometry: chamferBox(0.06, 0.08, 0.06, 0.01, 0, 0.32), material: 'gun_metal' },

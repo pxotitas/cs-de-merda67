@@ -3,7 +3,7 @@ import { FIRST_CONSUMABLE, MELEE, WEAPONS } from '../sim/weapons';
 import type { Fighter } from './referee';
 
 /** A posição na lista é o número que viaja pela rede. */
-export const DROPS = ['munição', 'coxinha', 'granadas'] as const;
+export const DROPS = ['munição', 'curativo', 'granadas'] as const;
 export type DropKind = (typeof DROPS)[number];
 
 interface Drop {
@@ -16,7 +16,7 @@ interface Drop {
 }
 
 function give({ combat }: Fighter, kind: DropKind): void {
-  if (kind === 'coxinha') {
+  if (kind === 'curativo') {
     combat.health = Math.min(COMBAT.health, combat.health + BARREL.dropHeal);
     return;
   }
@@ -42,7 +42,7 @@ export class Drops {
       if (tick >= drop.until) return false;
       const kind = DROPS[drop.kind];
       const taker = fighters.find(({ body, combat }) => {
-        if (!body || combat.health <= 0 || (kind === 'coxinha' && combat.health >= COMBAT.health)) return false;
+        if (!body || combat.health <= 0 || (kind === 'curativo' && combat.health >= COMBAT.health)) return false;
         return Math.hypot(body.x - drop.x, body.z - drop.z) < SNACK.reach && Math.abs(body.y - drop.y) < PLAYER.height;
       });
       if (taker) give(taker, kind);

@@ -103,7 +103,7 @@ export class Stage {
   setNight(night: number): void {
     this.night = night;
     if (!this.map) return;
-    applyAtmosphere(this.lighting, this.map.atmosphere, night);
+    applyAtmosphere(this.lighting, this.map.atmosphere, this.map.indoor ? 0 : night);
     this.backdrop.setNight(night);
     this.blasts.setNight(night);
     this.fog.color.copy(this.lighting.fogColor.value);

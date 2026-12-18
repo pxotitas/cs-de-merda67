@@ -1,7 +1,9 @@
 /** Nome da textura = nome do PNG 16x16 em public/textures. A ordem vira o índice na placa de vídeo. */
 export const BLOCK_TEXTURES = [
+  'asphalt',
   'barrel',
   'blade',
+  'brick_red',
   'books',
   'burlap',
   'camo',
@@ -32,9 +34,11 @@ export const BLOCK_TEXTURES = [
   'sandstone',
   'sandstone_bricks',
   'skin',
+  'snow',
   'stone',
   'stone_bricks',
   'stone_bricks_mossy',
+  'tile',
   'water',
   'wool_blue',
   'wool_red',

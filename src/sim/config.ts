@@ -88,7 +88,8 @@ export const COMBAT = {
 
 /** Comida espalhada pelo mapa. */
 export const SNACK = {
-  heal: { coxinha: 50, guarana: 25 },
+  meal: 50,
+  bite: 25,
   reach: 0.95,
   backTicks: 25 * TICK_RATE,
 };
