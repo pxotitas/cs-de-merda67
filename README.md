@@ -1,4 +1,4 @@
-<img src="public/ui/logo.svg" width="160" alt="Logo: ovelha roxa low poly de capacete, dentro de uma mira amarela" />
+<img src="public/ui/logo.webp" width="160" alt="Logo: ovelha roxa low poly de lenço vermelho, dentro de uma mira amarela" />
 
 # shitty fps shooter
 
