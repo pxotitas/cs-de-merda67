@@ -18,6 +18,7 @@ export interface PlayerInput {
   jump: boolean;
   crouch: boolean;
   walk: boolean;
+  sprint: boolean;
 }
 
 export interface PlayerState {
@@ -30,6 +31,12 @@ export interface PlayerState {
   vz: number;
   grounded: boolean;
   crouched: boolean;
+  /** Ticks seguidos no chão, pra saber se o pulo foi emendado. */
+  groundTicks: number;
+  /** Fôlego pra correr, de 0 a 1. */
+  stamina: number;
+  /** Zerou o fôlego e ainda não recuperou o bastante. */
+  winded: boolean;
 }
 
 /** Colliders separados pelo jeito de tocar: chão e parede, ou rampa de surf. */

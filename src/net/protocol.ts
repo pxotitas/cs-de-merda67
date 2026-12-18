@@ -2,7 +2,7 @@ import type { Team } from '../map/types';
 import type { PlayerInput, PlayerState } from '../sim/types';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 export const SNAPSHOT_TICKS = 2;
@@ -32,8 +32,8 @@ export type HostEvent =
 
 /** seq, teclas, yaw, pitch */
 type PackedCommand = [number, number, number, number];
-/** x, y, z, vx, vy, vz, flags */
-type PackedState = [number, number, number, number, number, number, number];
+/** x, y, z, vx, vy, vz, flags, ticks no chão, fôlego */
+type PackedState = [number, number, number, number, number, number, number, number, number];
 /** id, x, y, z, yaw, pitch, flags */
 type PackedOther = [number, number, number, number, number, number, number];
 
@@ -54,7 +54,7 @@ export interface Snapshot {
   others: PackedOther[];
 }
 
-const KEYS = { forward: 1, back: 2, left: 4, right: 8, jump: 16, crouch: 32, walk: 64 };
+const KEYS = { forward: 1, back: 2, left: 4, right: 8, jump: 16, crouch: 32, walk: 64, sprint: 128 };
 const FULL_TURN = Math.PI * 2;
 
 /** Arredonda a mira igual nos dois lados, pra previsão e host usarem o mesmo número. */
@@ -71,7 +71,8 @@ export function packCommand({ seq, input, pitch }: Command): PackedCommand {
     (input.right > 0 ? KEYS.right : 0) |
     (input.jump ? KEYS.jump : 0) |
     (input.crouch ? KEYS.crouch : 0) |
-    (input.walk ? KEYS.walk : 0);
+    (input.walk ? KEYS.walk : 0) |
+    (input.sprint ? KEYS.sprint : 0);
   return [seq, keys, input.yaw, Math.round(pitch * 1e3) / 1e3];
 }
 
@@ -87,12 +88,14 @@ function unpackCommand([seq, keys, yaw, pitch]: PackedCommand): Command {
       jump: (keys & KEYS.jump) > 0,
       crouch: (keys & KEYS.crouch) > 0,
       walk: (keys & KEYS.walk) > 0,
+      sprint: (keys & KEYS.sprint) > 0,
     },
   };
 }
 
 const GROUNDED = 1;
 const CROUCHED = 2;
+const WINDED = 4;
 
 export function packFlags(p: PlayerState): number {
   return (p.grounded ? GROUNDED : 0) | (p.crouched ? CROUCHED : 0);
@@ -103,11 +106,11 @@ export function unpackFlags(flags: number): { grounded: boolean; crouched: boole
 }
 
 export function packState(p: PlayerState): PackedState {
-  return [p.x, p.y, p.z, p.vx, p.vy, p.vz, packFlags(p)];
+  return [p.x, p.y, p.z, p.vx, p.vy, p.vz, packFlags(p) | (p.winded ? WINDED : 0), p.groundTicks, p.stamina];
 }
 
-export function unpackState([x, y, z, vx, vy, vz, flags]: PackedState): PlayerState {
-  return { x, y, z, vx, vy, vz, ...unpackFlags(flags) };
+export function unpackState([x, y, z, vx, vy, vz, flags, groundTicks, stamina]: PackedState): PlayerState {
+  return { x, y, z, vx, vy, vz, ...unpackFlags(flags), winded: (flags & WINDED) > 0, groundTicks, stamina };
 }
 
 export function cleanName(name: unknown): string {
@@ -141,7 +144,7 @@ export function readHello(data: unknown): Hello | null {
 
 export function readSnapshot(data: unknown): Snapshot | null {
   if (!isRecord(data) || !Number.isFinite(data.tick) || !Number.isFinite(data.epoch) || !Number.isFinite(data.ack)) return null;
-  if (!isNumbers(data.respawn, 2) || !(data.self === null || isNumbers(data.self, 7))) return null;
+  if (!isNumbers(data.respawn, 2) || !(data.self === null || isNumbers(data.self, 9))) return null;
   if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 7))) return null;
   return data as unknown as Snapshot;
 }

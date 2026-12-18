@@ -8,7 +8,7 @@ import type { LocalInput } from '../src/session/session';
 import { MOVE, TICK } from '../src/sim/config';
 import type { PlayerInput } from '../src/sim/types';
 
-const idle: PlayerInput = { forward: 0, right: 0, yaw: 0, jump: false, crouch: false, walk: false };
+const idle: PlayerInput = { forward: 0, right: 0, yaw: 0, jump: false, crouch: false, walk: false, sprint: false };
 const keys = (input: Partial<PlayerInput>): LocalInput => ({ read: () => ({ input: { ...idle, ...input }, pitch: 0 }) });
 const quiet = { onRespawn: () => {}, onStep: () => {} };
 

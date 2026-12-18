@@ -26,16 +26,30 @@ export const MOVE = {
   friction: 4,
   stopSpeed: units(75),
   airAccel: 10,
-  /** Limite do empurrão no ar. É dele que vêm o bhop e o surf: só virando a mira dá pra acelerar. */
+  /** Limite do empurrão no ar. É ele que permite ganhar velocidade virando o mouse (bhop e surf). */
   airWishSpeed: units(30),
-  /** Pular acima disto corta a velocidade, igual ao 1.6. */
-  jumpSpeedCap: units(300),
-  /** Encostado numa rampa de surf o controle é bem mais forte, senão ninguém sobe. */
-  surfAccel: 60,
+  /** No ar, recupera até a velocidade de corrida e faz a curva junto com a mira. */
+  airControl: 5,
+  /** Pulo emendado em até este número de ticks no chão conta como bhop. */
+  hopWindow: 6,
+  hopGain: units(15),
+  hopMaxSpeed: units(360),
+  /** Encostado numa rampa de surf o controle é mais forte, senão ninguém sobe. Alto demais vira tranco. */
+  surfAccel: 24,
   gravity: 17,
   jumpSpeed: 6.3,
   maxSpeed: units(900),
   maxFall: 38,
   /** Inclinação (altura / comprimento) a partir da qual a rampa vira surf. */
   surfSlope: 1.05,
+};
+
+/** Corrida: tempos em segundos pra gastar ou encher a barra inteira. */
+export const SPRINT = {
+  speed: units(330),
+  drainTime: 6,
+  refillTime: 5,
+  refillTimeMoving: 9,
+  /** Quem zera a barra só volta a correr depois de recuperar isto. */
+  recovered: 0.3,
 };

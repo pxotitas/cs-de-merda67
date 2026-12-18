@@ -1,5 +1,5 @@
 import { findCeiling, findFloor, isFree, moveHorizontal } from './collision';
-import { MOVE, PLAYER } from './config';
+import { MOVE, PLAYER, SPRINT } from './config';
 import { isSurfing, resolveSurf, slideOnSurf } from './surf';
 import type { PlayerInput, PlayerState, World } from './types';
 import { nearby } from './world';
@@ -7,7 +7,7 @@ import { nearby } from './world';
 const CROUCH_DROP = PLAYER.height - PLAYER.crouchHeight;
 
 export function createPlayer(x: number, y: number, z: number): PlayerState {
-  return { x, y, z, vx: 0, vy: 0, vz: 0, grounded: false, crouched: false };
+  return { x, y, z, vx: 0, vy: 0, vz: 0, grounded: false, crouched: false, groundTicks: 0, stamina: 1, winded: false };
 }
 
 export function heightOf(player: PlayerState): number {
@@ -63,10 +63,39 @@ function setSpeed(p: PlayerState, speed: number): void {
   p.vz *= speed / current;
 }
 
-function jump(p: PlayerState): void {
+/**
+ * Controle no ar em duas partes: o empurrão curto do CS, que faz ganhar velocidade
+ * virando o mouse, e uma correção que só recupera velocidade perdida e faz curva.
+ */
+function moveInAir(p: PlayerState, dirX: number, dirZ: number, dt: number): void {
+  accelerate(p, dirX, dirZ, MOVE.airWishSpeed, MOVE.airAccel * MOVE.runSpeed * dt);
+  const allowed = Math.max(Math.hypot(p.vx, p.vz), MOVE.runSpeed);
+  accelerate(p, dirX, dirZ, allowed, MOVE.airControl * MOVE.runSpeed * dt);
+  if (Math.hypot(p.vx, p.vz) > allowed) setSpeed(p, allowed);
+}
+
+function jump(p: PlayerState, dirX: number, dirZ: number): void {
   p.vy = MOVE.jumpSpeed;
   p.grounded = false;
-  if (Math.hypot(p.vx, p.vz) > MOVE.jumpSpeedCap) setSpeed(p, MOVE.jumpSpeedCap);
+  const speed = Math.hypot(p.vx, p.vz);
+  const forward = p.vx * dirX + p.vz * dirZ;
+  if (p.groundTicks <= MOVE.hopWindow && forward > speed * 0.5 && speed < MOVE.hopMaxSpeed) {
+    setSpeed(p, Math.min(MOVE.hopMaxSpeed, speed + MOVE.hopGain));
+  }
+}
+
+/** Gasta ou recupera o fôlego. Devolve se está correndo neste tick. */
+function updateStamina(p: PlayerState, input: PlayerInput, dt: number): boolean {
+  if (p.winded && p.stamina >= SPRINT.recovered) p.winded = false;
+  const moving = Math.hypot(p.vx, p.vz) > 1;
+  const sprinting = input.sprint && input.forward > 0 && !input.walk && !p.crouched && !p.winded;
+  if (sprinting && moving) {
+    p.stamina = Math.max(0, p.stamina - dt / SPRINT.drainTime);
+    if (p.stamina === 0) p.winded = true;
+  } else {
+    p.stamina = Math.min(1, p.stamina + dt / (moving ? SPRINT.refillTimeMoving : SPRINT.refillTime));
+  }
+  return sprinting;
 }
 
 /** Anda num eixo. Se bater só de raspão numa quina, escorrega pro lado e segue. */
@@ -138,17 +167,18 @@ export function stepPlayer(p: PlayerState, input: PlayerInput, world: World, dt:
     dirZ /= length;
   }
 
-  // Pular antes do atrito: quem acerta o tempo da queda não perde velocidade (bhop).
-  if (p.grounded && input.jump) jump(p);
+  // Pular antes do atrito: segurar espaço mantém a velocidade de um pulo pro outro (bhop).
+  if (p.grounded && input.jump) jump(p, dirX, dirZ);
+  const sprinting = updateStamina(p, input, dt);
 
   if (p.grounded) {
     applyFriction(p, dt);
-    const speed = p.crouched ? MOVE.crouchSpeed : input.walk ? MOVE.walkSpeed : MOVE.runSpeed;
+    const speed = p.crouched ? MOVE.crouchSpeed : input.walk ? MOVE.walkSpeed : sprinting ? SPRINT.speed : MOVE.runSpeed;
     if (length > 0) accelerate(p, dirX, dirZ, speed, MOVE.groundAccel * speed * dt);
   } else {
     if (length > 0) {
-      const accel = isSurfing(near.surf, p) ? MOVE.surfAccel : MOVE.airAccel;
-      accelerate(p, dirX, dirZ, MOVE.airWishSpeed, accel * MOVE.runSpeed * dt);
+      if (isSurfing(near.surf, p)) accelerate(p, dirX, dirZ, MOVE.airWishSpeed, MOVE.surfAccel * MOVE.runSpeed * dt);
+      else moveInAir(p, dirX, dirZ, dt);
     }
     p.vy -= MOVE.gravity * dt;
     slideOnSurf(near.surf, p);
@@ -160,5 +190,6 @@ export function stepPlayer(p: PlayerState, input: PlayerInput, world: World, dt:
   moveAxis(p, near, 'x', height, wasGrounded, dt);
   moveAxis(p, near, 'z', height, wasGrounded, dt);
   moveVertical(p, near, height, wasGrounded, dt);
-  resolveSurf(near.surf, p, from, height);
+  resolveSurf(near, p, from, height);
+  p.groundTicks = p.grounded ? p.groundTicks + 1 : 0;
 }

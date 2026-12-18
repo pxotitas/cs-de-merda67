@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { MOVE, PLAYER, TICK } from '../src/sim/config';
+import { MOVE, PLAYER, TICK, SPRINT } from '../src/sim/config';
 import { createPlayer, stepPlayer } from '../src/sim/player';
 import { splitColliders } from '../src/sim/world';
 import type { Collider, PlayerInput, PlayerState } from '../src/sim/types';
 
 const ground: Collider = { minX: -50, maxX: 50, minY: -1, maxY: 0, minZ: -50, maxZ: 50 };
-const idle: PlayerInput = { forward: 0, right: 0, yaw: 0, jump: false, crouch: false, walk: false };
+const idle: PlayerInput = { forward: 0, right: 0, yaw: 0, jump: false, crouch: false, walk: false, sprint: false };
 const block = (minZ: number, maxZ: number, maxY: number, minY = 0): Collider => ({
   minX: -2,
   maxX: 2,
@@ -97,31 +97,33 @@ describe('movimento', () => {
 
   const speedOf = (p: PlayerState) => Math.hypot(p.vx, p.vz);
 
-  it('bhop: pular na hora certa só com W mantém a velocidade, sem ganhar', () => {
+  it('bhop: segurar W e espaço acelera até o limite, e parar de pular devolve a corrida', () => {
     const { player } = run([ground], { forward: 1 }, 1.5);
-    run([ground], { forward: 1, jump: true }, 4, player);
+    expect(speedOf(player)).toBeCloseTo(MOVE.runSpeed, 1);
+    run([ground], { forward: 1, jump: true }, 7, player);
+    expect(speedOf(player)).toBeCloseTo(MOVE.hopMaxSpeed, 1);
+    player.z = 0;
+    run([ground], { forward: 1 }, 2, player);
     expect(speedOf(player)).toBeCloseTo(MOVE.runSpeed, 1);
   });
 
-  it('bhop: girando a mira com A ganha velocidade, e o pulo corta no limite do 1.6', () => {
-    const { player } = run([ground], { forward: 1 }, 1.5);
-    const world = splitColliders([ground]);
-    let fastest = 0;
-    for (let i = 0; i < 4 / TICK; i++) {
-      const yaw = Math.atan2(-player.vx, -player.vz) + 0.02;
-      stepPlayer(player, { ...idle, right: -1, yaw, jump: true }, world, TICK);
-      fastest = Math.max(fastest, speedOf(player));
-      if (player.vy === MOVE.jumpSpeed - MOVE.gravity * TICK) {
-        expect(speedOf(player)).toBeLessThan(MOVE.jumpSpeedCap * 1.05);
-      }
-    }
-    expect(fastest).toBeGreaterThan(MOVE.jumpSpeedCap);
+  it('corrida: anda mais rápido, gasta o fôlego e só volta depois de recuperar', () => {
+    const { player } = run([ground], { forward: 1, sprint: true }, 2);
+    expect(speedOf(player)).toBeCloseTo(SPRINT.speed, 1);
+    run([ground], { forward: 1, sprint: true }, SPRINT.drainTime, player);
+    expect(player.winded).toBe(true);
+    expect(speedOf(player)).toBeCloseTo(MOVE.runSpeed, 1);
+    run([ground], {}, SPRINT.refillTime + 0.5, player);
+    expect(player.stamina).toBe(1);
+    expect(player.winded).toBe(false);
   });
 
-  it('bhop: quem erra o tempo perde velocidade no chão', () => {
-    const player = { ...createPlayer(0, 0, 0), grounded: true, vz: -MOVE.jumpSpeedCap };
-    run([ground], { forward: 1 }, 0.4, player);
-    expect(speedOf(player)).toBeLessThan(MOVE.runSpeed * 1.02);
+  it('corrida: não vale de lado, de costas, agachado nem em silêncio', () => {
+    for (const keys of [{ right: 1 }, { forward: -1 }, { forward: 1, crouch: true }, { forward: 1, walk: true }]) {
+      const { player } = run([ground], { ...keys, sprint: true }, 2);
+      expect(speedOf(player)).toBeLessThan(MOVE.runSpeed * 1.02);
+      expect(player.stamina).toBe(1);
+    }
   });
 
   it('raspar numa quina desvia em vez de parar', () => {
