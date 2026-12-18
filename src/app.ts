@@ -125,6 +125,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   let aiming = 0;
 
   const presenter = new CombatPresenter(stage, audio, feedback, () => ({
+    map: session.map,
     selfId: session.selfId,
     members: session.members,
     others,

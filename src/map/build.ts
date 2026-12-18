@@ -4,7 +4,7 @@ import type { Placement } from '../pieces/types';
 import type { SolidMaterial } from '../render/materials';
 import type { Snack } from '../sim/snacks';
 import { house, type House } from './buildings';
-import { weakenCrates } from './fragile';
+import { weaken } from './fragile';
 import { bothHalves, bothSnacks, bothSpawns } from './symmetry';
 import type { Atmosphere, GameMap } from './types';
 
@@ -102,7 +102,7 @@ export interface MapPlan {
 export function plan({ id, name, about, half: [x, z], ground, wall, blue, center = [], scenery = [], snacks, air, screen, posters = [], indoor }: MapPlan): GameMap {
   const telao: Piece = { kind: 'picture', size: [3, 2.8], image: 'baldi', frame: 0.18, ...(screen ?? { at: [-x + 0.12, 0.4, z - 5.5], turn: 3 }) };
   const pieces = [...bothHalves([...(wall ? perimeter(x, z, wall.height, wall.material) : []), telao, ...blue]), ...center];
-  const solid = weakenCrates(pieces, bothSnacks(snacks));
+  const solid = weaken(pieces, bothSnacks(snacks));
   const spots = findPosterSpots(pieces, x, z, posters);
   return {
     id,

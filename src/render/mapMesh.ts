@@ -9,7 +9,7 @@ import {
   type ShaderMaterial,
 } from 'three';
 import type { GameMap } from '../map/types';
-import { isBreakable } from '../map/world';
+import { isBreakable } from '../map/breaks';
 import { partsOf, type Piece } from '../pieces';
 import { projectUv, seeded } from '../pieces/geometry';
 import type { Part } from '../pieces/types';

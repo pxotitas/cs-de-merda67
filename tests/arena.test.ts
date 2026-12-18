@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Arena } from '../src/combat/arena';
 import { History } from '../src/combat/history';
 import { Referee, type Fighter } from '../src/combat/referee';
-import { weakenCrates } from '../src/map/fragile';
+import { isBreakable, stuffAt } from '../src/map/breaks';
+import { weaken } from '../src/map/fragile';
 import type { Piece } from '../src/pieces';
 import type { GameMap } from '../src/map/types';
 import { vila } from '../src/map/vila';
@@ -137,9 +138,33 @@ describe('caixote e vidro', () => {
     expect(arena.pack().broken).toEqual([0, 1]);
   });
 
+  it('vaso, cadeira e banco quebram inteiros, e voltam', () => {
+    const furniture: Piece[] = [{ kind: 'bench', at: [8, 0, -4] }, { kind: 'pot', at: [0, 0, -4] }, { kind: 'chair', at: [3, 0, -4] }];
+    const map = { ...vila, pieces: furniture };
+    const world = createWorld(map);
+    const before = world.solid.length;
+    const arena = new Arena(map, world, new Referee(world));
+    for (const x of [0, 3]) arena.strike(1, { weapon: weaponIndex('cabuloso'), heavy: false, power: 1, rays: [{ x, y: 0.3, z: 0, dx: 0, dy: 0, dz: -1 }] }, [{ x, y: 0.3, z: x === 0 ? -3.65 : -3.76, surface: 'wall' }], 1);
+    arena.step(2, []);
+    expect(arena.pack().broken).toEqual([1, 2]);
+    expect(world.solid.length).toBe(before - 3);
+    arena.step(2 + BARREL.backTicks, []);
+    expect(world.solid.length).toBe(before);
+  });
+
+  it('o barulho é do material da peça', () => {
+    const map = { ...vila, pieces: [{ kind: 'pot', at: [0, 0, 0] }, { kind: 'chair', at: [4, 0, 0] }] satisfies Piece[] };
+    expect([stuffAt(map, { x: 0, y: 0.5, z: 0 }), stuffAt(map, { x: 4, y: 0.4, z: 0 })]).toEqual(['barro', 'plástico']);
+  });
+
+  it('mesa com comida em cima fica firme, e a vazia quebra', () => {
+    const tables: Piece[] = [{ kind: 'table', at: [0, 0, 0] }, { kind: 'table', at: [6, 0, 0] }];
+    expect(weaken(tables, [{ kind: 'pão', at: [0, 0.88, 0] }]).map(isBreakable)).toEqual([false, true]);
+  });
+
   it('caixa que segura outra não vira caixote', () => {
     const stack: Piece[] = [{ kind: 'crate', at: [0, 0, 0] }, { kind: 'crate', at: [0, 1, 0], size: 0.8 }, { kind: 'crate', at: [5, 0, 0], size: 1.5 }];
-    expect(weakenCrates(stack, []).map(({ kind }) => kind)).toEqual(['crate', 'fragile', 'crate']);
+    expect(weaken(stack, []).map(({ kind }) => kind)).toEqual(['crate', 'fragile', 'crate']);
   });
 });
 

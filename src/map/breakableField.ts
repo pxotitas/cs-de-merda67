@@ -1,23 +1,26 @@
+import { collidersOf } from '../pieces';
 import type { Collider, World } from '../sim/types';
+import { breakablesOf } from './breaks';
 import type { GameMap } from './types';
-import { breakablesOf } from './world';
 
-/** Tira do mundo os caixotes, vidros e barris quebrados e devolve quando eles voltam. */
+/** Tira do mundo o que quebrou e devolve quando volta. */
 export class BreakableField {
-  readonly boxes: readonly Collider[];
+  /** As caixas de cada peça, na ordem de breakablesOf. */
+  readonly bodies: readonly (readonly Collider[])[];
   private readonly fixed: readonly Collider[];
   private broken: readonly number[] = [];
 
   constructor(map: GameMap, private readonly world: World) {
-    const start = world.solid.length - breakablesOf(map).length;
-    this.fixed = world.solid.slice(0, start);
-    this.boxes = world.solid.slice(start);
+    const sizes = breakablesOf(map).map((piece) => collidersOf(piece).length);
+    let next = world.solid.length - sizes.reduce((sum, size) => sum + size, 0);
+    this.fixed = world.solid.slice(0, next);
+    this.bodies = sizes.map((size) => world.solid.slice(next, (next += size)));
   }
 
   setBroken(broken: readonly number[]): void {
     if (broken.join() === this.broken.join()) return;
     this.broken = broken;
-    this.world.solid = [...this.fixed, ...this.boxes.filter((_, i) => !broken.includes(i))];
+    this.world.solid = [...this.fixed, ...this.bodies.filter((_, i) => !broken.includes(i)).flat()];
   }
 
   get brokenList(): readonly number[] {

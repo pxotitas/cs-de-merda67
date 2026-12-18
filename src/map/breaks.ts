@@ -1,0 +1,66 @@
+import { collidersOf, type Piece } from '../pieces';
+import { BARREL, FRAGILE } from '../sim/config';
+import type { Collider } from '../sim/types';
+import type { GameMap } from './types';
+
+/** Do que a peça é feita: decide o barulho e a cor dos cacos. */
+export const STUFFS = ['madeira', 'vidro', 'barro', 'plástico', 'neve', 'abóbora'] as const;
+export type Stuff = (typeof STUFFS)[number];
+
+interface Break {
+  health: number;
+  stuff: Stuff;
+}
+
+const CRATE: Break = { health: FRAGILE.caixote, stuff: 'madeira' };
+const PANE: Break = { health: FRAGILE.vidro, stuff: 'vidro' };
+const BY_KIND: Partial<Record<Piece['kind'], Break>> = {
+  barrel: { health: BARREL.health, stuff: 'madeira' },
+  pot: { health: FRAGILE.vaso, stuff: 'barro' },
+  chair: { health: FRAGILE.cadeira, stuff: 'plástico' },
+  barTable: { health: FRAGILE.mesinha, stuff: 'plástico' },
+  table: { health: FRAGILE.mesa, stuff: 'madeira' },
+  bench: { health: FRAGILE.banco, stuff: 'madeira' },
+  snowman: { health: FRAGILE.neve, stuff: 'neve' },
+};
+const BY_MODEL: Partial<Record<Extract<Piece, { kind: 'prop' }>['model'], Break>> = {
+  abobora: { health: FRAGILE.abobora, stuff: 'abóbora' },
+  'abobora-inteira': { health: FRAGILE.abobora, stuff: 'abóbora' },
+  presente: { health: FRAGILE.presente, stuff: 'madeira' },
+  privada: { health: FRAGILE.privada, stuff: 'barro' },
+  'boneco-de-neve': { health: FRAGILE.neve, stuff: 'neve' },
+};
+
+/** Quanto a peça aguenta, ou null se ela não quebra. */
+export function breakOf(piece: Piece): Break | null {
+  if (piece.steady) return null;
+  if (piece.kind === 'fragile') return piece.look === 'vidro' ? PANE : CRATE;
+  return (piece.kind === 'prop' ? BY_MODEL[piece.model] : BY_KIND[piece.kind]) ?? null;
+}
+
+/** O que quebra com tiro. A posição nesta lista é o número que viaja pela rede. */
+export const isBreakable = (piece: Piece): boolean => breakOf(piece) !== null;
+export const breakablesOf = (map: GameMap): Piece[] => map.pieces.filter(isBreakable);
+
+/** Caixa que envolve a peça inteira. */
+export function boundsOf(boxes: readonly Collider[]): Collider {
+  const low = (key: 'minX' | 'minY' | 'minZ') => Math.min(...boxes.map((box) => box[key]));
+  const high = (key: 'maxX' | 'maxY' | 'maxZ') => Math.max(...boxes.map((box) => box[key]));
+  return { minX: low('minX'), maxX: high('maxX'), minY: low('minY'), maxY: high('maxY'), minZ: low('minZ'), maxZ: high('maxZ') };
+}
+
+export const middleOf = (box: Collider) => ({ x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2, z: (box.minZ + box.maxZ) / 2 });
+
+/** De que era feita a peça que acabou de quebrar aqui. A rede só conta o lugar. */
+export function stuffAt(map: GameMap, at: { x: number; y: number; z: number }): Stuff {
+  let nearest = Infinity;
+  let stuff: Stuff = 'madeira';
+  for (const piece of breakablesOf(map)) {
+    const { x, y, z } = middleOf(boundsOf(collidersOf(piece)));
+    const distance = Math.hypot(x - at.x, y - at.y, z - at.z);
+    if (distance >= nearest) continue;
+    nearest = distance;
+    stuff = breakOf(piece)!.stuff;
+  }
+  return stuff;
+}

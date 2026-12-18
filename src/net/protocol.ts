@@ -13,7 +13,7 @@ import { cleanCharacter } from '../sim/characters';
 import { SLOTS, WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 18;
+export const PROTOCOL_VERSION = 19;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 export const SNAPSHOT_TICKS = 2;
@@ -85,7 +85,7 @@ export interface Snapshot {
   flying: Placed[];
   /** id, arma, x, y, z do que explodiu agora há pouco. Repete em alguns snapshots, caso um se perca. */
   blasts: Placed[];
-  /** Barris quebrados, pela posição na lista do mapa. */
+  /** O que está quebrado, pela posição na lista do mapa. */
   broken: number[];
   /** id, tipo, x, y, z do que caiu no chão. */
   drops: Placed[];

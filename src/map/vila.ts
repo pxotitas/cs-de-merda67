@@ -2,7 +2,7 @@ import type { Piece } from '../pieces';
 import { opposite } from '../pieces/transform';
 import type { Placement } from '../pieces/types';
 import { house as buildHouse, shift, twoStoryHouse, UPPER_FLOOR } from './buildings';
-import { weakenCrates } from './fragile';
+import { weaken } from './fragile';
 import { bothHalves, bothSnacks, bothSpawns } from './symmetry';
 import type { GameMap } from './types';
 
@@ -320,7 +320,7 @@ export const vila: GameMap = {
   name: 'vila',
   about: 'praça, mercado, fazenda, cemitério e igreja.',
   halfSize: [X, Z],
-  pieces: weakenCrates([
+  pieces: weaken([
     ...bothHalves([
       ...walls,
       ...gate(20),

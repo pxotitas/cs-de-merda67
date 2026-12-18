@@ -1,7 +1,8 @@
-import { collidersOf, type Piece } from '../pieces';
+import { collidersOf } from '../pieces';
 import { traceWorld, type Ray } from '../sim/hitscan';
 import type { Collider, World } from '../sim/types';
 import { splitColliders } from '../sim/world';
+import { breakablesOf, isBreakable } from './breaks';
 import type { GameMap } from './types';
 
 const LOW = -100;
@@ -21,11 +22,6 @@ function barrier([x, z]: GameMap['halfSize']): Collider[] {
     { ...base, maxZ: -z },
   ];
 }
-
-/** O que quebra com tiro. A posição nesta lista é o número que viaja pela rede. */
-export const isBreakable = (piece: Piece): piece is Breakable => piece.kind === 'barrel' || piece.kind === 'fragile';
-export type Breakable = Extract<Piece, { kind: 'barrel' | 'fragile' }>;
-export const breakablesOf = (map: GameMap): Breakable[] => map.pieces.filter(isBreakable);
 
 /** O que quebra fica no fim de solid, na ordem de breakablesOf, pra BreakableField tirar os que quebraram. */
 export function createWorld(map: GameMap): World {

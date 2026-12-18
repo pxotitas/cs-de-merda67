@@ -177,7 +177,8 @@ describe('tiro pela rede', () => {
     run(0.1);
     presses.fire = false;
     run(3);
-    expect(blasts).toEqual([weaponIndex('arco'), weaponIndex('abacate')]);
+    // O abacate ainda pode levar um banco ou um vaso junto.
+    expect(blasts.filter((weapon) => weapon !== weaponIndex('cacos'))).toEqual([weaponIndex('arco'), weaponIndex('abacate')]);
   });
 
   it('com 120 ms de ping, o pulo de rojão sai na hora e bate com o host', () => {

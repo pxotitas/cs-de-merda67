@@ -1,4 +1,5 @@
 import { BoxGeometry, Color, DoubleSide, Group, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from 'three';
+import type { Stuff } from '../map/breaks';
 import type { BlastEffect } from '../sim/weapons';
 
 const CUBES = 220;
@@ -14,8 +15,17 @@ const COLORS: Record<BlastEffect, readonly string[]> = {
   smoke: ['#d8d4cc'],
   spring: ['#ff5fa2', '#5fd0ff', '#ffe21a', '#7dff6a'],
   arrow: ['#c9a36a'],
-  crumble: ['#b98a56', '#8a5a33', '#d9f2fa', '#a9d8e8'],
+  crumble: ['#b98a56', '#8a5a33'],
   splash: ['#8fdcf0', '#d9f2fa', '#ff8a1f', '#f4f1ea'],
+};
+/** Cacos da cor do que quebrou. */
+const SHARDS: Record<Stuff, readonly string[]> = {
+  madeira: ['#b98a56', '#8a5a33', '#6e4526'],
+  vidro: ['#d9f2fa', '#a9d8e8', '#ffffff'],
+  barro: ['#c4693f', '#a5502d', '#dd8a5c'],
+  plástico: ['#ffd21f', '#e0ac10', '#fff0a0'],
+  neve: ['#ffffff', '#e4f0fa', '#c6dcee'],
+  abóbora: ['#f08a1d', '#c9650f', '#ffd27a'],
 };
 const COUNT: Record<BlastEffect, number> = { blast: 46, flash: 18, smoke: 6, spring: 26, arrow: 4, crumble: 16, splash: 20 };
 
@@ -64,9 +74,9 @@ export class Blasts {
     this.smoke.visible = false;
   }
 
-  burst(effect: BlastEffect, at: Vector3, radius: number): void {
+  burst(effect: BlastEffect, at: Vector3, radius: number, stuff?: Stuff): void {
     this.burning = true;
-    const colors = COLORS[effect];
+    const colors = stuff ? SHARDS[stuff] : COLORS[effect];
     const big = effect === 'blast' ? radius / 4 : 0.5;
     for (let n = 0; n < COUNT[effect]; n++) {
       const index = this.next++ % CUBES;

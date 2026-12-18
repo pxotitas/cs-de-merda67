@@ -161,7 +161,7 @@ export const PETS = {
 };
 
 /** Vida do que quebra sem explodir. */
-export const FRAGILE = { caixote: 60, vidro: 1 };
+export const FRAGILE = { caixote: 60, vidro: 1, vaso: 12, cadeira: 30, mesinha: 45, mesa: 90, banco: 80, neve: 70, abobora: 25, presente: 20, privada: 60 };
 
 /** Barris: levam tiro, explodem e às vezes soltam alguma coisa. */
 export const BARREL = {

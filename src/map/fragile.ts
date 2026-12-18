@@ -1,22 +1,24 @@
 import { collidersOf, type Piece } from '../pieces';
-import { box } from '../pieces/geometry';
-import { placeCollider } from '../pieces/transform';
 import type { Snack } from '../sim/snacks';
+import { isBreakable } from './breaks';
 
 /** Caixa até este tamanho é caixote e quebra. As grandes são cobertura de verdade. */
 const LARGEST = 1.25;
 const TOUCH = 0.06;
+const SNACK_TOUCH = 0.3;
 
-/** Troca as caixas pequenas por caixotes que quebram, menos as que seguram outra coisa em cima. */
-export function weakenCrates(pieces: readonly Piece[], snacks: readonly Snack[]): Piece[] {
-  const bodies = pieces.map((piece) => ({ piece, colliders: collidersOf(piece) }));
-  return pieces.map((piece) => {
-    if (piece.kind !== 'crate') return piece;
-    const size = piece.size ?? 1;
-    if (size > LARGEST) return piece;
-    const lid = placeCollider(box(size, TOUCH * 2, size, 0, size - TOUCH), piece);
-    const loaded = bodies.some((other) => other.piece !== piece && other.colliders.some((c) => c.minX < lid.maxX && c.maxX > lid.minX && c.minZ < lid.maxZ && c.maxZ > lid.minZ && c.minY < lid.maxY && c.minY > lid.minY));
-    const served = snacks.some(({ at: [x, y, z] }) => x > lid.minX && x < lid.maxX && z > lid.minZ && z < lid.maxZ && Math.abs(y - lid.maxY) < 0.3);
-    return loaded || served ? piece : { kind: 'fragile', look: 'caixote', at: piece.at, turn: piece.turn, size: [size, size, size] };
+/** Troca as caixas pequenas por caixotes que quebram, e firma tudo que segura outra coisa ou comida em cima. */
+export function weaken(pieces: readonly Piece[], snacks: readonly Snack[]): Piece[] {
+  const bodies = pieces.map(collidersOf);
+  return pieces.map((piece, i) => {
+    const size = piece.kind === 'crate' ? (piece.size ?? 1) : 0;
+    if (piece.kind === 'crate' ? size > LARGEST : !isBreakable(piece)) return piece;
+    const holds = bodies[i].some((top) => {
+      const over = (c: { minX: number; maxX: number; minZ: number; maxZ: number }) => c.minX < top.maxX && c.maxX > top.minX && c.minZ < top.maxZ && c.maxZ > top.minZ;
+      return bodies.some((other, j) => j !== i && other.some((c) => over(c) && Math.abs(c.minY - top.maxY) < TOUCH))
+        || snacks.some(({ at: [x, y, z] }) => over({ minX: x, maxX: x, minZ: z, maxZ: z }) && Math.abs(y - top.maxY) < SNACK_TOUCH);
+    });
+    if (piece.kind === 'crate') return holds ? piece : { kind: 'fragile', look: 'caixote', at: piece.at, turn: piece.turn, size: [size, size, size] };
+    return holds ? { ...piece, steady: true } : piece;
   });
 }

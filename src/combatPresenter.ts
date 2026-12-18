@@ -2,6 +2,8 @@ import { Vector3 } from 'three';
 import { ShuffleBag } from './audio/shuffleBag';
 import type { GameAudio, SoundName } from './audio/audio';
 import type { BlastEvent, CombatHooks, HitEvent, HurtEvent, KillEvent, ShotEvent } from './combat/events';
+import { stuffAt, type Stuff } from './map/breaks';
+import type { GameMap } from './map/types';
 import type { RemoteView } from './net/interpolation';
 import type { Member } from './net/protocol';
 import type { Stage } from './render/stage';
@@ -32,8 +34,16 @@ const BLAST_SOUNDS: Record<BlastEffect, [sound: SoundName, gain: number, reach: 
   smoke: ['smoke', 0.7, 6],
   spring: ['spring', 0.9, 9],
   arrow: ['impact', 0.8, 4],
-  crumble: ['impact', 1, 7],
+  crumble: ['break_wood', 1, 8],
   splash: ['eat', 1, 8],
+};
+const BREAK_SOUNDS: Record<Stuff, SoundName> = {
+  madeira: 'break_wood',
+  vidro: 'break_glass',
+  barro: 'break_clay',
+  plástico: 'break_plastic',
+  neve: 'break_snow',
+  abóbora: 'break_snow',
 };
 const SHAKE_RANGE = 14;
 const KILL_SOUNDS = ['kill_1', 'kill_2', 'kill_3', 'kill_4', 'kill_5', 'kill_6', 'kill_7', 'kill_8', 'kill_9'] as const;
@@ -41,6 +51,7 @@ const STEP_LENGTH = 2.1;
 const RELOAD_SOUND_LENGTH = 0.75;
 
 export interface PresenterView {
+  map: GameMap;
   selfId: number;
   members: readonly Member[];
   others: readonly RemoteView[];
@@ -82,8 +93,9 @@ export class CombatPresenter implements CombatHooks {
     const { effect, radius } = WEAPONS[weapon].projectile!;
     const at = new Vector3(x, y, z);
     const [sound, gain, reach] = BLAST_SOUNDS[effect];
-    this.audio.play(sound, { gain, reach, at, pitch: 0.92 + Math.random() * 0.16 });
-    this.stage.blasts.burst(effect, at, radius);
+    const stuff = effect === 'crumble' ? stuffAt(this.view().map, at) : undefined;
+    this.audio.play(stuff ? BREAK_SOUNDS[stuff] : sound, { gain, reach, at, pitch: 0.92 + Math.random() * 0.16 });
+    this.stage.blasts.burst(effect, at, radius, stuff);
     const distance = this.stage.camera.position.distanceTo(at);
     if (effect === 'blast') this.onShake(Math.max(0, 1 - distance / SHAKE_RANGE));
     if (effect === 'flash') this.onFlash(at, radius);

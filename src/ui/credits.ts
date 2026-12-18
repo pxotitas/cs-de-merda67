@@ -32,6 +32,8 @@ const CREDITS: readonly { title: string; items: readonly Credit[] }[] = [
       { what: 'explosões (Sci-fi Sounds)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/sci-fi-sounds' },
       { what: 'vinhetas de round (Music Jingles)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/music-jingles' },
       { what: 'comida e arco (RPG Audio)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/rpg-audio' },
+      { what: 'coisas quebrando (vidro, barro, madeira e plástico)', who: 'cmusounddesign, Tomlija, lsprice, Benboncan e HerbertBoland', license: 'CC BY 3.0', url: 'https://github.com/luanti-org/minetest_game' },
+      { what: 'neve e cacos (Freesound)', who: 'Ryding, Sheyvan e lolamadeus', license: 'CC0', url: 'https://freesound.org/people/Ryding/sounds/94337/' },
       { what: 'pulo, queda, passos e morte (Starter Kit FPS)', who: 'Kenney', license: 'CC0', url: 'https://github.com/KenneyNL/Starter-Kit-FPS' },
       { what: 'som ambiente (Starter Kit City Builder)', who: 'Kenney', license: 'CC0', url: 'https://github.com/KenneyNL/Starter-Kit-City-Builder' },
     ],

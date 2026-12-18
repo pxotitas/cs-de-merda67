@@ -9,6 +9,8 @@ export interface Placement {
   /** Centro da base: [x, y, z]. */
   at: readonly [number, number, number];
   turn?: Turn;
+  /** Segura outra coisa em cima, então não quebra. Quem marca é src/map/fragile.ts. */
+  steady?: boolean;
 }
 
 export type Size = readonly [width: number, height: number, depth: number];

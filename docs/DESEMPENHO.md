@@ -53,5 +53,5 @@ Falta medir fps em placa de vídeo de verdade. Anote aqui o que o F3 mostrar, co
 - Detalhe menor que 4 cm não aparece. Prefira desenhar no PNG.
 - `FILLED` em `hiddenFaces.ts` é só pra bloco cheio. Peça com fresta ali dentro abre buraco nos vizinhos.
 - Mudou `hiddenFaces.ts`? Compare a imagem com e sem ele de vários ângulos.
-- Barris são uma malha só, refeita quando um quebra. Explosão e fumaça usam cubos em quantidade fixa (`blasts.ts`).
+- Tudo que quebra fica numa malha só. Cada peça é montada uma vez, e quando algo quebra `arenaMeshes.ts` só junta as que sobraram (menos de 1 ms). Explosão e fumaça usam cubos em quantidade fixa (`blasts.ts`).
 - Objeto que se move, como jogador ou arma, fica fora da malha do mapa.

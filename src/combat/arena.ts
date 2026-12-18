@@ -1,10 +1,11 @@
 import { BreakableField } from '../map/breakableField';
+import { boundsOf, breakablesOf, breakOf, middleOf } from '../map/breaks';
 import type { GameMap } from '../map/types';
-import { breakablesOf, type Breakable } from '../map/world';
+import type { Piece } from '../pieces';
 import { damageOf, type Shot } from '../sim/combat';
-import { BARREL, BLAST, FRAGILE, PLAYER } from '../sim/config';
+import { BARREL, BLAST, PLAYER } from '../sim/config';
 import { heightOf } from '../sim/player';
-import type { World } from '../sim/types';
+import type { Collider, World } from '../sim/types';
 import { WEAPONS, weaponIndex } from '../sim/weapons';
 import { blast, type Point } from './blast';
 import { DROPS, Drops } from './drops';
@@ -32,19 +33,33 @@ interface Blast extends Point {
 
 const BARREL_WEAPON = weaponIndex('barril');
 const CRUMBLE = weaponIndex('cacos');
-const healthOf = (piece: Breakable) => (piece.kind === 'barrel' ? BARREL.health : FRAGILE[piece.look]);
+const healthOf = (piece: Piece) => breakOf(piece)!.health;
+/** O que esconde coisa dentro, e a chance. */
+const luckOf = (piece: Piece) => {
+  if (piece.kind === 'barrel') return BARREL.dropChance;
+  const hollow = (piece.kind === 'fragile' && piece.look === 'caixote') || piece.kind === 'pot' || (piece.kind === 'prop' && piece.model === 'presente');
+  return hollow ? BARREL.crateDropChance : 0;
+};
+/** Nada volta em cima de quem está a menos que isto. */
+const ROOM = 0.6;
 /** Por quantos ticks cada explosão continua nos snapshots. */
 const REPEAT = 24;
 const MAX_FLYING = 60;
 const round = (n: number) => Math.round(n * 100) / 100;
 const placed = (id: number, kind: number, { x, y, z }: Point): Placed => [id, kind, round(x), round(y), round(z)];
 
+const gapTo = (box: Collider, at: Point) => Math.hypot(
+  Math.max(box.minX - at.x, 0, at.x - box.maxX),
+  Math.max(box.minY - at.y, 0, at.y - box.maxY),
+  Math.max(box.minZ - at.z, 0, at.z - box.maxZ),
+);
+
 /** Tudo que se mexe no mapa além dos jogadores: foguete, granada, o que quebra e o que cai deles. Só o host usa. */
 export class Arena {
   onBlast: (weapon: number, at: Point) => void = () => {};
   private readonly field: BreakableField;
   private readonly drops = new Drops();
-  private readonly breakables: { piece: Breakable; health: number; burstAt: number; backAt: number; owner: number }[];
+  private readonly breakables: { piece: Piece; health: number; burstAt: number; backAt: number; owner: number }[];
   private flying: Flying[] = [];
   private blasts: Blast[] = [];
   private nextId = 1;
@@ -71,15 +86,10 @@ export class Arena {
   }
 
   private damageAt(at: Point, reach: number, damage: number, owner: number, tick: number): void {
-    this.field.boxes.forEach((box, i) => {
+    this.field.bodies.forEach((boxes, i) => {
       const thing = this.breakables[i];
       if (thing.health <= 0) return;
-      const gap = Math.hypot(
-        Math.max(box.minX - at.x, 0, at.x - box.maxX),
-        Math.max(box.minY - at.y, 0, at.y - box.maxY),
-        Math.max(box.minZ - at.z, 0, at.z - box.maxZ),
-      );
-      if (gap > reach) return;
+      if (Math.min(...boxes.map((box) => gapTo(box, at))) > reach) return;
       thing.health -= damage;
       if (thing.health > 0) return;
       thing.owner = owner;
@@ -145,19 +155,19 @@ export class Arena {
 
   private stepBreakables(tick: number, fighters: readonly Fighter[], outcome: Outcome): void {
     this.breakables.forEach((thing, i) => {
-      const box = this.field.boxes[i];
-      const at = { x: (box.minX + box.maxX) / 2, y: box.minY + 0.5, z: (box.minZ + box.maxZ) / 2 };
+      if (thing.health > 0) return;
+      const box = boundsOf(this.field.bodies[i]);
+      const middle = middleOf(box);
       if (thing.health <= 0 && thing.burstAt > 0 && tick >= thing.burstAt) {
         thing.burstAt = 0;
         thing.backAt = tick + BARREL.backTicks;
         this.refresh();
         const explosive = thing.piece.kind === 'barrel';
-        this.explode(explosive ? at : { ...at, y: (box.minY + box.maxY) / 2 }, explosive ? BARREL_WEAPON : CRUMBLE, thing.owner, tick, fighters, outcome);
-        const luck = explosive ? BARREL.dropChance : thing.piece.kind === 'fragile' && thing.piece.look === 'caixote' ? BARREL.crateDropChance : 0;
-        if (Math.random() < luck) this.drops.add(Math.floor(Math.random() * DROPS.length), at.x, box.minY, at.z, tick);
+        this.explode(explosive ? { ...middle, y: box.minY + 0.5 } : middle, explosive ? BARREL_WEAPON : CRUMBLE, thing.owner, tick, fighters, outcome);
+        if (Math.random() < luckOf(thing.piece)) this.drops.add(Math.floor(Math.random() * DROPS.length), middle.x, box.minY, middle.z, tick);
       }
       if (thing.backAt === 0 || tick < thing.backAt) return;
-      const crowded = fighters.some(({ body }) => body && Math.hypot(body.x - at.x, body.z - at.z) < 1 && Math.abs(body.y - box.minY) < PLAYER.height);
+      const crowded = fighters.some(({ body }) => body && gapTo(box, { ...body, y: box.minY }) < ROOM && Math.abs(body.y - box.minY) < PLAYER.height);
       if (crowded) return;
       Object.assign(thing, { health: healthOf(thing.piece), backAt: 0, owner: -1 });
       this.refresh();

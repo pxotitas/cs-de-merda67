@@ -1,7 +1,8 @@
 import { Group, Mesh, Vector3, type BufferGeometry, type ShaderMaterial } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DROPS, type DropKind } from '../combat/drops';
 import type { GameMap } from '../map/types';
-import { breakablesOf } from '../map/world';
+import { breakablesOf } from '../map/breaks';
 import { partsOf } from '../pieces';
 import { chamferBox, lathe } from '../pieces/geometry';
 import type { Part } from '../pieces/types';
@@ -11,7 +12,6 @@ import { flyingGeometry } from './flyingModels';
 import { isCutout } from './materials';
 import { Mesher } from './mesher';
 import { SUN_DIRECTION } from './sun';
-
 
 const DROP_PARTS: Record<DropKind, () => Part[]> = {
   munição: () => [
@@ -51,6 +51,7 @@ export class ArenaMeshes {
   private readonly dropped = new Map<number, Mesh>();
   private map: GameMap | null = null;
   private shownBroken = '';
+  private pieces: { solid: BufferGeometry | null; glass: BufferGeometry | null }[] = [];
 
   constructor(private readonly material: ShaderMaterial, glass: ShaderMaterial) {
     this.whole = new Mesh(undefined, material);
@@ -64,20 +65,34 @@ export class ArenaMeshes {
       for (const mesh of list.values()) mesh.removeFromParent();
       list.clear();
     }
+    this.prepare();
     this.buildBreakables([]);
   }
 
-  /** Refaz as malhas só quando algo quebra ou volta: são poucas peças, e assim custam dois desenhos. */
+  /** Monta cada peça uma vez só. Quando algo quebra, juntar o que sobrou é só copiar números. */
+  private prepare(): void {
+    for (const { solid, glass } of this.pieces) for (const geometry of [solid, glass]) geometry?.dispose();
+    this.pieces = breakablesOf(this.map!).map((piece) => {
+      const parts = partsOf(piece);
+      const pick = (cutout: boolean) => {
+        const list = parts.filter(({ material }) => isCutout(material) === cutout);
+        return list.length > 0 ? mergeParts(list) : null;
+      };
+      return { solid: pick(false), glass: pick(true) };
+    });
+  }
+
   private buildBreakables(broken: readonly number[]): void {
     this.shownBroken = broken.join();
-    const parts = breakablesOf(this.map!).filter((_, i) => !broken.includes(i)).flatMap(partsOf);
-    const fill = (mesh: Mesh, list: readonly Part[]) => {
+    const left = this.pieces.filter((_, i) => !broken.includes(i));
+    const fill = (mesh: Mesh, list: readonly (BufferGeometry | null)[]) => {
+      const whole = list.filter((geometry) => geometry !== null);
       mesh.geometry.dispose();
-      mesh.visible = list.length > 0;
-      if (list.length > 0) mesh.geometry = mergeParts(list);
+      mesh.visible = whole.length > 0;
+      if (whole.length > 0) mesh.geometry = mergeGeometries(whole);
     };
-    fill(this.whole, parts.filter(({ material }) => !isCutout(material)));
-    fill(this.glass, parts.filter(({ material }) => isCutout(material)));
+    fill(this.whole, left.map(({ solid }) => solid));
+    fill(this.glass, left.map(({ glass }) => glass));
   }
 
   update({ flying, broken, drops }: LooseThings, dt: number, seconds: number): void {

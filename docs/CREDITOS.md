@@ -58,6 +58,16 @@ Os da tabela são de [Kenney](https://kenney.nl), em CC0, convertidos pra MP3. O
 | `flashbang`, `launcher` | Interface Sounds |
 | `round_*`, `match_over` | [Music Jingles](https://kenney.nl/assets/music-jingles) |
 
+Os de quebrar vêm do [Minetest Game](https://github.com/luanti-org/minetest_game), misturados e com o tom mudado:
+
+| Arquivo | Feito com sons do Freesound |
+|---|---|
+| `break_glass` | [cmusounddesign 71947](https://freesound.org/people/cmusounddesign/sounds/71947/) e [Tomlija 97669](https://freesound.org/people/Tomlija/sounds/97669/), CC BY 3.0 |
+| `break_clay` | [lsprice 88808](https://freesound.org/people/lsprice/sounds/88808/) e [Benboncan 71823](https://freesound.org/people/Benboncan/sounds/71823/), CC BY 3.0; [lolamadeus 179341](https://freesound.org/people/lolamadeus/sounds/179341/), CC0 |
+| `break_wood` | [HerbertBoland 33206](https://freesound.org/people/HerbertBoland/sounds/33206/), CC BY 3.0; [Sheyvan 476113](https://freesound.org/people/Sheyvan/sounds/476113/), CC0 |
+| `break_plastic` | HerbertBoland 33206, CC BY 3.0 |
+| `break_snow` | [Ryding 94337](https://freesound.org/people/Ryding/sounds/94337/), CC0 |
+
 Sintetizados pra este projeto: `night` (grilos), `radio` (a batida do boteco da favela), `smoke` e `spring`.
 
 ## Fontes
