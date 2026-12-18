@@ -66,9 +66,14 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [ ] **4.2 Dinheiro e compra de armas.**
 - [ ] **4.3 Espectador** depois de morrer.
 
-## Celular e tablet
+## Fase 5: extras
 
-Hoje o jogo só funciona com teclado e mouse.
+- [ ] Bomba: plantar e desarmar
+- [ ] Granada, fumaça e flash
+- [ ] Skins idiotas
+- [ ] Chat de texto
+
+## Fase 6: Celular e tablet
 
 - [ ] **Controles na tela.** Alavanca pra andar, arrastar pra mirar, e botões de atirar, mirar, pular, agachar, correr, recarregar e trocar de arma. *Pronto quando:* dá pra matar um boneco de treino só com os polegares.
 - [ ] **Sem trava de mouse.** `app.ts` usa a trava pra saber se a pessoa está jogando. No toque precisa de outro sinal.
@@ -77,12 +82,6 @@ Hoje o jogo só funciona com teclado e mouse.
 - [ ] **Tamanho e posição dos botões** nas opções.
 - [ ] **Equilíbrio.** Decidir se quem joga no toque ganha ajuda de mira contra quem usa mouse.
 
-## Fase 5: extras
-
-- [ ] Bomba: plantar e desarmar
-- [ ] Granada, fumaça e flash
-- [ ] Skins idiotas
-- [ ] Chat de texto
 
 ## Bugs conhecidos
 
