@@ -1569,7 +1569,7 @@ body:not(.playing) #hud {
   color: #ff5b3d;
 }
 
-#jam {
+#omen {
   position: absolute;
   top: 58%;
   left: 50%;
@@ -1579,6 +1579,16 @@ body:not(.playing) #hud {
   font-weight: 700;
   translate: -50% 0;
   animation: wobble 700ms linear infinite;
+}
+
+/* Tudo fica vermelho quando alguém atira no sol ou na lua. */
+#wrath {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: #e01800;
+  opacity: 0;
+  pointer-events: none;
 }
 
 #pull {

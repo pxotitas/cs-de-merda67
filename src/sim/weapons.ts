@@ -68,8 +68,6 @@ export interface Weapon {
   range: number;
   sound: ShotSound;
   pitch: number;
-  /** Chance de pinar a cada tiro. */
-  jam: number;
   /** Segundos segurando o botão até a força toda. 0: atira na hora. */
   charge: number;
   projectile: Projectile | null;
@@ -84,15 +82,15 @@ type Defaults = Omit<Weapon, 'id' | 'name' | 'about' | 'kind' | 'damage' | 'rpm'
 
 const BASE: Defaults = {
   slot: 0, falloff: 1, auto: false, draw: 0.6, spread: 0, moveSpread: 0, pellets: 1, kick: 0, sway: 0, speed: 1, zoom: [], scope: false,
-  range: 60, sound: 'pistol', pitch: 1, jam: 0, charge: 0, projectile: null, heal: 0, knock: 0,
+  range: 60, sound: 'pistol', pitch: 1, charge: 0, projectile: null, heal: 0, knock: 0,
 };
 
 const KIND_DEFAULTS: Record<WeaponKind, Defaults> = {
-  pistola: { ...BASE, slot: 1, falloff: 0.65, draw: 0.45, spread: 0.006, moveSpread: 0.03, kick: 0.016, sway: 0.004, speed: 0.97, zoom: [1.2], range: 90, jam: 0.004 },
-  submetralhadora: { ...BASE, falloff: 0.55, auto: true, draw: 0.55, spread: 0.01, moveSpread: 0.028, kick: 0.0085, sway: 0.006, speed: 0.93, zoom: [1.25], range: 80, sound: 'smg', jam: 0.005 },
-  fuzil: { ...BASE, falloff: 0.85, auto: true, draw: 0.75, spread: 0.0035, moveSpread: 0.06, kick: 0.0135, sway: 0.0065, speed: 0.85, zoom: [1.4], range: 160, sound: 'rifle', jam: 0.004 },
-  escopeta: { ...BASE, falloff: 0.15, draw: 0.8, spread: 0.045, moveSpread: 0.015, pellets: 9, kick: 0.05, sway: 0.01, speed: 0.87, zoom: [1.15], range: 45, sound: 'shotgun', jam: 0.008 },
-  sniper: { ...BASE, falloff: 0.97, draw: 1, spread: 0.035, moveSpread: 0.12, kick: 0.045, sway: 0.008, speed: 0.79, zoom: [2.6, 6], scope: true, range: 220, sound: 'sniper', jam: 0.004 },
+  pistola: { ...BASE, slot: 1, falloff: 0.65, draw: 0.45, spread: 0.006, moveSpread: 0.03, kick: 0.016, sway: 0.004, speed: 0.97, zoom: [1.2], range: 90 },
+  submetralhadora: { ...BASE, falloff: 0.55, auto: true, draw: 0.55, spread: 0.01, moveSpread: 0.028, kick: 0.0085, sway: 0.006, speed: 0.93, zoom: [1.25], range: 80, sound: 'smg' },
+  fuzil: { ...BASE, falloff: 0.85, auto: true, draw: 0.75, spread: 0.0035, moveSpread: 0.06, kick: 0.0135, sway: 0.0065, speed: 0.85, zoom: [1.4], range: 160, sound: 'rifle' },
+  escopeta: { ...BASE, falloff: 0.15, draw: 0.8, spread: 0.045, moveSpread: 0.015, pellets: 9, kick: 0.05, sway: 0.01, speed: 0.87, zoom: [1.15], range: 45, sound: 'shotgun' },
+  sniper: { ...BASE, falloff: 0.97, draw: 1, spread: 0.035, moveSpread: 0.12, kick: 0.045, sway: 0.008, speed: 0.79, zoom: [2.6, 6], scope: true, range: 220, sound: 'sniper' },
   lançador: { ...BASE, draw: 0.9, moveSpread: 0.01, kick: 0.04, sway: 0.006, speed: 0.75, zoom: [1.15], sound: 'launcher' },
   arco: { ...BASE, draw: 0.5, moveSpread: 0.01, kick: 0.01, speed: 0.95, zoom: [1.3], sound: 'bow' },
   faca: { ...BASE, slot: 2, auto: true, draw: 0.3, range: 1.9, sound: 'knife' },
@@ -108,16 +106,16 @@ export const WEAPONS: readonly Weapon[] = [
   weapon({ id: 'cuspideira', name: 'cuspideira', about: 'fraca, mas tem bala que não acaba', kind: 'pistola', damage: 25, rpm: 400, mag: 20, reload: 1.9, kick: 0.012 }),
   weapon({ id: 'fofoqueira', name: 'fofoqueira', about: 'fala baixinho: quase não faz barulho', kind: 'pistola', damage: 33, rpm: 340, mag: 12, reload: 2, spread: 0.004, sound: 'silenced' }),
   weapon({ id: 'marretinha', name: 'marretinha', about: 'duas no peito resolvem. o coice também', kind: 'pistola', damage: 54, falloff: 0.8, rpm: 210, mag: 7, reload: 2.1, spread: 0.005, moveSpread: 0.07, kick: 0.05, sway: 0.01, speed: 0.94, sound: 'heavy' }),
-  weapon({ id: 'matraquinha', name: 'matraquinha', about: 'pistola automática. mira é opcional', kind: 'pistola', damage: 21, rpm: 720, auto: true, mag: 16, reload: 2, spread: 0.012, kick: 0.016, sway: 0.01, pitch: 1.15, jam: 0.015 }),
-  weapon({ id: 'vespa', name: 'vespa', about: 'cospe rápido e só presta de perto', kind: 'submetralhadora', damage: 23, rpm: 850, mag: 30, reload: 2.2, spread: 0.018, moveSpread: 0.018, pitch: 1.2, jam: 0.01 }),
+  weapon({ id: 'matraquinha', name: 'matraquinha', about: 'pistola automática. mira é opcional', kind: 'pistola', damage: 21, rpm: 720, auto: true, mag: 16, reload: 2, spread: 0.012, kick: 0.016, sway: 0.01, pitch: 1.15 }),
+  weapon({ id: 'vespa', name: 'vespa', about: 'cospe rápido e só presta de perto', kind: 'submetralhadora', damage: 23, rpm: 850, mag: 30, reload: 2.2, spread: 0.018, moveSpread: 0.018, pitch: 1.2 }),
   weapon({ id: 'costureira', name: 'costureira', about: 'equilibrada, boa pra correr atirando', kind: 'submetralhadora', damage: 26, falloff: 0.65, rpm: 720, mag: 30, reload: 2.3, moveSpread: 0.02 }),
   weapon({ id: 'tijolao', name: 'tijolão', about: '50 balas num tijolo', kind: 'submetralhadora', damage: 22, rpm: 860, mag: 50, reload: 3, reserve: 100, speed: 0.88, pitch: 0.95 }),
   weapon({ id: 'cabuloso', name: 'cabuloso', about: 'uma na cabeça e tchau. segura o coice', kind: 'fuzil', damage: 36, rpm: 600, mag: 30, reload: 2.4, kick: 0.017, sway: 0.009, pitch: 0.9 }),
   weapon({ id: 'quatro-queijos', name: 'quatro queijos', about: 'preciso e fácil de controlar', kind: 'fuzil', damage: 31, rpm: 670, mag: 30, reload: 2.6, kick: 0.0115, sway: 0.005, speed: 0.87, pitch: 1.1 }),
-  weapon({ id: 'pao-duro', name: 'pão duro', about: 'o fuzil de quem tá sem grana. pina toda hora', kind: 'fuzil', damage: 28, rpm: 640, mag: 35, reload: 2.6, spread: 0.006, speed: 0.88, jam: 0.02 }),
+  weapon({ id: 'pao-duro', name: 'pão duro', about: 'o fuzil de quem tá sem grana. espalha que é uma beleza', kind: 'fuzil', damage: 28, rpm: 640, mag: 35, reload: 2.6, spread: 0.006, speed: 0.88 }),
   weapon({ id: 'zarolho', name: 'zarolho', about: 'tem lunetinha pra ver de longe', kind: 'fuzil', damage: 30, rpm: 600, mag: 30, reload: 2.9, zoom: [1.9], scope: true, pitch: 1.05 }),
   weapon({ id: 'sai-da-frente', name: 'sai da frente', about: 'de perto apaga qualquer um', kind: 'escopeta', damage: 15, rpm: 68, mag: 8, reload: 3.2, reserve: 24 }),
-  weapon({ id: 'serrada', name: 'serrada', about: 'dois tiros. reza pra acertar', kind: 'escopeta', damage: 14, rpm: 220, mag: 2, reload: 2.3, reserve: 24, pellets: 12, spread: 0.075, kick: 0.075, speed: 0.92, jam: 0.015, pitch: 0.85 }),
+  weapon({ id: 'serrada', name: 'serrada', about: 'dois tiros. reza pra acertar', kind: 'escopeta', damage: 14, rpm: 220, mag: 2, reload: 2.3, reserve: 24, pellets: 12, spread: 0.075, kick: 0.075, speed: 0.92, pitch: 0.85 }),
   weapon({ id: 'dedo-duro', name: 'dedo-duro', about: 'sniper leve pra quem não para quieto', kind: 'sniper', damage: 82, rpm: 52, mag: 10, reload: 2.5, speed: 0.9, moveSpread: 0.08, pitch: 1.25 }),
   weapon({ id: 'aposentadoria', name: 'aposentadoria', about: 'um tiro no peito e acabou o expediente', kind: 'sniper', damage: 115, rpm: 40, mag: 5, reload: 3.4, reserve: 20, pitch: 0.9 }),
   weapon({ id: 'canivete', name: 'canivete', about: 'golpe rápido, dano baixo', kind: 'faca', damage: 30, rpm: 190, mag: 0, reload: 0, pitch: 1.25 }),
@@ -135,6 +133,7 @@ export const WEAPONS: readonly Weapon[] = [
   weapon({ id: 'gelo-seco', name: 'gelo seco', about: 'fumaça de balada pra se esconder', kind: 'bugiganga', damage: 0, rpm: 60, mag: 1, reload: 0.5, reserve: 1, projectile: { effect: 'smoke', speed: 16, gravity: 15, bounce: 0.35, fuse: 1.3, radius: 3.6, push: 0 } }),
   weapon({ id: 'mola', name: 'mola maluca', about: 'não machuca: joga todo mundo pra cima, você junto', kind: 'bugiganga', damage: 0, rpm: 60, mag: 1, reload: 0.5, reserve: 2, projectile: { effect: 'spring', speed: 20, gravity: 12, bounce: 0, fuse: 4, radius: 4, push: 13 } }),
   weapon({ id: 'barril', name: 'barril', about: 'explode se levar tiro', kind: 'cenário', damage: 95, rpm: 1, mag: 0, reload: 0, projectile: { effect: 'blast', speed: 0, gravity: 0, bounce: 0, fuse: 0, radius: 4.2, push: 10 } }),
+  weapon({ id: 'ceu', name: 'ira do céu', about: 'não mexa com quem tá quieto lá em cima', kind: 'cenário', damage: 999, rpm: 1, mag: 0, reload: 0 }),
 ];
 
 /** Índice da arma em cada lugar, na ordem de Slot. */

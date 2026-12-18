@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { History } from '../src/combat/history';
 import { Referee, type Fighter } from '../src/combat/referee';
 import { box } from '../src/pieces/geometry';
@@ -18,11 +18,6 @@ function hold(c: CombatState, input: Partial<PlayerInput>, seconds: number): num
   for (let i = 0; i < Math.round(seconds / TICK); i++) if (stepCombat(c, standing(), { ...IDLE_INPUT, ...input }, 0)) shots++;
   return shots;
 }
-
-// Pinar tem teste próprio: aqui atrapalharia as contas de bala.
-beforeEach(() => {
-  COMBAT.jamRate = 0;
-});
 
 describe('arsenal', () => {
   it('tem armas pros cinco lugares, com nomes diferentes', () => {
@@ -97,19 +92,7 @@ describe('gatilho', () => {
   });
 });
 
-describe('pinar, mirar e puxar', () => {
-  it('a arma pina, não atira e só volta destravando', () => {
-    COMBAT.jamRate = 1;
-    const c = createCombat(armed('pao-duro'));
-    hold(c, { fire: true }, 120);
-    expect(c.jammed).toBe(true);
-    expect(hold(c, { fire: true }, 2)).toBe(0);
-    hold(c, { reload: true }, TICK);
-    expect(c.jammed).toBe(false);
-    COMBAT.jamRate = 0;
-    expect(hold(c, { fire: true }, 2)).toBeGreaterThan(0);
-  });
-
+describe('mirar e puxar', () => {
   it('segurar pra mirar fecha a mira e pesa no passo', () => {
     const c = createCombat(armed('cabuloso'));
     hold(c, {}, 1);

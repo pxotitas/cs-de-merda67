@@ -123,6 +123,13 @@ export const ODD_MODELS: Record<string, WeaponModel> = {
       ['blade', 1, ...[0, 1, 2, 3].map((i) => bar(0.07, 0.01, 0.07, 0, 0.005 + i * 0.027, 0, i % 2 ? 0.22 : -0.22))],
     ],
   },
+  ceu: {
+    support: null,
+    muzzle: [0, 0],
+    parts: () => [
+      ['plastic_yellow', 1.2, plate(0.03, [[-0.02, 0.2], [0.07, 0.2], [0.03, 0.07], [-0.07, 0.06]]), plate(0.03, [[-0.05, 0.1], [0.08, 0.1], [-0.05, -0.1]])],
+    ],
+  },
   barril: {
     support: null,
     muzzle: [0, 0],

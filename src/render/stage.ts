@@ -6,13 +6,14 @@ import { Backdrop } from './backdrop';
 import { applyAtmosphere, createBlockMaterial, createLighting, fogFor, applyLook } from './blockMaterial';
 import { createMapMesh, disposeMapMesh, type MapMesh } from './mapMesh';
 import { Effects } from './effects';
-import { nightAt } from './daylight';
+import { nightAt } from '../sim/daylight';
 import { drawIcons, type Icons } from './icons';
 import { QUALITY, type Graphics } from './quality';
 import { computeViewport, type ResolutionOptions, type Viewport } from './resolution';
 import { ArenaMeshes } from './arenaMeshes';
 import { Blasts } from './blasts';
 import { SnackMeshes } from './snacks';
+import { SkyBeam } from './skyBeam';
 import { createSky } from './sky';
 import { SunShadow } from './sun';
 import { ViewModel } from './viewModel';
@@ -36,7 +37,8 @@ export class Stage {
   private readonly lighting;
   private readonly materials;
   private readonly shadow = new SunShadow(QUALITY.médio.shadowSize);
-  private readonly backdrop = new Backdrop();
+  readonly backdrop = new Backdrop();
+  readonly beam = new SkyBeam();
   private mesh: MapMesh | null = null;
   private map: GameMap | null = null;
   private viewDistance = Infinity;
@@ -69,7 +71,7 @@ export class Stage {
     this.snacks = new SnackMeshes(this.materials.solid);
     this.arena = new ArenaMeshes(this.materials.solid);
     this.backdrop.setStickers(assets.sun, assets.moon);
-    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.blasts.group, this.avatars.group, this.effects.group);
+    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.blasts.group, this.avatars.group, this.effects.group, this.beam.group);
     this.scene.fog = this.fog;
     this.viewport = this.resize();
   }
@@ -90,6 +92,7 @@ export class Stage {
     this.snacks.set(map.snacks);
     this.arena.setMap(map);
     this.blasts.clear();
+    this.beam.clear();
     this.setNight(nightAt(Date.now()));
     this.lighting.fogRange.value = [...map.atmosphere.fog];
     this.castShadow();

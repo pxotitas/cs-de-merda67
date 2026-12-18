@@ -1,9 +1,21 @@
-import { BackSide, Color, Group, Mesh, MeshBasicMaterial, ShaderMaterial, SphereGeometry } from 'three';
+import { BackSide, Color, Group, Mesh, MeshBasicMaterial, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Atmosphere } from '../map/types';
 import { chamferBox, seeded } from '../pieces/geometry';
+import { ORBIT } from '../sim/daylight';
 
 const CLOUD_RANGE = 130;
+
+/** Metade da largura da faixa do céu por onde o sol e a lua passam, em radianos, já com a folga da nuvem. */
+const CLEAR_LANE = 0.62;
+/** Do outro lado do céu, na mesma altura. */
+const OPPOSITE = new Vector3(-1, 1, -1);
+
+/** A lua é vazada, então nuvem atrás aparecia por dentro dela. */
+function crossesOrbit(x: number, z: number): boolean {
+  const away = Math.abs(Math.atan2(z, x) - Math.atan2(ORBIT.z, ORBIT.x));
+  return Math.min(away, Math.PI * 2 - away) < CLEAR_LANE || Math.hypot(x, z) < CLOUD_RANGE * 0.2;
+}
 
 /** Céu em faixas e nuvens quadradas. Só é desenhado pra dentro do fundo. */
 export function createSky({ horizon, zenith }: Atmosphere): Group {
@@ -36,6 +48,7 @@ export function createSky({ horizon, zenith }: Atmosphere): Group {
     );
     const cloud = new Mesh(mergeGeometries(puffs), new MeshBasicMaterial({ color: '#f7fbfd' }));
     cloud.position.set((random() - 0.5) * 2 * CLOUD_RANGE, 42 + random() * 14, (random() - 0.5) * 2 * CLOUD_RANGE);
+    if (crossesOrbit(cloud.position.x, cloud.position.z)) cloud.position.multiply(OPPOSITE);
     return cloud;
   });
   return new Group().add(dome, ...clouds);

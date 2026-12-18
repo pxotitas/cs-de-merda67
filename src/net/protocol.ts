@@ -4,11 +4,13 @@ import type { CombatState } from '../sim/combat';
 import type { PlayerInput, PlayerState } from '../sim/types';
 import { DROPS } from '../combat/drops';
 import { MATCH_LENGTH, type MatchView } from '../session/match';
+import { WRATH_LENGTH, type WrathView } from '../combat/wrath';
+import { SKY_BODIES } from '../sim/daylight';
 import { cleanCharacter } from '../sim/characters';
 import { SLOTS, WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 8;
+export const PROTOCOL_VERSION = 9;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 export const SNAPSHOT_TICKS = 2;
@@ -83,6 +85,7 @@ export interface Snapshot {
   /** id, tipo, x, y, z do que caiu no chão. */
   drops: Placed[];
   match: MatchView | null;
+  wrath: WrathView | null;
 }
 
 /** id, tipo e posição. */
@@ -163,7 +166,7 @@ function unpackState([x, y, z, vx, vy, vz, flags, groundTicks, stamina]: PackedS
 }
 
 const STATE_LENGTH = 9;
-const SELF_LENGTH = 36;
+const SELF_LENGTH = 35;
 /** Começo da lista de armas dentro de self: vem logo depois da vida. */
 const LOADOUT_AT = STATE_LENGTH + 1;
 
@@ -184,7 +187,6 @@ export function packSelf(p: PlayerState, c: CombatState): number[] {
     c.spray,
     c.kickPitch,
     c.kickYaw,
-    Number(c.jammed),
     c.charge,
   ];
 }
@@ -196,7 +198,7 @@ export function unpackSelf(data: readonly number[]): { player: PlayerState; comb
   const [slot] = take(1);
   const ammo = take(SLOTS);
   const reserve = take(SLOTS);
-  const [wait, reload, zoom, held, shots, spray, kickPitch, kickYaw, jammed, charge] = rest;
+  const [wait, reload, zoom, held, shots, spray, kickPitch, kickYaw, charge] = rest;
   return {
     player: unpackState(data.slice(0, STATE_LENGTH) as PackedState),
     combat: {
@@ -214,7 +216,6 @@ export function unpackSelf(data: readonly number[]): { player: PlayerState; comb
       spray,
       kickPitch,
       kickYaw,
-      jammed: jammed > 0,
       charge,
     },
   };
@@ -326,6 +327,7 @@ export function readSnapshot(data: unknown): Snapshot | null {
   if (!isRecord(data) || !Number.isFinite(data.tick) || !Number.isFinite(data.epoch) || !Number.isFinite(data.ack)) return null;
   if (!Number.isInteger(data.snacks) || !Array.isArray(data.broken) || !data.broken.every(Number.isInteger)) return null;
   if (!isPlaced(data.flying, WEAPONS.length) || !isPlaced(data.blasts, WEAPONS.length) || !isPlaced(data.drops, DROPS.length)) return null;
+  if (!(data.wrath === null || (isNumbers(data.wrath, WRATH_LENGTH) && SKY_BODIES[data.wrath[1]] !== undefined))) return null;
   if (!(data.match === null || isNumbers(data.match, MATCH_LENGTH))) return null;
   if (!isNumbers(data.respawn, 2) || !(data.self === null || isNumbers(data.self, SELF_LENGTH))) return null;
   if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 8) && WEAPONS[o[7]] !== undefined)) return null;

@@ -30,7 +30,6 @@ export class Hud {
   private readonly reserve = find<HTMLElement>('#ammo span');
   private readonly slots = [...document.querySelectorAll<HTMLLIElement>('#slots li')];
   private readonly vitals = find<HTMLElement>('#vitals');
-  private readonly notice = find<HTMLElement>('#jam');
   private readonly pull = find<HTMLElement>('#pull');
   private readonly pullBar = find<HTMLElement>('#pull i');
   private gap = 0;
@@ -50,7 +49,7 @@ export class Hud {
   update(player: PlayerState, combat: CombatState, spread: number, dt: number): void {
     this.aim(combat, spread, dt);
     this.vitals.hidden = combat.health <= 0;
-    this.showHelp(combat);
+    this.showPull(combat);
     this.updateHealth(combat.health);
     this.updateWeapon(combat);
     this.updateStamina(player);
@@ -79,9 +78,8 @@ export class Hud {
     this.health.classList.toggle('low', value <= LOW_HEALTH);
   }
 
-  /** Arma pinada e arco puxado. */
-  private showHelp({ jammed, charge, loadout, slot }: CombatState): void {
-    if (this.notice.hidden === jammed) this.notice.hidden = !jammed;
+  /** Arco puxado. */
+  private showPull({ charge, loadout, slot }: CombatState): void {
     const full = WEAPONS[loadout[slot]].charge * TICK_RATE;
     this.pull.style.opacity = charge > 0 ? '1' : '0';
     if (charge > 0) this.pullBar.style.transform = `scaleX(${charge / full})`;

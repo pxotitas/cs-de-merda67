@@ -1,6 +1,7 @@
 import type { KillEvent } from '../combat/events';
 import type { Member } from '../net/protocol';
 import { COMBAT } from '../sim/config';
+import { weaponIndex } from '../sim/weapons';
 import { find } from './dom';
 import { Silly } from './silly';
 
@@ -12,6 +13,8 @@ const STREAK_SHOWN = 2200;
 /** A cada tantas mortes seguidas a ovelha aparece. */
 const SHEEP_EVERY = 5;
 const STREAK_TITLES = ['', '', 'dupla!', 'tripla!', 'quadra!', 'chacina!', 'tá possuído!'];
+
+const SKY_WEAPON = weaponIndex('ceu');
 
 /** Avisos da briga: acerto, dano, quem matou quem e a tela de morte. */
 export class CombatFeedback {
@@ -88,7 +91,7 @@ export class CombatFeedback {
     this.diedAt = performance.now();
     this.deathTitle.textContent = 'morreu';
     const name = members.find((m) => m.id === killer)?.name;
-    this.deathText.textContent = killer === selfId ? 'parabéns, foi você mesmo' : name ? `${name} te pegou${head ? ' na cabeça' : ''}` : 'foi um acidente';
+    this.deathText.textContent = weapon === SKY_WEAPON ? 'não se atira em quem ilumina os outros' : killer === selfId ? 'parabéns, foi você mesmo' : name ? `${name} te pegou${head ? ' na cabeça' : ''}` : 'foi um acidente';
     this.deathIcon.src = this.icons[weapon];
   }
 

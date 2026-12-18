@@ -35,7 +35,7 @@ export class ClientSession implements Session {
   combat: CombatState = createCombat(DEFAULT_LOADOUT);
   ping = 0;
   snacksTaken = 0;
-  loose: LooseThings = { flying: [], broken: [], drops: [] };
+  loose: LooseThings = { flying: [], broken: [], drops: [], wrath: null };
   match: Snapshot['match'] = null;
   private readonly field: BarrelField;
   private newestBlast = 0;

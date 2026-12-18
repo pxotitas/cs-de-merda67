@@ -156,9 +156,8 @@ export class ViewModel {
     const x = restX * (1 - aim);
     const y = restY + (-modelOf(this.weapon).muzzle[0] - SIGHT - restY) * aim;
     const z = restZ + (AIM_Z - restZ) * aim + this.pull * 0.07;
-    const jolt = combat.jammed ? Math.sin(performance.now() * 0.05) * 0.004 : 0;
     this.rig.position.set(
-      x + jolt + this.sway.x + step * 0.008 * (1 - aim) - this.sprint * 0.05 - slash * 0.16,
+      x + this.sway.x + step * 0.008 * (1 - aim) - this.sprint * 0.05 - slash * 0.16,
       y + this.sway.y + breath - bounce * 0.008 + this.air * 0.02 - this.raise * 0.3 - this.sprint * 0.03 - tilt * 0.05 + slash * 0.04,
       z + this.recoil * 0.055 - slash * 0.14,
     );

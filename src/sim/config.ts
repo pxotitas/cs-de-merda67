@@ -72,10 +72,6 @@ export const COMBAT = {
   /** Quanto andar e pular abrem a mira. 1 é o valor cheio de cada arma. */
   moveSpread: 0.45,
   airSpread: 0.5,
-  /** Multiplica a chance de pinar de todas as armas. */
-  jamRate: 1,
-  /** Segundos destravando a arma que pinou. */
-  jamClear: 0.7,
   /** Menos que isto de puxada o arco não solta. */
   minCharge: 0.15,
   heavyKnife: 2,
@@ -102,6 +98,16 @@ export const BLAST = {
   /** Sempre joga um pouco pra cima. */
   lift: 0.35,
   headArrow: 2.2,
+};
+
+/** Vingança do sol e da lua, em ticks. */
+export const WRATH = {
+  /** Do tiro até o raio cair. */
+  charge: Math.round(1.7 * TICK_RATE),
+  /** Quanto o jogo continua vermelho depois. */
+  fade: Math.round(2.5 * TICK_RATE),
+  /** Quanto do tamanho da figura conta como acerto. */
+  forgiving: 0.9,
 };
 
 /** Barris: levam tiro, explodem e às vezes soltam alguma coisa. */

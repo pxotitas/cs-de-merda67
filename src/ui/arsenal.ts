@@ -25,7 +25,7 @@ function ratings(w: Weapon): [label: string, value: number][] {
   if (w.slot > MELEE) return w.damage > 0 ? [['dano', Math.min(1, w.damage / 120)], ['alcance', w.projectile!.radius / 6]] : [];
   if (w.projectile) return [...common, weight];
   const accuracy = w.kind === 'sniper' ? 1 : 1 - Math.min(0.9, w.spread / 0.05);
-  return [...common, ['precisão', accuracy], ['controle', 1 - Math.min(0.9, (w.kick + w.sway) / 0.07)], weight, ['confiança', 1 - w.jam / 0.022]];
+  return [...common, ['precisão', accuracy], ['controle', 1 - Math.min(0.9, (w.kick + w.sway) / 0.07)], weight];
 }
 
 function savedLoadout(): Loadout {

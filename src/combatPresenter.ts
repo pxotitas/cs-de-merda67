@@ -52,7 +52,6 @@ export class CombatPresenter implements CombatHooks {
   private clicked = false;
   /** Tocam da segunda morte seguida em diante, sem repetir na mesma sequência. */
   private readonly killSounds = new ShuffleBag(KILL_SOUNDS);
-  private jammed = false;
   private meals = 0;
 
   constructor(
@@ -136,8 +135,6 @@ export class CombatPresenter implements CombatHooks {
     const reloading = combat.reload > 0;
     if (reloading && !this.reloading) this.audio.play('reload', { gain: 0.5, pitch: (RELOAD_SOUND_LENGTH / weapon.reload) ** 0.5 });
     this.reloading = reloading;
-    if (combat.jammed !== this.jammed) this.audio.play(combat.jammed ? 'jam' : 'unjam', { gain: 0.8 });
-    this.jammed = combat.jammed;
     const eaten = weapon.heal > 0 && combat.slot === this.slot && combat.ammo[combat.slot] < this.meals;
     if (eaten) this.audio.play('eat', { gain: 0.8 });
     this.meals = weapon.heal > 0 ? combat.ammo[combat.slot] : 0;

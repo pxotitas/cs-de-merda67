@@ -1,4 +1,5 @@
 import { collidersOf } from '../pieces';
+import { traceWorld, type Ray } from '../sim/hitscan';
 import type { Collider, World } from '../sim/types';
 import { splitColliders } from '../sim/world';
 import type { GameMap } from './types';
@@ -6,6 +7,7 @@ import type { GameMap } from './types';
 const LOW = -100;
 const HIGH = 200;
 const THICK = 5;
+const SKY_REACH = 300;
 
 /** Paredes invisíveis em volta da área jogável, altas demais pra pular. */
 function barrier([x, z]: GameMap['halfSize']): Collider[] {
@@ -29,4 +31,9 @@ export function createWorld(map: GameMap): World {
     : [];
   const fixed = map.pieces.filter((piece) => piece.kind !== 'barrel');
   return splitColliders([...ground, ...barrier(map.halfSize), ...fixed.flatMap(collidersOf), ...barrelsOf(map).flatMap(collidersOf)]);
+}
+
+/** Tem alguma peça entre este raio e o céu? A barreira invisível não conta. */
+export function sceneryBlocks(map: GameMap, ray: Ray): boolean {
+  return traceWorld(splitColliders(map.pieces.flatMap(collidersOf)), ray, SKY_REACH) < SKY_REACH;
 }

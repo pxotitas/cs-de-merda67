@@ -14,11 +14,10 @@ import {
   type Object3D,
   type WebGLRenderer,
 } from 'three';
+import { SKY_BODIES, skyBodyAt } from '../sim/daylight';
 
 const SIZE = 1024;
-/** Onde o sol e a lua ficam quando estão no alto, e quanto afundam pra sumir. */
-const ORBIT = new Vector3(26, 27, 18).normalize();
-const SINK = 1.5;
+const [SUN, MOON] = SKY_BODIES;
 
 /**
  * Fundo do mapa. Céu e nuvens viram seis imagens uma única vez;
@@ -30,10 +29,11 @@ export class Backdrop {
 
   constructor() {
     const material = new ShaderMaterial({
+      defines: { SUN_SIZE: SUN.size, MOON_SIZE: MOON.size, MOON_EDGE: Math.cos(MOON.size) },
       side: BackSide,
       depthWrite: false,
       depthFunc: LessEqualDepth,
-      uniforms: { view: { value: this.target.texture }, fogColor: { value: new Color() }, haze: { value: 0 }, night: { value: 0 }, sunMap: { value: null }, moonMap: { value: null }, sunAt: { value: ORBIT.clone() }, moonAt: { value: ORBIT.clone() } },
+      uniforms: { view: { value: this.target.texture }, fogColor: { value: new Color() }, haze: { value: 0 }, night: { value: 0 }, sunMap: { value: null }, moonMap: { value: null }, sunAt: { value: new Vector3() }, moonAt: { value: new Vector3() }, sunRage: { value: 0 }, moonRage: { value: 0 } },
       vertexShader: `
         varying vec3 direction;
         void main() {
@@ -50,6 +50,8 @@ export class Backdrop {
         uniform sampler2D moonMap;
         uniform vec3 sunAt;
         uniform vec3 moonAt;
+        uniform float sunRage;
+        uniform float moonRage;
         varying vec3 direction;
         #ifdef FRIED
           /** Faixas de cor no céu, como GIF de 256 cores. */
@@ -68,6 +70,10 @@ export class Backdrop {
           bool inside = dot(way, at) > 0.0 && uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0;
           return inside ? color : vec4(0.0);
         }
+        vec4 furious(vec4 body, float rage) {
+          float bright = dot(body.rgb, vec3(0.4, 0.45, 0.15));
+          return vec4(mix(body.rgb, vec3(1.0, 0.16, 0.08) * (bright * 1.3 + 0.15), rage), body.a);
+        }
         float stars(vec3 way) {
           vec3 cell = floor(way * 60.0);
           float chance = fract(sin(dot(cell, vec3(12.99, 78.23, 37.71))) * 43758.5);
@@ -79,9 +85,10 @@ export class Backdrop {
           float low = 1.0 - smoothstep(0.1, 0.7, normalize(direction).y);
           vec3 color = mix(textureCube(view, direction).rgb, sqrt(fogColor), haze * low);
           color = mix(color, color * color * vec3(0.16, 0.22, 0.48) + vec3(0.015, 0.025, 0.085), night);
-          color += stars(way) * night;
-          vec4 sun = sticker(sunMap, way, sunAt, 0.26);
-          vec4 moon = sticker(moonMap, way, moonAt, 0.2);
+          // A lua é um arco: sem isso apareceria estrela dentro dela.
+          color += stars(way) * night * step(dot(way, moonAt), MOON_EDGE);
+          vec4 sun = furious(sticker(sunMap, way, sunAt, SUN_SIZE * (1.0 + sunRage * 0.5)), sunRage);
+          vec4 moon = furious(sticker(moonMap, way, moonAt, MOON_SIZE * (1.0 + moonRage * 0.7)), moonRage);
           color = mix(color, sun.rgb, sun.a);
           color = mix(color, moon.rgb, moon.a);
           #ifdef FRIED
@@ -104,8 +111,15 @@ export class Backdrop {
   setNight(night: number): void {
     const { uniforms } = this.mesh.material;
     uniforms.night.value = night;
-    uniforms.sunAt.value.copy(ORBIT).setY(ORBIT.y - night * SINK).normalize();
-    uniforms.moonAt.value.copy(ORBIT).setY(ORBIT.y - (1 - night) * SINK).normalize();
+    uniforms.sunAt.value.copy(skyBodyAt(0, night));
+    uniforms.moonAt.value.copy(skyBodyAt(1, night));
+  }
+
+  /** rage de 0 a 1: a figura incha e fica vermelha. */
+  setRage(body: number, rage: number): void {
+    const { sunRage, moonRage } = this.mesh.material.uniforms;
+    sunRage.value = body === 0 ? rage : 0;
+    moonRage.value = body === 1 ? rage : 0;
   }
 
   setFried(on: boolean): void {

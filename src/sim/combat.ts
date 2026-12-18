@@ -26,8 +26,6 @@ export interface CombatState {
   spray: number;
   kickPitch: number;
   kickYaw: number;
-  /** Pinou: só volta a atirar depois de recarregar. */
-  jammed: boolean;
   /** Ticks puxando o arco. */
   charge: number;
 }
@@ -58,7 +56,6 @@ export function createCombat(loadout: Loadout): CombatState {
     spray: 0,
     kickPitch: 0,
     kickYaw: 0,
-    jammed: false,
     charge: 0,
   };
 }
@@ -75,9 +72,6 @@ export function carrySpeed(c: CombatState): number {
   const aiming = c.zoom > 0 || c.charge > 0;
   return speed * (aiming ? (scope ? COMBAT.scopeSpeed : COMBAT.aimSpeed) : 1);
 }
-
-/** Separa o sorteio de pinar do sorteio do espalhamento. */
-const JAM_SEED = 991;
 
 /** Aleatório de 0 a 1 que depende só dos números dados. */
 function noise(a: number, b: number): number {
@@ -142,7 +136,6 @@ function select(c: CombatState, slot: Slot): void {
   c.reload = 0;
   c.spray = 0;
   c.charge = 0;
-  c.jammed = false;
   c.wait = ticks(currentWeapon(c).draw);
 }
 
@@ -171,7 +164,7 @@ export function stepCombat(c: CombatState, p: PlayerState, input: PlayerInput, p
     c.reserve[c.slot] -= loaded;
   }
   const clicked = input.alt && !c.altHeld;
-  if (c.reload > 0 || c.jammed) c.zoom = 0;
+  if (c.reload > 0) c.zoom = 0;
   else if (weapon.zoom.length > 1) c.zoom = clicked ? (c.zoom + 1) % (weapon.zoom.length + 1) : c.zoom;
   else c.zoom = input.alt && weapon.zoom.length === 1 ? 1 : 0;
 
@@ -181,13 +174,10 @@ export function stepCombat(c: CombatState, p: PlayerState, input: PlayerInput, p
   c.altHeld = input.alt;
 
   const empty = weapon.slot !== MELEE && c.ammo[c.slot] === 0;
-  const ready = c.wait === 0 && c.reload === 0 && !empty && !c.jammed;
+  const ready = c.wait === 0 && c.reload === 0 && !empty;
   const shot = !ready ? null : weapon.charge > 0 ? draw(c, p, input, pitch) : pulled || heavy ? trigger(c, p, input, pitch, heavy) : null;
 
-  if (c.jammed && input.reload) {
-    c.jammed = false;
-    c.wait = ticks(COMBAT.jamClear);
-  } else if ((input.reload || (empty && c.wait === 0)) && weapon.slot !== MELEE && canReload(c)) {
+  if ((input.reload || (empty && c.wait === 0)) && weapon.slot !== MELEE && canReload(c)) {
     c.reload = ticks(weapon.reload);
     c.zoom = c.spray = c.charge = 0;
   }
@@ -207,7 +197,7 @@ function draw(c: CombatState, p: PlayerState, input: PlayerInput, pitch: number)
   return power >= COMBAT.minCharge ? fire(c, p, input, pitch, false, power) : null;
 }
 
-/** Apertou o gatilho: come, pina ou atira. */
+/** Apertou o gatilho: come ou atira. */
 function trigger(c: CombatState, p: PlayerState, input: PlayerInput, pitch: number, heavy: boolean): Shot | null {
   const weapon = currentWeapon(c);
   if (weapon.heal > 0) {
@@ -215,11 +205,6 @@ function trigger(c: CombatState, p: PlayerState, input: PlayerInput, pitch: numb
     c.health = Math.min(COMBAT.health, c.health + weapon.heal);
     c.ammo[c.slot]--;
     c.wait = ticks(0.4);
-    return null;
-  }
-  if (noise(c.shots, JAM_SEED) < weapon.jam * COMBAT.jamRate) {
-    c.jammed = true;
-    c.shots++;
     return null;
   }
   return fire(c, p, input, pitch, heavy);

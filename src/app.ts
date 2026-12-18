@@ -22,6 +22,7 @@ import type { MatchRules } from './session/match';
 import type { Session, SessionHooks } from './session/session';
 import { currentWeapon, spreadOf } from './sim/combat';
 import { createSolo } from './session/solo';
+import { SkyWrath } from './skyWrath';
 import { playStepSounds } from './stepSounds';
 import { Arsenal } from './ui/arsenal';
 import { Blindness } from './ui/blindness';
@@ -104,6 +105,8 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     others,
   }), (strength) => playerCamera.jolt(strength), (at, radius) => blindness.flash(stage.camera, session.world, at, radius));
 
+  const wrath = new SkyWrath(stage, audio, (strength) => playerCamera.jolt(strength));
+
   const hooks: SessionHooks = {
     onRespawn(yaw) {
       Object.assign(controls.look, { yaw, pitch: 0 });
@@ -148,11 +151,14 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
     stage.blasts.update(dt);
+    wrath.update(session.loose.wrath, placeOf, dt);
     blindness.update(dt, stage.blasts.thickness(camera.position));
     audio.setNight(stage.night);
     stage.effects.update(dt);
     stage.render(true);
   }
+
+  const placeOf = (id: number) => (id === session.selfId ? session.player : (others.find((other) => other.id === id) ?? null));
 
   /** Some com o que foi comido e toca a mordida no lugar dela. */
   function showSnacks(): void {
@@ -248,6 +254,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     stage.effects.clear();
     feedback.clear();
     blindness.clear();
+    wrath.clear();
     matchHud.clear();
     audio.setRadios(next.map.pieces.filter((piece) => piece.kind === 'barTable').map(({ at: [x, y, z] }) => ({ x, y: y + 0.9, z })));
     next.arm(arsenal.loadout);

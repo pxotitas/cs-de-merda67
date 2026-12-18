@@ -14,7 +14,7 @@ export const ACTIONS = {
   walk: ['andar em silêncio', ['ShiftLeft']],
   fire: ['atirar', ['mouse0']],
   aim: ['mirar', ['mouse2']],
-  reload: ['recarregar, ou destravar a arma que pinou', ['KeyR']],
+  reload: ['recarregar', ['KeyR']],
   slot1: ['arma principal', ['Digit1']],
   slot2: ['arma secundária', ['Digit2']],
   slot3: ['corpo a corpo', ['Digit3']],

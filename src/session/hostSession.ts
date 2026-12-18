@@ -1,6 +1,7 @@
 import type { HitEvent, HurtEvent, KillEvent, ShotEvent } from '../combat/events';
 import { Arena } from '../combat/arena';
 import { History } from '../combat/history';
+import { Wrath } from '../combat/wrath';
 import { Referee, type Fighter, type Verdict } from '../combat/referee';
 import type { GameMap, Team } from '../map/types';
 import { createWorld } from '../map/world';
@@ -85,6 +86,7 @@ export class HostSession implements Session {
   private readonly referee: Referee;
   private readonly shelf: SnackShelf;
   private readonly arena: Arena;
+  private readonly wrath: Wrath;
   private rounds: Match | null;
   private frame: Frame = { shots: [], hits: [] };
   private tickCount = 0;
@@ -105,6 +107,7 @@ export class HostSession implements Session {
     this.referee = new Referee(this.world);
     this.shelf = new SnackShelf(map.snacks);
     this.arena = new Arena(map, this.world, this.referee);
+    this.wrath = new Wrath(map, this.referee);
     this.arena.onBlast = (weapon, at) => hooks.onBlast({ weapon, ...at });
     this.rounds = rules && new Match(rules);
     this.seats.set(0, this.createSeat(0, self.name, self.character));
@@ -131,7 +134,7 @@ export class HostSession implements Session {
   }
 
   get loose(): LooseThings {
-    return this.arena.pack();
+    return { ...this.arena.pack(), wrath: this.wrath.view };
   }
 
   get match(): Snapshot['match'] {
@@ -286,6 +289,7 @@ export class HostSession implements Session {
       if (this.practice) this.restock(seat.combat);
     }
     this.settle(this.arena.step(this.tickCount, this.fighters()));
+    this.settle(this.wrath.step(this.tickCount, this.fighters()));
     this.stepMatch();
     if (this.tickCount % SNAPSHOT_TICKS !== 0) return;
     const now = this.tickCount * TICK;
@@ -362,6 +366,7 @@ export class HostSession implements Session {
   private resolve(shooter: Seat, shot: Shot): void {
     shooter.shieldUntil = 0;
     const self = this.fighterOf(shooter);
+    this.wrath.provoke(self.id, shot.weapon, shot.rays, this.tickCount);
     if (WEAPONS[shot.weapon].projectile) {
       this.arena.launch(self, shot, this.tickCount);
       this.show({ shooter: self.id, weapon: shot.weapon, ends: [] });
@@ -419,6 +424,7 @@ export class HostSession implements Session {
       self: seat.state && packSelf(seat.state, seat.combat),
       snacks: this.snacksTaken,
       ...this.arena.pack(),
+      wrath: this.wrath.view,
       match: this.match,
       others: this.packOthers(id),
       shots: this.frame.shots.filter((shot) => shot.shooter !== id).map(packShot),

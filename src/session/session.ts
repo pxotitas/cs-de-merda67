@@ -12,7 +12,7 @@ export interface LocalInput {
 }
 
 /** O que está solto no mapa agora. */
-export type LooseThings = Pick<Snapshot, 'flying' | 'broken' | 'drops'>;
+export type LooseThings = Pick<Snapshot, 'flying' | 'broken' | 'drops' | 'wrath'>;
 
 /** Avisos pra quem desenha e toca som. */
 export interface SessionHooks extends CombatHooks {

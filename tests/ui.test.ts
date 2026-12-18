@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ShuffleBag } from '../src/audio/shuffleBag';
 import { cleanBindings, defaultBindings, rebind } from '../src/input/bindings';
-import { nightAt } from '../src/render/daylight';
+import { nightAt } from '../src/sim/daylight';
 
 describe('teclas', () => {
   it('a tecla nova sai de quem a usava', () => {
