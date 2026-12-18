@@ -6,7 +6,6 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
   TextureLoader,
-  type Texture,
 } from 'three';
 import { ARRAY_TEXTURES, POSTERS, SCREEN, type PictureMaterial } from './materials';
 import { createScreenTexture } from './screen';
@@ -17,7 +16,6 @@ export interface Assets {
   /** Todas as texturas de bloco numa só, pra desenhar o mapa sem trocar de textura. */
   blocks: DataArrayTexture;
   pictures: Map<PictureMaterial, MeshBasicMaterial>;
-  treeSprites: Record<'tree' | 'palm', Texture>;
 }
 
 async function loadPixels(url: string): Promise<Uint8ClampedArray> {
@@ -58,14 +56,12 @@ export async function loadAssets(): Promise<Assets> {
     texture.colorSpace = SRGBColorSpace;
     return texture;
   };
-  const [blocks, tree, palm, ...posters] = await Promise.all([
+  const [blocks, ...posters] = await Promise.all([
     loadBlocks(),
-    load('/sprites/tree.png'),
-    load('/sprites/palm.png'),
     ...POSTERS.map((name) => load(`/posters/${name}.jpg`)),
   ]);
   const pictures = new Map<PictureMaterial, MeshBasicMaterial>();
   POSTERS.forEach((name, i) => pictures.set(name, new MeshBasicMaterial({ map: posters[i], color: '#d8d8d8' })));
   pictures.set(SCREEN, new MeshBasicMaterial({ map: createScreenTexture() }));
-  return { blocks, pictures, treeSprites: { tree, palm } };
+  return { blocks, pictures };
 }

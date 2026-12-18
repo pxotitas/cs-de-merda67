@@ -282,15 +282,16 @@ const scenery: Piece[] = [
     const spread = 1 + ((i * 7) % 5) * 0.09;
     return {
       kind: 'tree',
-      at: [Math.cos(angle) * 43 * spread, 0, Math.sin(angle) * 55 * spread],
+      at: [Math.cos(angle) * 41 * spread, 0, Math.sin(angle) * 53 * spread],
       height: 8 + ((i * 5) % 4),
+      simple: true,
     };
   }),
   ...Array.from({ length: 12 }, (_, i): Piece => {
     const angle = (i / 12) * Math.PI * 2 + 0.3;
     return {
       kind: 'hill',
-      at: [Math.cos(angle) * 108, 0, Math.sin(angle) * 114],
+      at: [Math.cos(angle) * 86, 0, Math.sin(angle) * 94],
       size: [52, 13 + ((i * 5) % 4) * 5, 44],
     };
   }),

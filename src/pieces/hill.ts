@@ -1,3 +1,4 @@
+import type { SolidMaterial } from '../render/materials';
 import { convex, seeded } from './geometry';
 import type { PieceKind, Placement, Size } from './types';
 
@@ -5,13 +6,15 @@ import type { PieceKind, Placement, Size } from './types';
 export interface Hill extends Placement {
   kind: 'hill';
   size: Size;
+  /** Base, meio e topo de cada camada. */
+  layers?: readonly [base: SolidMaterial, middle: SolidMaterial, top: SolidMaterial];
 }
 
 const SIDES = 9;
 
 export const hill: PieceKind<Hill> = {
   colliders: () => [],
-  build: ({ at, size: [w, h, d] }) => {
+  build: ({ at, size: [w, h, d], layers = ['dirt', 'stone', 'grass_top'] }) => {
     const random = seeded(at[0], at[2], h);
     const tiers = 4;
     const tierHeight = h / tiers;
@@ -29,11 +32,11 @@ export const hill: PieceKind<Hill> = {
       return [
         {
           geometry: convex([...ring(base - 0.5, 1.04), ...ring(grass, 0.97)], 0.25),
-          material: tier < 2 ? ('dirt' as const) : ('stone' as const),
+          material: layers[tier < 2 ? 0 : 1],
         },
         {
           geometry: convex([...ring(grass, 1.01), ...ring(base + tierHeight, 0.95)], 0.25),
-          material: 'grass_top' as const,
+          material: layers[2],
         },
       ];
     }).flat();

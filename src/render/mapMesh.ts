@@ -17,12 +17,15 @@ import { HiddenFaces } from './hiddenFaces';
 import { isCutout, layerOf, POSTERS, type PictureMaterial } from './materials';
 import { Mesher, type MeshChunk, type PartStyle } from './mesher';
 import { SUN_DIRECTION } from './sun';
-import { createTreeSprites } from './treeSprites';
 
 const CHUNK = 14;
 const POSTER_COUNT = 6;
 const POSTER_SIZE = 1.4;
 const GROUND_CELL = 4;
+/** Fora do muro: pedaços grandes, porque quase sempre estão tampados. */
+const OUTER_CHUNK = 90;
+const OUTER_CELL = 20;
+const OUTER_REACH = 160;
 
 export interface MapMesh {
   group: Group;
@@ -30,8 +33,6 @@ export interface MapMesh {
   casters: Group;
   /** Faces que ninguém vê mas que seguram o sol, como o lado de fora do muro. */
   unseen: BufferGeometry;
-  /** Morros e ilhas distantes, pra imagem de fundo. */
-  distant: Group;
   screens: Vector3[];
   chunks: Mesh[];
 }
@@ -39,6 +40,8 @@ export interface MapMesh {
 export interface MapMaterials {
   solid: ShaderMaterial;
   cutout: ShaderMaterial;
+  /** Sem sombra, pro terreno de fora do muro. */
+  outer: ShaderMaterial;
 }
 
 /** Sorteia em quais paredes os quadros aparecem. Mesma semente, mesmos lugares. */
@@ -72,10 +75,20 @@ function groundParts(map: GameMap): { part: Part; tint: number }[] {
   return parts;
 }
 
-function farGround(map: GameMap): Part[] {
+/** Terreno em volta do muro, até sumir na neblina. */
+function outerGround(map: GameMap): Part[] {
   if (!map.ground) return [];
-  const plane = projectUv(new PlaneGeometry(480, 480, 32, 32).rotateX(-Math.PI / 2).toNonIndexed());
-  return [{ geometry: plane.translate(0, -0.05, 0), material: map.ground }];
+  const parts: Part[] = [];
+  const [insideX, insideZ] = map.halfSize;
+  for (let x = -OUTER_REACH; x < OUTER_REACH; x += OUTER_CELL) {
+    for (let z = -OUTER_REACH; z < OUTER_REACH; z += OUTER_CELL) {
+      const covered = Math.max(Math.abs(x), Math.abs(x + OUTER_CELL)) <= insideX && Math.max(Math.abs(z), Math.abs(z + OUTER_CELL)) <= insideZ;
+      if (covered) continue;
+      const tile = projectUv(new PlaneGeometry(OUTER_CELL, OUTER_CELL).rotateX(-Math.PI / 2).toNonIndexed());
+      parts.push({ geometry: tile.translate(x + OUTER_CELL / 2, -0.03, z + OUTER_CELL / 2), material: map.ground });
+    }
+  }
+  return parts;
 }
 
 function toMeshes(chunks: MeshChunk[], material: ShaderMaterial): Mesh[] {
@@ -113,11 +126,11 @@ export function createMapMesh(map: GameMap, assets: Assets, materials: MapMateri
   const rejects: number[] = [];
   const solid = new Mesher({ sun: SUN_DIRECTION, chunk: CHUNK, skip, rejects });
   const cutout = new Mesher({ sun: SUN_DIRECTION, chunk: CHUNK * 2 });
-  const far = new Mesher({ sun: SUN_DIRECTION });
+  const outer = new Mesher({ sun: SUN_DIRECTION, chunk: OUTER_CHUNK, skip: (a, _b, _c, n) => away(a, n) });
   const pictures: { geometry: BufferGeometry; image: PictureMaterial }[] = [];
 
   for (const { part, tint } of groundParts(map)) solid.add(part, { tint, shadeFrom: null });
-  for (const part of farGround(map)) far.add(part, { tint: 0.9, shadeFrom: null });
+  for (const part of outerGround(map)) outer.add(part, { tint: 0.9, shadeFrom: null });
 
   const addPiece = (piece: Piece, near: boolean) => {
     const style: PartStyle = {
@@ -128,30 +141,27 @@ export function createMapMesh(map: GameMap, assets: Assets, materials: MapMateri
       if (layerOf(part.material) === undefined) {
         pictures.push({ geometry: part.geometry, image: part.material as PictureMaterial });
       } else if (isCutout(part.material)) cutout.add(part, { ...style, shadeFrom: null });
-      else (near ? solid : far).add(part, style);
+      else (near ? solid : outer).add(part, style);
     }
   };
   for (const piece of [...map.pieces, ...pickPosters(map, seed)]) addPiece(piece, true);
-  for (const piece of map.scenery) {
-    if (piece.kind === 'tree' || piece.kind === 'palm') continue;
-    // Em mapa suspenso o jogador se afasta demais do centro, e a imagem de fundo ficaria fora do lugar.
-    addPiece(piece, map.ground === null);
-  }
+  for (const piece of map.scenery) addPiece(piece, map.ground === null);
 
   const solids = toMeshes(solid.build(), materials.solid);
   const cutouts = toMeshes(cutout.build(), materials.cutout);
+  const outers = toMeshes(outer.build(), materials.outer);
   const casters = groupOf(solids);
   const group = groupOf([
     casters,
     ...cutouts,
-    ...createTreeSprites(map.scenery, assets.treeSprites),
+    ...outers,
     ...pictures.map(({ geometry, image }) => new Mesh(geometry, assets.pictures.get(image))),
   ]);
   const screens = map.pieces
     .filter((piece) => piece.kind === 'picture')
     .map((piece) => new Vector3(...piece.at));
   const unseen = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(rejects, 3));
-  return { group, casters, unseen, distant: groupOf(toMeshes(far.build(), materials.solid)), screens, chunks: [...solids, ...cutouts] };
+  return { group, casters, unseen, screens, chunks: [...solids, ...cutouts, ...outers] };
 }
 
 export function disposeMapMesh({ group }: MapMesh): void {

@@ -52,6 +52,7 @@ export class Stage {
     this.materials = {
       solid: createBlockMaterial(this.lighting, { world: true }),
       cutout: createBlockMaterial(this.lighting, { world: true, cutout: true }),
+      outer: createBlockMaterial(this.lighting, { world: true }),
     };
     this.viewModel = new ViewModel(createBlockMaterial(this.lighting, {}));
     this.avatars = new Avatars(this.lighting);
@@ -76,7 +77,7 @@ export class Stage {
     applyAtmosphere(this.lighting, map.atmosphere);
     this.lighting.fogRange.value = [...map.atmosphere.fog];
     this.shadow.render(this.renderer, mesh.casters, mesh.unseen, Math.hypot(...map.halfSize) + 6);
-    this.backdrop.capture(this.renderer, [createSky(map.atmosphere), mesh.distant], map.ground ? 4 : 10);
+    this.backdrop.capture(this.renderer, [createSky(map.atmosphere)]);
     mesh.group.add(mesh.casters);
     this.scene.add(mesh.group);
     this.applyFog();
@@ -129,7 +130,7 @@ export class Stage {
   }
 
   setShadows(on: boolean): void {
-    for (const material of Object.values(this.materials)) setShadowSampling(material, on);
+    for (const material of [this.materials.solid, this.materials.cutout]) setShadowSampling(material, on);
     this.avatars.setShadows(on);
   }
 

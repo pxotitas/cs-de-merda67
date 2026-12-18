@@ -16,7 +16,7 @@ import {
 const SIZE = 1024;
 
 /**
- * Fundo do mapa. Céu, nuvens e morros viram seis imagens uma única vez;
+ * Fundo do mapa. Céu e nuvens viram seis imagens uma única vez;
  * durante o jogo sobra um cubo com elas, pintado só onde nada mais cobriu.
  */
 export class Backdrop {
@@ -51,17 +51,16 @@ export class Backdrop {
     this.mesh.renderOrder = 10;
   }
 
-  /** amount 0 a 1: quanto a neblina cobre os morros e o horizonte. */
+  /** amount 0 a 1: quanto a neblina cobre o horizonte. */
   setHaze(color: Color, amount: number): void {
     this.mesh.material.uniforms.fogColor.value.copy(color);
     this.mesh.material.uniforms.haze.value = amount;
   }
 
-  capture(renderer: WebGLRenderer, objects: Object3D[], height: number): void {
+  capture(renderer: WebGLRenderer, objects: Object3D[]): void {
     const scene = new Scene();
     scene.add(...objects);
     const camera = new CubeCamera(1, 400, this.target);
-    camera.position.y = height;
     renderer.autoClear = true;
     camera.update(renderer, scene);
     renderer.autoClear = false;

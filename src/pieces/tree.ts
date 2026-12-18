@@ -4,6 +4,8 @@ import type { Part, PieceKind, Placement } from './types';
 export interface Tree extends Placement {
   kind: 'tree';
   height?: number;
+  /** Copa com menos formas, pra árvore que só se vê de longe. */
+  simple?: boolean;
 }
 
 export const tree: PieceKind<Tree> = {
@@ -11,7 +13,7 @@ export const tree: PieceKind<Tree> = {
     const r = height * 0.28;
     return [box(0.6, height * 0.6, 0.6), box(r * 1.5, r * 1.1, r * 1.5, 0, height * 0.72 - r * 0.5)];
   },
-  build: ({ at, height = 5 }) => {
+  build: ({ at, height = 5, simple }) => {
     const random = seeded(at[0], at[2]);
     const trunk = height * 0.6;
     const parts: Part[] = [
@@ -34,7 +36,7 @@ export const tree: PieceKind<Tree> = {
     };
     const r = height * 0.28;
     clump(0, height * 0.72, 0, r);
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < (simple ? 0 : 3); i++) {
       const a = (i / 3) * Math.PI * 2 + random();
       clump(Math.cos(a) * r * 0.75, height * (0.6 + random() * 0.12), Math.sin(a) * r * 0.75, r * 0.7);
     }

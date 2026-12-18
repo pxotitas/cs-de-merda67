@@ -248,6 +248,15 @@ const scenery: Piece[] = [
     const angle = (i / 12) * Math.PI * 2;
     return { kind: 'palm', at: [Math.cos(angle) * 46, 0, Math.sin(angle) * 58], height: 8 + (i % 3) * 1.5 };
   }),
+  ...Array.from({ length: 10 }, (_, i): Piece => {
+    const angle = (i / 10) * Math.PI * 2 + 0.4;
+    return {
+      kind: 'hill',
+      at: [Math.cos(angle) * 98, 0, Math.sin(angle) * 108],
+      size: [60, 11 + ((i * 5) % 4) * 4, 46],
+      layers: ['sandstone', 'sandstone', 'sand'],
+    };
+  }),
 ];
 
 const posters: Placement[] = [
