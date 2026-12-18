@@ -68,6 +68,17 @@ describe.each(MAPS.map((map) => [map.name, map] as const))('mapa %s', (_, map) =
     }
   });
 
+  it('dá pra alcançar toda comida', () => {
+    for (const { at: [x, y, z] } of map.snacks) {
+      const spots = Array.from({ length: 16 }, (_, i) => (i / 16) * Math.PI * 2).filter((angle) => {
+        const [px, pz] = [x + Math.cos(angle) * 0.85, z + Math.sin(angle) * 0.85];
+        const floor = findFloor(world.solid, px, pz, y + 0.1, -1);
+        return floor !== null && isFree(world.solid, px, floor, pz, PLAYER.height);
+      });
+      expect(spots.length, `comida em ${x} ${y} ${z}`).toBeGreaterThan(3);
+    }
+  });
+
   it('tem um telão perto de cada spawn e lugar pra sortear quadros', () => {
     const screens = map.pieces.filter((p) => p.kind === 'picture' && p.image === 'baldi');
     expect(screens).toHaveLength(2);

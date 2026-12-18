@@ -74,3 +74,10 @@ export const COMBAT = {
   kickDecayFiring: 0.955,
   sprayRecovery: 0.35,
 };
+
+/** Comida espalhada pelo mapa. */
+export const SNACK = {
+  heal: { coxinha: 50, guarana: 25 },
+  reach: 0.95,
+  backTicks: 25 * TICK_RATE,
+};

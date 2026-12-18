@@ -1,8 +1,9 @@
 import type { Piece } from '../pieces';
 import { opposite } from '../pieces/transform';
+import { BAR_TABLE_TOP } from '../pieces/barTable';
 import type { Placement } from '../pieces/types';
 import { house } from './buildings';
-import { bothHalves, bothSpawns } from './symmetry';
+import { bothHalves, bothSnacks, bothSpawns } from './symmetry';
 import type { GameMap } from './types';
 
 const TOP = 22;
@@ -21,6 +22,7 @@ const spawnIsland: Piece[] = [
   { kind: 'lamp', at: [-4, TOP, 82.4] },
   { kind: 'bush', at: [-8, TOP, 88.6] },
   { kind: 'bench', at: [13, TOP, 92], turn: 3 },
+  { kind: 'waterTank', at: [-13.6, TOP, 86], legs: 2.2 },
   { kind: 'plants', at: [6, TOP, 84], area: [6, 5], count: 12, material: 'golden_poppy' },
 ];
 
@@ -88,6 +90,11 @@ const arenaHalf: Piece[] = [
   { kind: 'block', at: [-21.8, 0, 3.2], size: [1.6, 3.7, 1.4], material: 'stone_bricks' },
   { kind: 'wardrobe', at: [-19, BASE, 8.6], cloth: 'wool_blue' },
   { kind: 'table', at: [-17.6, BASE, 4.6], stools: true },
+  { kind: 'barTable', at: [10, 0, 15.6] },
+  { kind: 'chair', at: [10, 0, 16.55] },
+  { kind: 'chair', at: [9.05, 0, 15.6], turn: 3 },
+  { kind: 'payphone', at: [2.6, 0, 16.4] },
+  { kind: 'dish', at: [-19.2, 3.7, 8], turn: 2 },
   { kind: 'column', at: [8, 0, 8.4], height: 3.6, material: 'stone' },
   { kind: 'column', at: [12, 0, 8.4], height: 2, material: 'stone', broken: true },
   { kind: 'rock', at: [14.4, 0, 12.6], size: [2, 1.2, 1.7] },
@@ -121,6 +128,11 @@ const posters: Placement[] = [
   { at: [-13.86, 1.4, 8.2], turn: 3 },
 ];
 
+const snacks = bothSnacks([
+  { kind: 'coxinha', at: [10, BAR_TABLE_TOP, 15.6] },
+  { kind: 'guarana', at: [-17.4, BASE, 7] },
+]);
+
 export const rampas: GameMap = {
   id: 'rampas',
   name: 'rampas',
@@ -129,6 +141,7 @@ export const rampas: GameMap = {
   pieces: [...bothHalves([...spawnIsland, ...surfRoute, ...bhopRoute, ...walkRoute, ...arenaHalf]), ...arena],
   scenery,
   posterSpots: [...posters, ...posters.map(opposite)],
+  snacks,
   spawns: bothSpawns([1.5, -1.5, 3, -3, 0].map((x) => [x, TOP + 0.1, 91] as const)),
   ground: null,
   voidY: -16,

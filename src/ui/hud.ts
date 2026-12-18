@@ -66,7 +66,9 @@ export class Hud {
 
   private updateHealth(value: number): void {
     if (value === this.shownHealth) return;
+    const healed = this.shownHealth > 0 && value > this.shownHealth;
     this.shownHealth = value;
+    if (healed) this.health.animate({ transform: ['scale(1.25)', 'scale(1.1)', 'none'] }, { duration: 260, easing: 'steps(4)' });
     text(this.healthNumber, String(value));
     this.healthBar.style.transform = `scaleX(${value / 100})`;
     this.health.classList.toggle('low', value <= LOW_HEALTH);

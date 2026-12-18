@@ -6,7 +6,7 @@ import { cleanCharacter } from '../sim/characters';
 import { WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 export const SNAPSHOT_TICKS = 2;
@@ -70,6 +70,8 @@ export interface Snapshot {
   shots: PackedShot[];
   hits: [victim: number, damage: number, head: number][];
   hurts: [attacker: number, damage: number][];
+  /** Um bit por comida do mapa que já foi comida. */
+  snacks: number;
 }
 
 const KEYS = { forward: 1, back: 2, left: 4, right: 8, jump: 16, crouch: 32, walk: 64, sprint: 128, fire: 256, alt: 512, reload: 1024 };
@@ -291,6 +293,7 @@ export function readHostEvent(data: unknown): HostEvent | null {
 
 export function readSnapshot(data: unknown): Snapshot | null {
   if (!isRecord(data) || !Number.isFinite(data.tick) || !Number.isFinite(data.epoch) || !Number.isFinite(data.ack)) return null;
+  if (!Number.isInteger(data.snacks)) return null;
   if (!isNumbers(data.respawn, 2) || !(data.self === null || isNumbers(data.self, SELF_LENGTH))) return null;
   if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 8) && WEAPONS[o[7]] !== undefined)) return null;
   if (data.self && !isNumbers(data.self.slice(STATE_LENGTH + 1, STATE_LENGTH + 4).filter((w: number) => WEAPONS[w]), 3)) return null;

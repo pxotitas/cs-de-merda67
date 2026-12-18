@@ -33,6 +33,7 @@ export class ClientSession implements Session {
   before: PlayerState;
   combat: CombatState = createCombat(DEFAULT_LOADOUT);
   ping = 0;
+  snacksTaken = 0;
   private readonly clock = new TickClock();
   private readonly interpolation = new Interpolation(DELAY);
   private pending: (Command & { sentAt: number })[] = [];
@@ -116,6 +117,7 @@ export class ClientSession implements Session {
   receive(snapshot: Snapshot): void {
     if (snapshot.epoch !== this.epoch || snapshot.tick <= this.newestTick) return;
     this.newestTick = snapshot.tick;
+    this.snacksTaken = snapshot.snacks;
     const now = this.now();
     this.interpolation.push(snapshot.tick * TICK, now, snapshot.others);
     for (const shot of snapshot.shots) this.hooks.onShot(unpackShot(shot));

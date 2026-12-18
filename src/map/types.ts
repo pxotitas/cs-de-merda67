@@ -1,6 +1,7 @@
 import type { Piece } from '../pieces';
 import type { Placement } from '../pieces/types';
 import type { SolidMaterial } from '../render/materials';
+import type { Snack } from '../sim/snacks';
 
 export type Team = 'blue' | 'red';
 
@@ -32,6 +33,8 @@ export interface GameMap {
   scenery: Piece[];
   /** Paredes onde os quadros podem aparecer. A cada partida, alguns são sorteados. */
   posterSpots: Placement[];
+  /** Comida que cura. No máximo 30: cada uma é um bit na rede. */
+  snacks: Snack[];
   spawns: Spawn[];
   /** Metade da área jogável. Uma barreira invisível fecha esse limite. */
   halfSize: readonly [x: number, z: number];

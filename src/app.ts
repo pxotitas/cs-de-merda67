@@ -88,6 +88,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   let matchStart = performance.now();
   let openArsenal = false;
   let others: readonly RemoteView[] = [];
+  let snacksTaken = 0;
   let viewpoint: Viewpoint = 'primeira';
 
   const presenter = new CombatPresenter(stage, audio, feedback, () => ({
@@ -136,8 +137,20 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     placeCamera(camera, shown, session.world);
     const bodies = shown === 'primeira' ? others : [...others, ownBody()];
     stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt);
+    showSnacks();
     stage.effects.update(dt);
     stage.render(true);
+  }
+
+  /** Some com o que foi comido e toca a mordida no lugar dela. */
+  function showSnacks(): void {
+    const now = session.snacksTaken;
+    stage.snacks.update(now, performance.now() / 1000);
+    const eaten = now & ~snacksTaken;
+    snacksTaken = now;
+    session.map.snacks.forEach(({ at: [x, y, z] }, i) => {
+      if (eaten & (1 << i)) audio.play('eat', { at: { x, y, z }, reach: 4 });
+    });
   }
 
   /** O próprio jogador, como os outros o veem. Só aparece em segunda e terceira pessoa. */
@@ -215,6 +228,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     session = next;
     advancedAt = performance.now();
     others = [];
+    snacksTaken = next.snacksTaken;
     matchStart = performance.now();
     stage.avatars.clear();
     stage.effects.clear();

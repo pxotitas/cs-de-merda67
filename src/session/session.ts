@@ -32,6 +32,8 @@ export interface Session {
   readonly player: PlayerState;
   readonly before: PlayerState;
   readonly combat: CombatState;
+  /** Um bit por comida do mapa que já foi comida. */
+  readonly snacksTaken: number;
   /** Quanto do próximo tick já passou (0 a 1). */
   readonly alpha: number;
   /** Sobra de correção do host, que some aos poucos pra câmera não pular. */

@@ -19,6 +19,7 @@ import {
 import { createCombat, type CombatState, type Shot } from '../sim/combat';
 import { COMBAT, TICK, TICK_RATE } from '../sim/config';
 import { createPlayer } from '../sim/player';
+import { SnackShelf } from '../sim/snacks';
 import { stepSoldier } from '../sim/soldier';
 import type { PlayerState, World } from '../sim/types';
 import { DEFAULT_LOADOUT, type Loadout } from '../sim/weapons';
@@ -78,6 +79,7 @@ export class HostSession implements Session {
   private readonly seats = new Map<number, Seat>();
   private readonly interpolation = new Interpolation(HOST_DELAY);
   private readonly referee: Referee;
+  private readonly shelf: SnackShelf;
   private frame: Frame = { shots: [], hits: [] };
   private tickCount = 0;
   private nextId = 1;
@@ -94,6 +96,7 @@ export class HostSession implements Session {
   ) {
     this.world = createWorld(map);
     this.referee = new Referee(this.world);
+    this.shelf = new SnackShelf(map.snacks);
     this.seats.set(0, this.createSeat(0, self.name, self.character));
     const spawn = pickSpawn(map, 'blue', []);
     this.before = createPlayer(spawn.x, spawn.y, spawn.z);
@@ -111,6 +114,10 @@ export class HostSession implements Session {
 
   get combat(): CombatState {
     return this.seats.get(0)!.combat;
+  }
+
+  get snacksTaken(): number {
+    return this.shelf.taken(this.tickCount);
   }
 
   get members(): Member[] {
@@ -254,6 +261,7 @@ export class HostSession implements Session {
       if (seat.brain) seat.queue.push({ seq: this.tickCount, ...seat.brain(this.tickCount) });
       if (seat.member.id === 0) this.stepLocal(seat, seat.state);
       else this.stepRemote(seat, seat.state);
+      seat.combat.health = this.shelf.eat(seat.state, seat.combat.health, this.tickCount);
       seat.history.record(this.tickCount, seat.state);
       const gone = seat.combat.health <= 0 && this.tickCount >= seat.respawnAt;
       if (gone || seat.state.y < this.map.voidY) this.spawn(seat);
@@ -336,6 +344,7 @@ export class HostSession implements Session {
       ack: seat.lastSeq,
       respawn: [seat.respawns, seat.spawnYaw],
       self: seat.state && packSelf(seat.state, seat.combat),
+      snacks: this.snacksTaken,
       others: this.packOthers(id),
       shots: this.frame.shots.filter((shot) => shot.shooter !== id).map(packShot),
       hits: this.frame.hits.filter((hit) => hit.attacker === id).map(packHit),

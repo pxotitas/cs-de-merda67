@@ -9,6 +9,7 @@ import { Effects } from './effects';
 import { drawIcons, type Icons } from './icons';
 import { QUALITY, type Graphics } from './quality';
 import { computeViewport, type ResolutionOptions, type Viewport } from './resolution';
+import { SnackMeshes } from './snacks';
 import { createSky } from './sky';
 import { SunShadow } from './sun';
 import { ViewModel } from './viewModel';
@@ -24,6 +25,7 @@ export class Stage {
   readonly viewModel: ViewModel;
   readonly effects = new Effects();
   readonly avatars: Avatars;
+  readonly snacks: SnackMeshes;
   viewport: Viewport;
   private readonly scene = new Scene();
   private readonly lighting;
@@ -57,7 +59,8 @@ export class Stage {
     };
     this.viewModel = new ViewModel(createBlockMaterial(this.lighting, {}), createBlockMaterial(this.lighting, { textures: assets.skins }));
     this.avatars = new Avatars(this.lighting, assets.skins);
-    this.scene.add(this.backdrop.mesh, this.avatars.group, this.effects.group);
+    this.snacks = new SnackMeshes(this.materials.solid);
+    this.scene.add(this.backdrop.mesh, this.snacks.group, this.avatars.group, this.effects.group);
     this.scene.fog = this.fog;
     this.viewport = this.resize();
   }
@@ -75,6 +78,7 @@ export class Stage {
     const mesh = createMapMesh(map, this.assets, this.materials, seed);
     this.mesh = mesh;
     this.map = map;
+    this.snacks.set(map.snacks);
     applyAtmosphere(this.lighting, map.atmosphere);
     this.lighting.fogRange.value = [...map.atmosphere.fog];
     this.castShadow();
