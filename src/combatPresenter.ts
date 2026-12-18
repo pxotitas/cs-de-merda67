@@ -79,7 +79,13 @@ export class CombatPresenter implements CombatHooks {
   onKill(kill: KillEvent): void {
     const { members, selfId, others } = this.view();
     this.feedback.kill(kill, members, selfId);
-    if (kill.killer === selfId) this.feedback.hit('kill');
+    if (kill.killer === selfId) {
+      this.feedback.hit('kill');
+      const streak = this.feedback.countKill();
+      if (streak === 2) this.audio.play('voice_combo', { gain: 0.8 });
+      if (streak > 2) this.audio.play('voice_multi', { gain: 0.8, pitch: Math.min(1.3, 0.94 + streak * 0.04) });
+    }
+    if (kill.victim === selfId && Math.random() < 0.35) this.audio.play('voice_loser', { gain: 0.7 });
     const at = others.find((other) => other.id === kill.victim);
     if (at || kill.victim === selfId) this.audio.play('death', { gain: 0.6, at, reach: 5 });
   }

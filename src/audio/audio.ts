@@ -21,6 +21,22 @@ const SOUNDS = [
   'sniper',
   'step',
   'steps',
+  'eat',
+  'spawn',
+  'ui_ask',
+  'ui_back',
+  'ui_click',
+  'ui_confirm',
+  'ui_error',
+  'ui_hover',
+  'ui_open',
+  'ui_slide',
+  'ui_tab',
+  'ui_toggle',
+  'voice_combo',
+  'voice_fight',
+  'voice_loser',
+  'voice_multi',
   'weapon_change',
 ] as const satisfies readonly (ShotSound | string)[];
 export type SoundName = (typeof SOUNDS)[number] | 'ambience';
@@ -62,8 +78,13 @@ export class GameAudio {
   }
 
   /** O navegador só libera som depois de um clique. */
-  unlock(): void {
+  wake(): void {
     void this.context.resume();
+  }
+
+  /** Começa os sons contínuos da partida. */
+  unlock(): void {
+    this.wake();
     if (this.steps) return;
     this.steps = this.start('steps', { gain: 0 }, true);
     // O som ambiente é o maior arquivo, então só baixa depois que o jogo já abriu.
@@ -99,6 +120,7 @@ export class GameAudio {
   }
 
   play(name: SoundName, options: SoundOptions = {}): void {
+    if (this.context.state !== 'running' || !this.buffers.has(name)) return;
     this.start(name, options, false);
   }
 

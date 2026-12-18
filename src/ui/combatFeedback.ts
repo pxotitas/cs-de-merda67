@@ -5,6 +5,10 @@ import { find } from './dom';
 
 const FEED_TIME = 5500;
 const FEED_SIZE = 5;
+/** Tempo entre uma morte e outra pra contar como sequência. */
+const STREAK_WINDOW = 6000;
+const STREAK_SHOWN = 1500;
+const STREAK_TITLES = ['', '', 'dupla!', 'tripla!', 'quadra!', 'chacina!', 'tá possuído!'];
 
 /** Avisos da briga: acerto, dano, quem matou quem e a tela de morte. */
 export class CombatFeedback {
@@ -16,6 +20,10 @@ export class CombatFeedback {
   private readonly deathTitle = find<HTMLElement>('#death strong');
   private readonly deathText = find<HTMLElement>('#death span');
   private readonly deathIcon = find<HTMLImageElement>('#death img');
+  private readonly streakTitle = find<HTMLElement>('#streak');
+  private streak = 0;
+  private lastKillAt = -Infinity;
+  private streakTimer: ReturnType<typeof setTimeout> | undefined;
   private diedAt = 0;
 
   constructor(private readonly icons: readonly string[]) {}
@@ -32,7 +40,25 @@ export class CombatFeedback {
     this.arrow.hidden = angle === null;
     if (angle !== null) this.arrow.style.rotate = `${angle}rad`;
     this.hurtFrame.getAnimations().forEach((animation) => animation.cancel());
+    find('#health').animate({ transform: ['translate(4px, -3px)', 'translate(-4px, 2px)', 'none'] }, { duration: 180, easing: 'steps(3)' });
     this.hurtFrame.animate({ opacity: [Math.min(1, 0.45 + damage / 90), 0] }, { duration: 700, easing: 'ease-in' });
+  }
+
+  /** Conta mais uma morte do jogador daqui e devolve o tamanho da sequência. */
+  countKill(): number {
+    const now = performance.now();
+    this.streak = now - this.lastKillAt < STREAK_WINDOW ? this.streak + 1 : 1;
+    this.lastKillAt = now;
+    const title = STREAK_TITLES[Math.min(this.streak, STREAK_TITLES.length - 1)];
+    if (title) {
+      this.streakTitle.textContent = title;
+      this.streakTitle.classList.remove('on');
+      void this.streakTitle.offsetWidth;
+      this.streakTitle.classList.add('on');
+      clearTimeout(this.streakTimer);
+      this.streakTimer = setTimeout(() => (this.streakTitle.textContent = ''), STREAK_SHOWN);
+    }
+    return this.streak;
   }
 
   kill({ killer, victim, weapon, head }: KillEvent, members: readonly Member[], selfId: number): void {
@@ -50,6 +76,7 @@ export class CombatFeedback {
     setTimeout(() => row.remove(), FEED_TIME);
 
     if (victim !== selfId) return;
+    this.streak = 0;
     this.diedAt = performance.now();
     this.deathTitle.textContent = 'morreu';
     this.deathText.textContent = `${members.find((m) => m.id === killer)?.name ?? 'alguém'} te pegou${head ? ' na cabeça' : ''}`;
