@@ -33,7 +33,12 @@ Começou inspirado no Counter-Strike, mas a ideia **não é ser um CS**: é um j
 | Shader próprio em vez dos materiais do Three | A luz já vem gravada na malha, e sobra quase nada por pixel |
 | Surf com controle mais forte que o ar comum | Com a aceleração normal ninguém se segura na rampa, e aumentar em tudo estragaria o tiroteio |
 | Mapa espelhado em 180° | Os dois times têm exatamente as mesmas condições |
-| Foguete, granada e flecha existem só no host | O convidado vê com o atraso do ping, inclusive o próprio rocket jump. Prever isso nos dois lados seria bem mais código |
+| Foguete, granada e flecha existem só no host | O convidado vê com o atraso do ping. A exceção é o empurrão do próprio foguete, que ele calcula sozinho, senão o rocket jump sai atrasado |
+| Arma e boneco ficam na direita da tela, até mirando | No meio eles tapavam o alvo. Pedido da dona |
+| Em terceira pessoa a cruz fica parada e o tiro entorta | A câmera vê de outro lugar. Mover a cruz pra mostrar o ponto certo atrapalhava a mira, então `app.ts` acha o que está debaixo dela e desvia só o tiro |
+| Quem defende não recebe a posição da bombona | Nem olhando a rede dá pra saber, até plantarem. Na bandeira todo mundo vê as duas, pra partida não travar |
+| No casual e na eliminação, quem entra ou troca de time no meio do round assiste | Senão bastava trocar de time pra ressuscitar |
+| Caixa pequena quebra, caixa grande não | Dá pra saber só de olhar: o caixote é de ripa |
 | Dia e noite pelo relógio do computador | Cinco minutos cada. Ninguém precisa mandar a hora, e ela só muda a imagem |
 | A sombra não gira com o sol | Ela é calculada uma vez por mapa. Girar custaria caro em placa fraca |
 | Comida e enfeite seguem o tema do mapa | Orelhão, boteco, coxinha e guaraná só na favela |

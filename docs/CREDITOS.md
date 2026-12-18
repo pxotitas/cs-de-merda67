@@ -21,6 +21,8 @@ A licença pede que versões modificadas dessas texturas continuem em CC BY-SA 4
 
 [Blocky Characters](https://kenney.nl/assets/blocky-characters), de Kenney, em CC0. A malha está em `src/render/characterMesh.json`. As fantasias do extra usam essa mesma malha com roupas nossas, em `trolls.webp`, pintadas por `scripts/paint_skins.py`. Os enfeites ficam em `src/render/trolls.ts`.
 
+As ovelhas, os bodes e os peixes de tênis são nossos, em `src/render/sheep.ts`, `flock.ts` e `fish.ts`.
+
 ## Logo (`public/ui/logo.webp` e `public/icons`)
 
 Nossa: é a ovelha roxa do jogo (`src/render/sheep.ts`), fotografada dentro de uma mira.

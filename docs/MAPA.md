@@ -79,7 +79,11 @@ O telão toca `public/video/baldi.mp4`, sem som e só durante o jogo.
 - **Da favela:** `barTable`, `chair`, `dish`, `payphone`, `pole`, `waterTank`
 - **Esconderijos:** `hay` (entra agachado), `wardrobe` (a cortina não segura ninguém), `hedge` (dá pra sumir dentro)
 
-`barrel` explode com tiro, então fica fora da malha do mapa e é desenhado por `src/render/arenaMeshes.ts`.
+`barrel` explode com tiro e `fragile` (caixote e vidro) quebra, então os dois ficam fora da malha do mapa e são desenhados por `src/render/arenaMeshes.ts`.
+
+Caixa (`crate`) de até 1,25 m vira caixote sozinha em `src/map/fragile.ts`, menos a que segura outra coisa. Janela de casa já vem com vidro.
+
+Todo mapa novo precisa dos dois lugares de plantar e da base da bandeira em `src/map/sites.ts`. `tests/modes.test.ts` confere se eles estão livres.
 
 Moita, cerca viva, mato, tapete e caminho no chão não têm colisão.
 

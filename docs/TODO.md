@@ -77,13 +77,18 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 
 ## Fase 5: extras
 
-- [ ] **5.1 Espectador** depois de morrer na eliminação. Hoje a câmera fica no chão
-- [ ] **5.2 Escolher os mapas** que entram na troca. Hoje é sorteio entre todos
-- [ ] **5.3 Rocket jump sem atraso pro convidado**, prevendo o próprio foguete
-- [ ] **5.4 Mais coisa quebrável:** caixote, vidro e parede fina
+- [x] **5.1 Espectador.** Quem morre e só volta no próximo round assiste o time. Clique troca de jogador
+- [x] **5.2 Escolher os mapas** que entram na troca, nas regras da sala
+- [x] **5.3 Rocket jump sem atraso pro convidado** (`src/session/ownBlasts.ts`)
+- [x] **5.4 Caixote e vidro quebram.** Caixa de até 1,25 m vira caixote. *Falta:* parede fina
+- [x] **Chat de texto,** pra todos (Enter ou T) ou só pro time (Y)
+- [x] **Casual:** plantar a bombona no curral ou na horta, e desarmar
+- [x] **Rouba-bandeira** e **escadinha**
+- [x] **Peixes de tênis** soltos no mapa
+- [x] Descanso entre golpes de faca, e cabuloso mais fraco
+- [ ] **Jogar os três modos novos em grupo** e acertar os tempos. Números em `BOMB`, `FLAGS` e `PETS`, em `src/sim/config.ts`, e a ordem das armas em `src/session/ladder.ts`
+- [ ] **Conferir os lugares de plantar e as bases** de cada mapa jogando. Ficam em `src/map/sites.ts`
 - [ ] Dinheiro e compra de armas, se o grupo quiser
-- [ ] Objetivo no mapa, tipo plantar e desarmar, só que nosso
-- [ ] Chat de texto
 
 ## Fase 6: Celular e tablet
 
@@ -99,9 +104,10 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 Os personagens vão virar ovelhas e parentes (bode, cabrito, carneiro), low poly e com a pincelada do mapa. O mapa fica como está.
 
 - [x] **7.1 Ovelha roxa jogável,** e a logo tirada do mesmo modelo
-- [ ] **7.2 A dona aprovar** a ovelha andando, atirando e agachada, e conferir os fps no MacBook com várias na tela
-- [ ] **7.3 Decidir a lista** de ovelhas e parentes, e o que acontece com os 28 personagens de hoje
-- [ ] **7.4 As outras ovelhas,** em levas, reaproveitando `src/render/sheep.ts`
+- [x] **7.2 A dona aprovou** a ovelha
+- [x] **7.3 Primeira leva:** soldado, tristonha, meio robô, carneiro, bode velho, cabrito, bode executivo e íbex ninja, em `src/render/flock.ts`
+- [ ] **7.4 Decidir** o que acontece com os 28 personagens antigos
+- [ ] **7.5 Conferir os fps** no MacBook com várias ovelhas na tela
 
 Regras que continuam: o lugar de acertar não muda, a cor do time aparece de frente e de costas, e cada boneco tem no máximo 1.200 triângulos.
 

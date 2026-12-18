@@ -13,7 +13,7 @@ Joguinho de tiro 3D que roda no navegador, feito pra jogar com os amigos. Visual
 
 **Jogar:** https://shitty-fps.vercel.app
 
-**Estado atual:** partidas em times com até 10 pessoas, em 15 mapas. Mata-mata ou eliminação, com rounds, tempo e troca de mapa configuráveis. Um kit de cinco coisas por pessoa: arma principal, secundária, corpo a corpo, granada e bugiganga. O que falta está em [docs/TODO.md](docs/TODO.md).
+**Estado atual:** partidas em times com até 10 pessoas, em 15 mapas. Cinco modos, com rounds, tempo e troca de mapa configuráveis. Um kit de cinco coisas por pessoa: arma principal, secundária, corpo a corpo, granada e bugiganga. O que falta está em [docs/TODO.md](docs/TODO.md).
 
 ## Jogar com os amigos
 
@@ -25,6 +25,18 @@ Joguinho de tiro 3D que roda no navegador, feito pra jogar com os amigos. Visual
 A partida roda no PC de quem criou a sala, então essa pessoa deve ter a melhor internet do grupo. Se ela sair, a sala fecha. Só ela escolhe o mapa e as regras.
 
 Sala **privada** não precisa de conta. Salas **pra amigos** e **públicas** aparecem numa lista pra quem tem conta. A conta pede só nome e senha, e guarda opções, teclas, armas e personagem. Como não há e-mail, **não dá pra recuperar senha esquecida**.
+
+## Modos
+
+| Modo | Como ganha | Morreu? |
+|---|---|---|
+| mata-mata | o time que matar mais no tempo | renasce em 3 segundos |
+| eliminação | o último time de pé | espera e assiste |
+| casual | um time planta a **bombona** no curral ou na horta, o outro desarma. Na metade, troca | espera e assiste |
+| rouba-bandeira | pegue a bandeira deles e traga até a sua, três vezes | renasce |
+| escadinha | cada morte dá a próxima arma. Quem matar com a faca no fim leva | renasce |
+
+Os peixes de tênis não são de time nenhum. Aperte E perto de um pra ele te seguir.
 
 ## Rodar no seu PC
 
@@ -58,6 +70,9 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 | Q | Arma anterior |
 | B | Arsenal |
 | Alt | Câmera: primeira, terceira e segunda pessoa |
+| E | Plantar, desarmar e chamar peixe |
+| Enter ou T | Conversar com todos |
+| Y | Conversar só com o time |
 | Tab | Placar |
 | Espaço ou roda do mouse | Pular |
 | C | Agachar |

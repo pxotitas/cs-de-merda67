@@ -43,7 +43,7 @@ Sala privada não fala com o Supabase. Salas pra amigos e públicas aparecem na 
 
 | Canal | Opção no PeerJS | Uso |
 |---|---|---|
-| `events` | `reliable: true` | `hello`, `team`, `loadout`, `welcome`, `reject`, `members`, `map`, `kill` |
+| `events` | `reliable: true` | `hello`, `team`, `loadout`, `welcome`, `reject`, `members`, `map`, `kill`, `chat` |
 | `state` | `reliable: false` | Entradas e posições, 30 vezes por segundo |
 
 No PeerJS 1.5, `reliable: false` desliga a **ordem**, mas ainda reenvia pacotes perdidos. Por isso toda mensagem de `state` leva um número, e as antigas são ignoradas.
@@ -68,18 +68,23 @@ O limite de 350 ms cobre 100 ms da interpolação mais uns 250 ms de ping. Quem 
 
 ## O que voa e o que quebra
 
-`src/combat/arena.ts` roda só no host e cuida de foguete, granada, flecha, barril e do que cai deles. No snapshot vão:
+`src/combat/arena.ts` roda só no host e cuida de foguete, granada, flecha, caixote, vidro, barril e do que cai deles. No snapshot vão:
 
 | Campo | O que é |
 |---|---|
 | `flying` | Projéteis no ar: id, arma e posição |
 | `blasts` | Explosões recentes. Repetem por 24 ticks, caso um pacote se perca, e o convidado ignora id repetido |
-| `broken` | Barris quebrados. Os dois lados tiram a colisão deles com `BarrelField` |
+| `broken` | O que está quebrado, pela posição em `breakablesOf`. Os dois lados tiram a colisão com `BreakableField` |
 | `drops` | Munição, curativo e granada no chão |
 | `snacks` | Um bit por comida já comida |
-| `match` | Fase, round, tempo e placar |
+| `match` | Fase, modo, round, tempo e placar |
+| `bomb` | A bombona do casual, já com o que o time pode saber (`src/combat/bomb.ts`) |
+| `flags` | As duas bandeiras (`src/combat/flags.ts`) |
+| `pets` | Peixes de tênis: id, tipo, posição e pra onde olham |
 
-O empurrão da explosão chega pelo próprio estado do jogador, como uma correção.
+O empurrão da explosão chega pelo próprio estado do jogador, como uma correção. O do próprio foguete é previsto em `src/session/ownBlasts.ts`.
+
+O chat passa pelo host, que limpa o texto, limita a 5 mensagens a cada 6 segundos por pessoa e só entrega mensagem de time pro time.
 
 ## Cuidados
 

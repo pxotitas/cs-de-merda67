@@ -29,7 +29,7 @@ src/loop.ts     loop de quadros, com e sem vsync
 src/session/    a partida: host, convidado e sala. Sozinho também é host
 src/net/        mensagens, PeerJS e suavização dos outros jogadores
 src/sim/        regras do jogo: movimento, surf, armas, recuo e acerto
-src/combat/     só no host: dano, volta no tempo, projéteis, explosões, barris e drops
+src/combat/     só no host: dano, volta no tempo, projéteis, explosões, o que quebra, drops, bombona, bandeiras e peixes
 src/account/    conta, amigos, opções sincronizadas e quem entra na sala
 src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
 src/map/        um arquivo por mapa, lista em index.ts e barreira em world.ts
@@ -40,7 +40,7 @@ src/audio/      sons
 src/ui/         menu, sala, arsenal, opções, HUD, radar e painel do F3
 supabase/       banco e função de cadastro das contas
 scripts/        pintura das texturas de 64 px e das roupas, e conversão dos modelos do Kenney
-tests/          testes de sim, tiro, mapa, peças e rede
+tests/          testes de sim, tiro, mapa, peças, modos e rede
 public/         texturas e sons
 ```
 
