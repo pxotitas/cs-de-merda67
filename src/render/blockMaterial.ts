@@ -33,7 +33,6 @@ export function applyAtmosphere(lighting: Lighting, atmosphere: Atmosphere): voi
   lighting.bounce.value.set(atmosphere.bounce).multiplyScalar(AMBIENT_POWER);
   lighting.sun.value.set(atmosphere.sun).multiplyScalar(atmosphere.sunPower / Math.PI);
   lighting.fogColor.value.set(atmosphere.horizon);
-  lighting.fogRange.value = [...atmosphere.fog];
 }
 
 /*
@@ -108,6 +107,11 @@ export interface BlockMaterialOptions {
   cutout?: boolean;
   /** Com neblina e sombra. Os braços não usam. */
   world?: boolean;
+}
+
+/** Neblina até a distância de visão escolhida, ou a do próprio mapa quando ela for menor. */
+export function fogFor({ fog: [near, far] }: Atmosphere, viewDistance: number): [number, number] {
+  return viewDistance >= far ? [near, far] : [viewDistance * 0.45, viewDistance];
 }
 
 export function createBlockMaterial(lighting: Lighting, { cutout, world }: BlockMaterialOptions): ShaderMaterial {

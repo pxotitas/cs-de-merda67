@@ -42,8 +42,14 @@ async function start(): Promise<void> {
 
   const fullscreenButton = find<HTMLButtonElement>('#toggle-fullscreen');
   fullscreenButton.hidden = !canFullscreen;
-  fullscreenButton.addEventListener('click', () => {
+  const toggleFullscreen = () => {
     setFullscreen(!isFullscreen()).catch(() => menu.say('o navegador não deixou abrir em tela cheia.'));
+  };
+  fullscreenButton.addEventListener('click', toggleFullscreen);
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'F11' || !canFullscreen) return;
+    e.preventDefault();
+    if (!e.repeat) toggleFullscreen();
   });
   document.addEventListener('fullscreenchange', () => {
     fullscreenButton.textContent = isFullscreen() ? 'sair da tela cheia' : 'tela cheia';

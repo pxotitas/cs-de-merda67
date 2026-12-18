@@ -1,5 +1,6 @@
 import { Mesh, PerspectiveCamera, Scene, Vector3, type BufferGeometry, type ShaderMaterial, type WebGLRenderer } from 'three';
 import { chamferBox, lathe, projectUv } from '../pieces/geometry';
+import { RUN_SPEED } from '../sim/config';
 import type { PlayerState } from '../sim/types';
 import type { SolidMaterial } from './materials';
 import { Mesher } from './mesher';
@@ -71,7 +72,7 @@ export class Arms {
   update(player: PlayerState, look: { yaw: number; pitch: number }, dt: number): void {
     const ease = (speed: number) => 1 - Math.exp(-speed * dt);
     const speed = Math.hypot(player.vx, player.vz);
-    const pace = player.grounded ? Math.min(1, speed / 5.6) : 0;
+    const pace = player.grounded ? Math.min(1, speed / RUN_SPEED) : 0;
     this.run += (pace - this.run) * ease(9);
     this.air += (Number(!player.grounded) - this.air) * ease(8);
     this.stride += Math.min(speed, 8) * dt * 1.9;

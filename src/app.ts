@@ -1,5 +1,5 @@
 import type { GameAudio } from './audio/audio';
-import { captureKeys, isFullscreen, setFullscreen } from './browser/fullscreen';
+import { isFullscreen, setFullscreen } from './browser/fullscreen';
 import { lockMouse } from './browser/mouse';
 import { keepAwake } from './browser/wakeLock';
 import { Game } from './game';
@@ -82,9 +82,6 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     if (started) menu.setState(playing ? 'closed' : 'paused');
     void keepAwake(playing);
   });
-  document.addEventListener('fullscreenchange', () => {
-    void captureKeys(settings.captureKeys);
-  });
   addEventListener('resize', () => {
     autoScale.reset();
     stage.setResolution(resolution(), settings.crisp);
@@ -133,9 +130,9 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       autoScale.reset();
       stage.setResolution(resolution(), settings.crisp);
       stage.setShadows(settings.shadows);
+      stage.setViewDistance(settings.viewDistance >= 170 ? Infinity : settings.viewDistance);
       loop.setLimit(settings.fps);
       hud.apply(settings);
-      void captureKeys(settings.captureKeys);
       if (started && !controls.locked) drawFrame(0);
     },
   };

@@ -5,6 +5,8 @@ export interface Settings {
   sensitivity: number;
   volume: number;
   resolution: Resolution;
+  /** Metros até a neblina fechar. */
+  viewDistance: number;
   fps: FrameLimit;
   stretch: boolean;
   crisp: boolean;
@@ -13,7 +15,6 @@ export interface Settings {
   radar: boolean;
   speedometer: boolean;
   fullscreen: boolean;
-  captureKeys: boolean;
 }
 
 type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
@@ -25,6 +26,7 @@ const DEFAULTS: Settings = {
   sensitivity: 1,
   volume: 0.6,
   resolution: 'auto',
+  viewDistance: 170,
   fps: 'vsync',
   stretch: true,
   crisp: false,
@@ -33,7 +35,6 @@ const DEFAULTS: Settings = {
   radar: true,
   speedometer: true,
   fullscreen: false,
-  captureKeys: false,
 };
 
 export function loadSettings(): Settings {

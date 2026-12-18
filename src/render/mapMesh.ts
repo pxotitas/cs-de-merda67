@@ -19,7 +19,7 @@ import { Mesher, type MeshChunk, type PartStyle } from './mesher';
 import { SUN_DIRECTION } from './sun';
 import { createTreeSprites } from './treeSprites';
 
-const CHUNK = 12;
+const CHUNK = 14;
 const POSTER_COUNT = 6;
 const POSTER_SIZE = 1.4;
 const GROUND_CELL = 4;
@@ -33,6 +33,7 @@ export interface MapMesh {
   /** Morros e ilhas distantes, pra imagem de fundo. */
   distant: Group;
   screens: Vector3[];
+  chunks: Mesh[];
 }
 
 export interface MapMaterials {
@@ -73,7 +74,7 @@ function groundParts(map: GameMap): { part: Part; tint: number }[] {
 
 function farGround(map: GameMap): Part[] {
   if (!map.ground) return [];
-  const plane = projectUv(new PlaneGeometry(440, 440).rotateX(-Math.PI / 2).toNonIndexed());
+  const plane = projectUv(new PlaneGeometry(480, 480, 32, 32).rotateX(-Math.PI / 2).toNonIndexed());
   return [{ geometry: plane.translate(0, -0.05, 0), material: map.ground }];
 }
 
@@ -137,10 +138,12 @@ export function createMapMesh(map: GameMap, assets: Assets, materials: MapMateri
     addPiece(piece, map.ground === null);
   }
 
-  const casters = groupOf(toMeshes(solid.build(), materials.solid));
+  const solids = toMeshes(solid.build(), materials.solid);
+  const cutouts = toMeshes(cutout.build(), materials.cutout);
+  const casters = groupOf(solids);
   const group = groupOf([
     casters,
-    ...toMeshes(cutout.build(), materials.cutout),
+    ...cutouts,
     ...createTreeSprites(map.scenery, assets.treeSprites),
     ...pictures.map(({ geometry, image }) => new Mesh(geometry, assets.pictures.get(image))),
   ]);
@@ -148,7 +151,7 @@ export function createMapMesh(map: GameMap, assets: Assets, materials: MapMateri
     .filter((piece) => piece.kind === 'picture')
     .map((piece) => new Vector3(...piece.at));
   const unseen = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(rejects, 3));
-  return { group, casters, unseen, distant: groupOf(toMeshes(far.build(), materials.solid)), screens };
+  return { group, casters, unseen, distant: groupOf(toMeshes(far.build(), materials.solid)), screens, chunks: [...solids, ...cutouts] };
 }
 
 export function disposeMapMesh({ group }: MapMesh): void {

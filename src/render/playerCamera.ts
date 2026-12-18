@@ -1,5 +1,5 @@
 import type { PerspectiveCamera } from 'three';
-import { PLAYER } from '../sim/config';
+import { PLAYER, RUN_SPEED } from '../sim/config';
 import { heightOf } from '../sim/player';
 import type { PlayerState } from '../sim/types';
 
@@ -39,7 +39,7 @@ export class PlayerCamera {
 
     const speed = now.grounded ? Math.hypot(now.vx, now.vz) : 0;
     this.stride += speed * dt * 1.9;
-    const bob = Math.sin(this.stride) * BOB * Math.min(1, speed / 5);
+    const bob = Math.sin(this.stride) * BOB * Math.min(1, speed / RUN_SPEED);
 
     camera.position.set(mix(before.x, now.x), eye + this.lag + bob - this.dip, mix(before.z, now.z));
     camera.rotation.set(look.pitch, look.yaw, 0);

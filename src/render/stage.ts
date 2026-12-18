@@ -1,9 +1,9 @@
-import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { Fog, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import type { GameMap } from '../map/types';
 import { Arms } from './arms';
 import type { Assets } from './assets';
 import { Backdrop } from './backdrop';
-import { applyAtmosphere, createBlockMaterial, createLighting, setShadowSampling } from './blockMaterial';
+import { applyAtmosphere, createBlockMaterial, createLighting, fogFor, setShadowSampling } from './blockMaterial';
 import { createMapMesh, disposeMapMesh, type MapMesh } from './mapMesh';
 import { computeViewport, type ResolutionOptions, type Viewport } from './resolution';
 import { createSky } from './sky';
@@ -25,6 +25,9 @@ export class Stage {
   private readonly shadow = new SunShadow();
   private readonly backdrop = new Backdrop();
   private mesh: MapMesh | null = null;
+  private map: GameMap | null = null;
+  private viewDistance = Infinity;
+  private readonly fog = new Fog('#ffffff');
   private readonly inFlight: WebGLSync[] = [];
 
   constructor(
@@ -47,6 +50,7 @@ export class Stage {
     };
     this.arms = new Arms(createBlockMaterial(this.lighting, {}));
     this.scene.add(this.backdrop.mesh);
+    this.scene.fog = this.fog;
     this.viewport = this.resize();
   }
 
@@ -54,13 +58,41 @@ export class Stage {
     if (this.mesh) disposeMapMesh(this.mesh);
     const mesh = createMapMesh(map, this.assets, this.materials, seed);
     this.mesh = mesh;
+    this.map = map;
     applyAtmosphere(this.lighting, map.atmosphere);
+    this.lighting.fogRange.value = [...map.atmosphere.fog];
     this.shadow.render(this.renderer, mesh.casters, mesh.unseen, Math.hypot(...map.halfSize) + 6);
     this.backdrop.capture(this.renderer, [createSky(map.atmosphere), mesh.distant], map.ground ? 4 : 10);
     mesh.group.add(mesh.casters);
     this.scene.add(mesh.group);
+    this.applyFog();
     // Manda tudo pra placa de vídeo agora, senão o primeiro giro de câmera engasga.
     this.renderer.compile(this.scene, this.camera);
+  }
+
+  setViewDistance(distance: number): void {
+    this.viewDistance = distance;
+    this.applyFog();
+  }
+
+  private applyFog(): void {
+    if (!this.map) return;
+    const { atmosphere } = this.map;
+    const range = fogFor(atmosphere, this.viewDistance);
+    this.lighting.fogRange.value = range;
+    [this.fog.near, this.fog.far] = range;
+    this.fog.color.set(atmosphere.horizon);
+    this.backdrop.setHaze(this.lighting.fogColor.value, 1 - range[1] / atmosphere.fog[1]);
+  }
+
+  /** Esconde os pedaços que a neblina já cobriu por inteiro. */
+  private cullByDistance(): void {
+    const { x, z } = this.camera.position;
+    const far = this.lighting.fogRange.value[1];
+    for (const chunk of this.mesh?.chunks ?? []) {
+      const reach = chunk.geometry.boundingSphere!.radius + far;
+      chunk.visible = (chunk.position.x - x) ** 2 + (chunk.position.z - z) ** 2 < reach * reach;
+    }
   }
 
   /** Distância até o telão mais próximo que esteja na frente da câmera. */
@@ -116,6 +148,7 @@ export class Stage {
   render(withArms: boolean): void {
     const { renderer } = this;
     const gl = renderer.getContext();
+    this.cullByDistance();
     renderer.info.reset();
     renderer.clear();
     if (withArms) {

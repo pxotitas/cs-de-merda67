@@ -1,6 +1,7 @@
 import {
   BackSide,
   BoxGeometry,
+  Color,
   CubeCamera,
   LessEqualDepth,
   LinearFilter,
@@ -27,7 +28,7 @@ export class Backdrop {
       side: BackSide,
       depthWrite: false,
       depthFunc: LessEqualDepth,
-      uniforms: { view: { value: this.target.texture } },
+      uniforms: { view: { value: this.target.texture }, fogColor: { value: new Color() }, haze: { value: 0 } },
       vertexShader: `
         varying vec3 direction;
         void main() {
@@ -37,14 +38,23 @@ export class Backdrop {
         }`,
       fragmentShader: `
         uniform samplerCube view;
+        uniform vec3 fogColor;
+        uniform float haze;
         varying vec3 direction;
         void main() {
-          gl_FragColor = vec4(textureCube(view, direction).rgb, 1.0);
+          float low = 1.0 - smoothstep(0.1, 0.7, normalize(direction).y);
+          gl_FragColor = vec4(mix(textureCube(view, direction).rgb, sqrt(fogColor), haze * low), 1.0);
         }`,
     });
     this.mesh = new Mesh(new BoxGeometry(2, 2, 2), material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 10;
+  }
+
+  /** amount 0 a 1: quanto a neblina cobre os morros e o horizonte. */
+  setHaze(color: Color, amount: number): void {
+    this.mesh.material.uniforms.fogColor.value.copy(color);
+    this.mesh.material.uniforms.haze.value = amount;
   }
 
   capture(renderer: WebGLRenderer, objects: Object3D[], height: number): void {

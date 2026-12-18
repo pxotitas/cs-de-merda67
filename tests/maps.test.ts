@@ -94,8 +94,8 @@ describe.each(MAPS.map((map) => [map.name, map] as const))('mapa %s', (_, map) =
 });
 
 describe.each<[string, GameMap, [string, number, number, number][]]>([
-  ['vila', vila, [['casa', 11, 0, 11], ['terraço', -14, 2, 10], ['guarda-roupa', 9.3, 0, 13.9]]],
-  ['deserto', deserto, [['galpão', 15, 0, 12], ['plataforma', -19, 1.5, 6], ['túnel', -8, 0, 11], ['guarda-roupa', 21.3, 0, 15.5]]],
+  ['vila', vila, [['casa', 11, 0, 11], ['terraço', -14, 2, 10], ['guarda-roupa', 9.3, 0, 13.9], ['celeiro', 25.6, 0, 12], ['cemitério', -24.4, 0, 8], ['igreja', 14.6, 0, 27], ['estalagem, andar de cima', -13.6, 3.45, 27.4]]],
+  ['deserto', deserto, [['galpão', 15, 0, 12], ['plataforma', -19, 1.5, 6], ['túnel', -8, 0, 11], ['guarda-roupa', 21.3, 0, 15.5], ['contêiner', 33.8, 0, 7], ['ruínas', -30.4, 0, 12], ['sobrado, andar de cima', -5, 3.45, 28], ['telhado do bazar', 13.6, 3.7, 28]]],
 ])('caminhos de %s', (_, map, places) => {
   const world = createWorld(map);
   const standing = explore(world, map.spawns[0].x, map.spawns[0].z);
@@ -131,26 +131,33 @@ describe('percursos de rampas', () => {
   const world = createWorld(rampas);
 
   function play(player: PlayerState, decide: (p: PlayerState) => Partial<PlayerInput>) {
-    for (let i = 0; i < 25 / TICK; i++) {
+    for (let i = 0; i < 40 / TICK; i++) {
       stepPlayer(player, { ...idle, ...decide(player) }, world, TICK);
       if (player.y < -2) return 'caiu';
-      if (player.grounded && player.y === 0 && Math.abs(player.z) < 12.5) return 'arena';
+      if (player.grounded && player.y === 0 && Math.abs(player.z) < 20.5) return 'arena';
     }
     return `parou em ${player.x} ${player.y} ${player.z}`;
   }
 
   it('dá pra chegar na arena surfando', () => {
-    const result = play(createPlayer(1.6, 16, 64), (p) => {
-      if (p.grounded) return { forward: 1, jump: p.z < 58.5 };
-      const ridge = p.z > 28 ? 15 : 8.5;
-      const low = p.vx > 0.1 || p.y < ridge - 2.8;
-      return p.z > 14 && low ? { right: -1 } : {};
+    const ridges = rampas.pieces.flatMap((p) => (p.kind === 'ramp' && p.at[2] > 0 ? [p] : []));
+    const result = play(createPlayer(1.5, 22, 86), (p) => {
+      if (p.grounded) return { forward: 1, jump: p.z < 81.6 };
+      const next = ridges.find((r) => p.z > r.at[2] - r.size[2] / 2);
+      if (!next) return {};
+      const low = p.vx > 0.1 || p.y < next.at[1] + next.size[1] - 2.8;
+      return low ? { right: -1 } : {};
     });
     expect(result).toBe('arena');
   });
 
   it('dá pra chegar na arena no bhop', () => {
-    const result = play(createPlayer(-9.5, 16, 64), (p) => ({ forward: 1, jump: p.z < 58.7 }));
+    const result = play(createPlayer(-13, 22, 86), (p) => ({ forward: 1, jump: p.z < 81.6 }));
+    expect(result).toBe('arena');
+  });
+
+  it('dá pra chegar na arena andando pelas escadas', () => {
+    const result = play(createPlayer(14, 22, 86), () => ({ forward: 1 }));
     expect(result).toBe('arena');
   });
 });

@@ -1,4 +1,4 @@
-import { canCaptureKeys, canFullscreen } from '../browser/fullscreen';
+import { canFullscreen } from '../browser/fullscreen';
 import { FRAME_LIMITS } from '../loop';
 import { RESOLUTIONS } from '../render/resolution';
 import { find } from './dom';
@@ -12,7 +12,6 @@ const TOGGLES: ToggleSetting[] = [
   'radar',
   'speedometer',
   'fullscreen',
-  'captureKeys',
 ];
 
 const RESOLUTION_LABELS: Record<string, string> = {
@@ -54,6 +53,7 @@ export function bindSettings(settings: Settings): SettingsForm {
     });
   };
   bindNumber('sensitivity', (value) => value.toFixed(2).replace('.', ','));
+  bindNumber('viewDistance', (value) => (value >= 170 ? 'máxima' : `${value} m`));
   bindNumber('volume', (value) => `${Math.round(value * 100)}%`);
 
   const bindChoice = <K extends 'resolution' | 'fps'>(
@@ -81,7 +81,6 @@ export function bindSettings(settings: Settings): SettingsForm {
     });
   }
   toggle('fullscreen').disabled = !canFullscreen;
-  toggle('captureKeys').disabled = !canCaptureKeys;
 
   function syncStretch(): void {
     toggle('stretch').disabled = settings.resolution === 'auto' || settings.resolution === 'janela';
