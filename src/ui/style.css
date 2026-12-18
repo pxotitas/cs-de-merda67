@@ -1429,7 +1429,7 @@ kbd {
 
 @media (max-width: 1000px) {
   #menu {
-    grid-template-rows: auto auto;
+    grid-template-rows: max-content auto;
   }
 
   #bar {

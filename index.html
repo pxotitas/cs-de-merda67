@@ -2,7 +2,7 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Joguinho de tiro 3D no navegador, feito pra jogar com os amigos." />
     <meta name="theme-color" content="#0e0908" />
     <meta property="og:title" content="shitty fps shooter" />
@@ -17,6 +17,34 @@
   </head>
   <body>
     <canvas id="game"></canvas>
+
+    <div id="touch">
+      <div id="stick" aria-hidden="true"><i></i></div>
+      <button type="button" data-touch="fire" aria-label="atirar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 1h2v5h-2zM11 18h2v5h-2zM1 11h5v2H1zM18 11h5v2h-5zM9 9h6v6H9z" /></svg></button>
+      <button type="button" data-touch="aim" aria-label="mirar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12l5-5 4-2h4l4 2 5 5-5 5-4 2h-4l-4-2zM9 9v6h6V9z" /></svg></button>
+      <button type="button" data-touch="jump" aria-label="pular"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 9h-5v9H8v-9H3z" /></svg></button>
+      <button type="button" data-touch="crouch" aria-label="agachar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17l-9-9h5V3h8v5h5zM3 19h18v3H3z" /></svg></button>
+      <button type="button" data-touch="reload" aria-label="recarregar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-4a5 5 0 1 1-5-5v4l7-6-7-6z" /></svg></button>
+      <button type="button" data-touch="use" aria-label="usar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V4h3v6h1V2h3v8h1V4h3v9l1-2h3l-3 8-3 3H9l-4-4-3-6h3z" /></svg></button>
+      <div id="touch-top">
+        <button id="touch-scoreboard" type="button" aria-label="placar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v4H2zM2 10h13v4H2zM2 16h17v4H2z" /></svg></button>
+        <button id="touch-chat" type="button" aria-label="conversar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h20v14H11l-6 5v-5H2z" /></svg></button>
+        <button id="touch-camera" type="button" aria-label="trocar a câmera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l2 3h4v13H2V7h4zM9 10v6h6v-6z" /></svg></button>
+        <button id="touch-pause" type="button" aria-label="pausar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z" /></svg></button>
+      </div>
+      <div id="touch-bar">
+        <p>arraste os botões pra onde quiser.</p>
+        <button id="touch-reset" type="button" class="quiet">voltar pro padrão</button>
+        <button id="touch-done" type="button" class="call">pronto</button>
+      </div>
+    </div>
+
+    <div id="touch-turn">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 2h14v28H17zM20 6v19h8V6z" /><path d="M6 26h4v10h10v-5l9 7-9 7v-5H6z" /></svg>
+      <strong>vira o aparelho</strong>
+      <p>o jogo é deitado.</p>
+      <button id="touch-turn-pause" type="button" class="solid">pausar</button>
+    </div>
 
     <div id="haze" aria-hidden="true"></div>
     <div id="hud">
@@ -50,7 +78,7 @@
           <input id="chat-text" type="text" autocomplete="off" spellcheck="false" />
         </form>
       </div>
-      <div id="spectate" hidden>assistindo <strong></strong><span>clique troca de jogador</span></div>
+      <div id="spectate" hidden>assistindo <strong></strong><span class="mouse-only">clique troca de jogador</span><span class="touch-only">o botão de atirar troca de jogador</span></div>
       <div id="death" hidden>
         <strong></strong>
         <p><span></span><img alt="" /></p>
@@ -309,7 +337,7 @@
         </div>
         <div>
           <h2>jogo</h2>
-          <div class="row slider">
+          <div class="row slider mouse-only">
             <label for="sensitivity">sensibilidade do mouse</label>
             <output for="sensitivity"></output>
             <input id="sensitivity" type="range" min="0.1" max="3" step="0.05" />
@@ -321,7 +349,7 @@
           </div>
           <label class="check">radar <input name="radar" type="checkbox" /></label>
           <label class="check">velocímetro <input name="speedometer" type="checkbox" /></label>
-          <label class="check">entrar em tela cheia ao jogar <input name="fullscreen" type="checkbox" /></label>
+          <label class="check mouse-only">entrar em tela cheia ao jogar <input name="fullscreen" type="checkbox" /></label>
         </div>
       </section>
 
@@ -376,6 +404,24 @@
 
       <section id="keys" class="page panel sheet" aria-label="controles" hidden>
         <div>
+          <div class="touch-only">
+            <h2>toque</h2>
+            <p>a metade da esquerda anda. empurre pouco pra andar em silêncio, e até passar da borda pra correr. o resto da tela mira, e o dedo que atira mira junto.</p>
+            <p>toque na arma, embaixo, pra trocar. agachar e mirar ficam ligados até o próximo toque.</p>
+            <div class="row slider">
+              <label for="touch-sensitivity">sensibilidade da mira</label>
+              <output for="touch-sensitivity"></output>
+              <input id="touch-sensitivity" type="range" />
+            </div>
+            <div class="row slider">
+              <label for="touch-scale">tamanho dos botões</label>
+              <output for="touch-scale"></output>
+              <input id="touch-scale" type="range" />
+            </div>
+            <label class="check">mira mais lenta em cima do inimigo <input id="touch-assist" type="checkbox" /></label>
+            <button id="touch-arrange" type="button" class="solid">mudar os botões de lugar</button>
+          </div>
+          <div class="mouse-only">
           <h2>teclas</h2>
           <p>clique numa linha pra trocar a tecla.</p>
           <ul id="bindings"></ul>
@@ -383,6 +429,7 @@
           <button id="reset-keys" type="button" class="quiet">voltar tudo pro padrão</button>
           <p>fixas: esc pausa, F11 liga a tela cheia e F3 mostra fps e posição.</p>
           <p>em janela, prefira o X pra correr: no navegador, ctrl+W fecha a aba.</p>
+          </div>
         </div>
         <div>
           <h2>tiro</h2>
@@ -391,7 +438,7 @@
           <p>arma pesada deixa você lento. na faca você corre mais.</p>
           <h2>movimento</h2>
           <h3>bhop</h3>
-          <p>segure W e espaço. cada pulo emendado sai mais rápido, e a mira faz a curva.</p>
+          <p>segure o pulo andando pra frente. cada pulo emendado sai mais rápido, e a mira faz a curva.</p>
           <h3>surf</h3>
           <p>caia na rampa, solte o W e segure A ou D na direção dela. a mira escolhe pra onde você vai.</p>
           <h3>pulo agachado</h3>

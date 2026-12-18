@@ -6,6 +6,8 @@ import { ACTION_NAMES, defaultBindings, type Action, type Bindings } from './bin
 
 const MAX_PITCH = Math.PI / 2 - 0.02;
 const RADIANS_PER_PIXEL = 0.0022;
+/** O dedo tem bem menos espaço que o mouse. */
+const RADIANS_PER_DRAG = 0.0062;
 const SETTLE_MS = 120;
 /** Apertar o pulo um pouco antes de cair ainda vale (em ticks). */
 const JUMP_BUFFER = 7;
@@ -14,10 +16,18 @@ const SLOTS: readonly Action[] = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5'];
 /** Atalhos do navegador na busca rápida do Firefox: o jogo engole mesmo sem usar. */
 const SWALLOWED = new Set(['Slash', 'Quote']);
 
-/** Teclado e mouse. Correr liga e desliga com um toque, então o Ctrl não fica segurado junto do W. */
+/** Teclado, mouse e toque. Correr liga e desliga com um toque, então o Ctrl não fica segurado junto do W. */
 export class Controls implements LocalInput {
   readonly look = { yaw: 0, pitch: 0 };
   sensitivity = 1;
+  touchSensitivity = 1;
+  /** Freio da mira do toque em cima de um inimigo. 1 é sem freio. */
+  grip = 1;
+  /** Alavanca empurrada até o fim. */
+  running = false;
+  /** Começou ou parou de jogar. */
+  onPlaying = () => {};
+  private touching = false;
   /** Aproximação da luneta: a mira fica mais lenta na mesma medida. */
   zoom = 1;
   /** Câmera de frente pro rosto: subir a mira baixa a câmera, então o mouse troca de sentido. */
@@ -47,7 +57,7 @@ export class Controls implements LocalInput {
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.bind(defaultBindings());
     addEventListener('keydown', (e) => {
-      if (!this.locked || this.typing || e.metaKey) return;
+      if (!this.playing || this.typing || e.metaKey) return;
       if (!this.actions.has(e.code) && !SWALLOWED.has(e.code)) return;
       e.preventDefault();
       if (!e.repeat) this.press(e.code);
@@ -67,6 +77,7 @@ export class Controls implements LocalInput {
     document.addEventListener('pointerlockchange', () => {
       this.release();
       this.lockedAt = performance.now();
+      this.onPlaying();
     });
     document.addEventListener('wheel', () => {
       if (!this.locked || this.typing) return;
@@ -77,15 +88,50 @@ export class Controls implements LocalInput {
       if (!this.locked) return;
       // Logo depois de travar o mouse, o navegador pode mandar um salto enorme.
       if (performance.now() - this.lockedAt < SETTLE_MS) return;
-      const scale = (RADIANS_PER_PIXEL * this.sensitivity) / this.zoom;
-      this.look.yaw -= e.movementX * scale;
-      this.look.pitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.look.pitch - e.movementY * scale * (this.selfie ? -1 : 1)));
+      this.turn(e.movementX, e.movementY, RADIANS_PER_PIXEL * this.sensitivity);
     });
+  }
+
+  private turn(x: number, y: number, speed: number): void {
+    const scale = speed / this.zoom;
+    this.look.yaw -= x * scale;
+    this.look.pitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.look.pitch - y * scale * (this.selfie ? -1 : 1)));
+  }
+
+  /** Dedo arrastando a mira, em pixels. */
+  drag(x: number, y: number): void {
+    this.turn(x, y, RADIANS_PER_DRAG * this.touchSensitivity * this.grip);
+  }
+
+  /** Aperta um botão da tela, e segura até o `lift`. */
+  push(action: Action): void {
+    if (this.playing && !this.typing) this.press(`touch:${action}`);
+  }
+
+  lift(action: Action): void {
+    this.keys.delete(`touch:${action}`);
+  }
+
+  /** No toque não existe trava de mouse: quem diz que está jogando é isto. */
+  startTouch(): void {
+    this.setTouching(true);
+  }
+
+  pause(): void {
+    if (this.locked) document.exitPointerLock();
+    this.setTouching(false);
+  }
+
+  private setTouching(on: boolean): void {
+    if (on === this.touching) return;
+    this.touching = on;
+    this.release();
+    this.onPlaying();
   }
 
   bind(bindings: Bindings): void {
     this.actions.clear();
-    for (const action of ACTION_NAMES) for (const key of bindings[action]) this.actions.set(key, action);
+    for (const action of ACTION_NAMES) for (const key of [...bindings[action], `touch:${action}`]) this.actions.set(key, action);
     this.release();
   }
 
@@ -121,7 +167,11 @@ export class Controls implements LocalInput {
     this.pressed.clear();
   }
 
-  get locked(): boolean {
+  get playing(): boolean {
+    return this.locked || this.touching;
+  }
+
+  private get locked(): boolean {
     return isMouseLocked(this.canvas);
   }
 
@@ -148,6 +198,7 @@ export class Controls implements LocalInput {
     this.jumpTicks = Math.max(0, this.jumpTicks - 1);
     const fire = held('fire');
     const walk = this.holds('walk');
+    if (this.running) this.sprint = true;
     if (!this.holds('forward') || walk || fire) this.sprint = false;
     // O arco sai ao soltar o botão, então o desvio dura um pouco mais que o clique.
     this.firedTicks = fire ? AIM_TICKS : Math.max(0, this.firedTicks - 1);

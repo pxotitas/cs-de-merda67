@@ -1,8 +1,11 @@
+import { isTouch } from '../browser/device';
 import { loadText, onSave, saveText } from '../browser/storage';
 import type { AccountClient } from './client';
 
 /** O que acompanha a pessoa de um computador pro outro. */
 const SYNCED = ['settings', 'loadout', 'animal', 'keys', 'crosshair', 'touch'];
+/** Vídeo do celular não serve pro PC, nem o contrário: no toque, o que é do PC só passa de volta pra conta. */
+const OWN_HERE = new Set(isTouch ? ['settings'] : []);
 const SAVE_DELAY = 2000;
 const HINT_KEY = 'account';
 
@@ -15,6 +18,7 @@ export class Account {
   private loading: Promise<AccountClient> | undefined;
   private saving: ReturnType<typeof setTimeout> | undefined;
   private receiving = false;
+  private readonly kept: Record<string, unknown> = {};
 
   constructor() {
     onSave((key) => {
@@ -73,6 +77,10 @@ export class Account {
     }
     this.receiving = true;
     for (const key of SYNCED) {
+      if (OWN_HERE.has(key)) {
+        this.kept[key] = saved[key];
+        continue;
+      }
       const value = saved[key];
       if (typeof value === 'string') saveText(key, value);
     }
@@ -93,6 +101,7 @@ export class Account {
   private async save(): Promise<void> {
     if (!this.name) return;
     const data = Object.fromEntries(SYNCED.flatMap((key) => {
+      if (OWN_HERE.has(key)) return typeof this.kept[key] === 'string' ? [[key, this.kept[key]]] : [];
       const value = loadText(key);
       return value === null ? [] : [[key, value]];
     }));

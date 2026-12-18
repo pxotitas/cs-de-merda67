@@ -4,6 +4,8 @@ interface Keyboard {
   unlock?(): void;
 }
 
+type Orientation = ScreenOrientation & { lock?(to: 'landscape'): Promise<void> };
+
 const { keyboard } = navigator as Navigator & { keyboard?: Keyboard };
 
 export const canFullscreen = document.fullscreenEnabled;
@@ -24,4 +26,9 @@ export async function setFullscreen(on: boolean): Promise<void> {
   await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
   // Só o Esc. Pedir qualquer outra tecla desliga volume, brilho e atalhos do sistema no Wayland.
   await keyboard?.lock?.(['Escape']).catch(() => undefined);
+}
+
+/** Celular deitado. Só o Android deixa, e só em tela cheia. */
+export async function holdLandscape(): Promise<void> {
+  await (screen.orientation as Orientation | undefined)?.lock?.('landscape').catch(() => undefined);
 }

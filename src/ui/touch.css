@@ -1,0 +1,394 @@
+/* controles de toque, e o que muda na tela de quem joga no dedo */
+
+body:not(.touch) :is(.touch-only, #touch, #touch-turn),
+body.touch .mouse-only,
+body:not(.playing, .arranging) #touch,
+#touch-turn {
+  display: none;
+}
+
+body.touch {
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.touch :is(button, label, summary) {
+  touch-action: manipulation;
+}
+
+#touch {
+  position: fixed;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  touch-action: none;
+}
+
+#touch svg {
+  width: 52%;
+  height: 52%;
+  fill: var(--text);
+  fill-rule: evenodd;
+  pointer-events: none;
+}
+
+#touch [data-touch],
+#touch-top button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: rgb(12 6 5 / 0.5);
+  clip-path: var(--notch);
+  transition: none;
+}
+
+#touch [data-touch] {
+  position: absolute;
+  touch-action: none;
+}
+
+#touch button.on {
+  background: var(--accent);
+}
+
+#touch button.on svg {
+  fill: var(--ground);
+}
+
+#touch [data-touch='fire']:not(.on) {
+  background: rgb(150 18 20 / 0.62);
+}
+
+#stick {
+  position: absolute;
+  left: 104px;
+  top: calc(100% - 104px);
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border: 3px solid rgb(244 233 210 / 0.35);
+  border-radius: 50%;
+  background: rgb(12 6 5 / 0.3);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+#stick i {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgb(244 233 210 / 0.6);
+}
+
+#stick.running {
+  border-color: var(--accent);
+}
+
+#stick.running i {
+  background: var(--accent);
+}
+
+#touch-top {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+#touch-top button {
+  width: 46px;
+  height: 46px;
+}
+
+#touch-bar {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--ground);
+  translate: -50% 0;
+}
+
+#touch-bar .quiet {
+  white-space: nowrap;
+}
+
+/* arrumando os botões */
+
+body.arranging #menu,
+body.arranging #touch-top {
+  visibility: hidden;
+}
+
+body.arranging #touch {
+  z-index: 4;
+  background: rgb(8 3 3 / 0.7);
+}
+
+body.arranging #touch-bar {
+  display: flex;
+}
+
+body.arranging #touch [data-touch] {
+  outline: 2px dashed var(--accent);
+  outline-offset: -6px;
+}
+
+/* em pé não cabe jogo */
+
+@media (orientation: portrait) {
+  body.touch #create-submit {
+    width: 100%;
+  }
+
+  body.touch:is(.playing, .arranging) #touch-turn {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 12px;
+    background: var(--ground);
+  }
+
+  #touch-turn svg {
+    width: 96px;
+    fill: var(--accent);
+    fill-rule: evenodd;
+  }
+
+  #touch-turn strong {
+    color: var(--accent);
+    font: 400 40px/1 var(--logo);
+  }
+
+  #touch-turn button {
+    min-height: 48px;
+    padding: 0 24px;
+  }
+}
+
+/* hud: os cantos de baixo são dos polegares, então vida e armas vão pro meio */
+
+body.touch #hud {
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+body.touch #radar {
+  top: 8px;
+  left: 8px;
+  scale: 0.68;
+  transform-origin: 0 0;
+}
+
+body.touch #slots {
+  right: auto;
+  bottom: 6px;
+  left: 50%;
+  display: flex;
+  translate: -50% 0;
+}
+
+body.touch #slots li {
+  width: 62px;
+  height: 46px;
+  padding: 6px;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+body.touch #slots li.on {
+  box-shadow: inset 0 -4px 0 var(--accent);
+}
+
+body.touch #vitals {
+  inset: auto auto 60px 50%;
+  width: 322px;
+  translate: -50% 0;
+}
+
+body.touch #vitals strong {
+  font-size: 34px;
+}
+
+body.touch #health {
+  gap: 6px;
+  width: 110px;
+}
+
+body.touch #health .meter {
+  height: 10px;
+}
+
+body.touch #weapon {
+  gap: 10px;
+}
+
+body.touch #weapon-name {
+  font-size: 18px;
+}
+
+body.touch #ammo span {
+  font-size: 22px;
+}
+
+body.touch #motion {
+  bottom: 118px;
+}
+
+body.touch #speed {
+  display: none;
+}
+
+body.touch #feed {
+  top: 62px;
+  right: 8px;
+}
+
+body.touch #feed li {
+  height: 26px;
+  font-size: 14px;
+}
+
+body.touch #match {
+  top: 6px;
+  padding: 2px 12px 4px;
+  gap: 10px;
+}
+
+body.touch #match span {
+  min-width: 60px;
+  font-size: 12px;
+}
+
+body.touch :is(#match b, #match time) {
+  font-size: 22px;
+}
+
+body.touch #objective {
+  top: 62px;
+  min-width: 200px;
+  font-size: 14px;
+}
+
+body.touch #chat {
+  top: 120px;
+  bottom: auto;
+  left: 8px;
+  width: 34vw;
+  font-size: 14px;
+}
+
+/* o teclado do celular cobre a metade de baixo */
+body.touch #chat form {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  z-index: 1;
+  width: min(440px, 70vw);
+  min-height: 48px;
+  font-size: 16px;
+  translate: -50% 0;
+  pointer-events: auto;
+}
+
+body.touch #spectate {
+  bottom: 60px;
+}
+
+body.touch :is(#streak, #death strong, #round-banner strong) {
+  font-size: 44px;
+}
+
+/* não cobre os botões de cima, que são os que fecham o placar */
+body.touch #scoreboard {
+  top: calc(8px + env(safe-area-inset-top));
+  left: calc(8px + env(safe-area-inset-left));
+  width: min(780px, 100% - 236px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  font-size: 14px;
+  translate: none;
+  pointer-events: auto;
+}
+
+/* menu */
+
+body.touch #toggle-fullscreen {
+  display: none;
+}
+
+body.touch #menu {
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+body.touch nav {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+body.touch #play {
+  position: sticky;
+  bottom: 8px;
+  z-index: 1;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  body.touch #bar {
+    min-height: 52px;
+  }
+
+  body.touch h1 img {
+    width: 42px;
+    height: 42px;
+  }
+
+  body.touch #play-page {
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 16px;
+    align-items: start;
+    padding: 12px;
+  }
+
+  body.touch #menu[data-state='paused'] #side {
+    grid-column: 1 / -1;
+    width: min(440px, 100%);
+    margin: 0 auto;
+  }
+
+  body.touch #play {
+    position: static;
+    order: -1;
+    min-height: 60px;
+  }
+
+  body.touch #map-name {
+    font-size: 48px;
+  }
+
+  body.touch #map-about {
+    margin: 6px 0 10px;
+  }
+
+  body.touch #maps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-height: none;
+  }
+}
+
+/* telas grandes: tablet */
+@media (min-height: 600px) {
+  body.touch #radar {
+    scale: none;
+  }
+
+  body.touch #chat {
+    top: 176px;
+  }
+}

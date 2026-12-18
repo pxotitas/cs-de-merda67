@@ -4,10 +4,12 @@ import '@fontsource/comic-neue/latin-700.css';
 import '@fontsource/emilys-candy/latin-400.css';
 import '@fontsource/mystery-quest/latin-400.css';
 import './ui/style.css';
+import './ui/touch.css';
 import { Account } from './account/account';
 import { createGate } from './account/gate';
 import type { App } from './app';
 import { GameAudio } from './audio/audio';
+import { isTouch } from './browser/device';
 import { canFullscreen, isFullscreen, setFullscreen } from './browser/fullscreen';
 import { mapFromLink, rememberMap, rememberRoom, roomFromLink, shareLink } from './browser/link';
 import { findMap, MAPS } from './map';
@@ -30,6 +32,7 @@ import { bindUiSounds } from './ui/uiSounds';
 
 /** O menu aparece na hora; o motor 3D e os arquivos carregam por trás. */
 async function start(): Promise<void> {
+  document.body.classList.toggle('touch', isTouch);
   const settings = loadSettings();
   const form = bindSettings(settings);
   const keys = new KeysForm();
@@ -70,7 +73,7 @@ async function start(): Promise<void> {
   };
   fullscreenButton.addEventListener('click', toggleFullscreen);
   const toast = new Toast();
-  bindEscape(toast, () => audio.play('ui_ask', { gain: 0.5 }));
+  if (!isTouch) bindEscape(toast, () => audio.play('ui_ask', { gain: 0.5 }));
   document.addEventListener('fullscreenchange', () => {
     fullscreenButton.textContent = isFullscreen() ? 'sair da tela cheia' : 'tela cheia';
   });

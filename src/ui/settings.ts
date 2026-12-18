@@ -1,4 +1,5 @@
 import { loadText, saveText } from '../browser/storage';
+import { isTouch } from '../browser/device';
 import { FRAME_LIMITS, type FrameLimit } from '../loop';
 import { GRAPHICS, type Graphics } from '../render/quality';
 import { RESOLUTIONS, type Resolution } from '../render/resolution';
@@ -28,7 +29,7 @@ export type ToggleSetting = KeysOf<boolean>;
 
 const KEY = 'settings';
 const DEFAULTS: Settings = {
-  graphics: 'médio',
+  graphics: isTouch ? 'baixo' : 'médio',
   pirate: false,
   sensitivity: 1,
   volume: 0.6,
@@ -37,7 +38,7 @@ const DEFAULTS: Settings = {
   fps: 'vsync',
   stretch: true,
   crisp: false,
-  shadows: true,
+  shadows: !isTouch,
   antialias: false,
   radar: true,
   speedometer: true,
