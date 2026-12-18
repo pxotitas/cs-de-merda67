@@ -5,27 +5,32 @@ import type { World } from '../sim/types';
 export const VIEWPOINTS = ['primeira', 'terceira', 'segunda'] as const;
 export type Viewpoint = (typeof VIEWPOINTS)[number];
 
-const DISTANCE: Record<Viewpoint, number> = { primeira: 0, terceira: 2.8, segunda: 2.3 };
-const RISE = 0.05;
-/** Desce da altura dos olhos até a do peito. */
-const DROP = 0.32;
+/** Pra trás, pra esquerda e pra cima dos olhos. Com a câmera na esquerda o boneco fica na direita e não tapa a mira. */
+const OFFSET: Record<Exclude<Viewpoint, 'primeira'>, readonly [back: number, left: number, up: number]> = {
+  terceira: [2.7, 1.1, 0.15],
+  segunda: [2.3, 0.6, -0.25],
+};
 /** Folga da parede, pra câmera não mostrar o lado de dentro dela. */
 const MARGIN = 0.22;
 
-/** Tira a câmera dos olhos: terceira pessoa fica nas costas, segunda fica na frente olhando pra cara. */
-export function placeCamera(camera: PerspectiveCamera, viewpoint: Viewpoint, world: World): void {
-  if (viewpoint === 'primeira') return;
-  const eye = camera.position.clone();
+/**
+ * Tira a câmera dos olhos: terceira pessoa fica nas costas, segunda fica na frente olhando pra cara.
+ * Devolve a distância até os olhos, que encolhe com parede por perto.
+ */
+export function placeCamera(camera: PerspectiveCamera, viewpoint: Viewpoint, world: World): number {
+  if (viewpoint === 'primeira') return 0;
   camera.updateMatrixWorld();
-  const way = camera.getWorldDirection(new Vector3());
-  if (viewpoint === 'terceira') way.negate();
-  way.y += RISE;
+  if (viewpoint === 'segunda') {
+    camera.rotation.set(-camera.rotation.x, camera.rotation.y + Math.PI, -camera.rotation.z);
+    camera.updateMatrixWorld();
+  }
+  const [back, left, up] = OFFSET[viewpoint];
+  const way = new Vector3(-left, up, back).applyQuaternion(camera.quaternion);
+  const wanted = way.length();
   way.normalize();
-  eye.y -= DROP;
-  camera.position.y = eye.y;
-  const ray = { x: eye.x, y: eye.y, z: eye.z, dx: way.x, dy: way.y, dz: way.z };
-  const wanted = DISTANCE[viewpoint];
-  const room = Math.max(0, traceWorld(world, ray, wanted + MARGIN) - MARGIN);
-  camera.position.addScaledVector(way, Math.min(wanted, room));
-  if (viewpoint === 'segunda') camera.rotation.set(-camera.rotation.x, camera.rotation.y + Math.PI, -camera.rotation.z);
+  const { x, y, z } = camera.position;
+  const room = Math.max(0, traceWorld(world, { x, y, z, dx: way.x, dy: way.y, dz: way.z }, wanted + MARGIN) - MARGIN);
+  const distance = Math.min(wanted, room);
+  camera.position.addScaledVector(way, distance);
+  return distance;
 }

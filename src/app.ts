@@ -1,7 +1,9 @@
+import { Vector3 } from 'three';
 import type { GameAudio } from './audio/audio';
 import { isFullscreen, setFullscreen } from './browser/fullscreen';
 import { lockMouse } from './browser/mouse';
 import { keepAwake } from './browser/wakeLock';
+import { traceShot } from './combat/trace';
 import { CombatPresenter } from './combatPresenter';
 import type { Bindings } from './input/bindings';
 import { Controls } from './input/controls';
@@ -21,6 +23,7 @@ import type { Gate, Room, RoomEvents } from './session/room';
 import type { MatchRules } from './session/match';
 import type { Session, SessionHooks } from './session/session';
 import { currentWeapon, spreadOf } from './sim/combat';
+import { PLAYER } from './sim/config';
 import { createSolo } from './session/solo';
 import { SkyWrath } from './skyWrath';
 import { playStepSounds } from './stepSounds';
@@ -38,6 +41,9 @@ import { Scoreboard } from './ui/scoreboard';
 import type { Settings } from './ui/settings';
 
 const SCREEN_RANGE = 24;
+/** Com a câmera mais colada que isto, o próprio boneco só atrapalha. */
+const BODY_ROOM = 0.7;
+const AIM_REACH = 90;
 /** Sem quadro por este tempo (aba escondida, janela coberta), o relógio de fundo assume. */
 const STALLED = 0.05;
 /** A parte de rede só baixa quando alguém abre uma sala. */
@@ -141,13 +147,15 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     controls.zoom = zoom;
     stage.setZoom(zoom);
     stage.viewModel.update(player, combat, controls.look, dt);
+    const eye = camera.position.clone();
     const forward = camera.getWorldDirection(camera.position.clone());
     // Com a luneta, a câmera volta pros olhos: de fora não dá pra mirar longe.
     const shown = combat.zoom > 0 && currentWeapon(combat).scope ? 'primeira' : viewpoint;
     controls.selfie = shown === 'segunda';
     stage.viewModel.visible = shown === 'primeira';
-    placeCamera(camera, shown, session.world);
-    const bodies = shown === 'primeira' ? others : [...others, ownBody()];
+    const behind = placeCamera(camera, shown, session.world);
+    hud.point(shown === 'primeira' ? null : shown === 'segunda' ? 'hidden' : aimOnScreen(eye, forward));
+    const bodies = shown === 'primeira' || behind < BODY_ROOM ? others : [...others, ownBody()];
     stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt);
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
@@ -157,6 +165,16 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     audio.setNight(stage.night);
     stage.effects.update(dt);
     stage.render(true);
+  }
+
+  /** Fora dos olhos, o centro da tela não é onde a bala vai: acha o alvo de verdade e devolve em pixels a partir do centro. */
+  function aimOnScreen(eye: Vector3, way: Vector3): { x: number; y: number } {
+    const ray = { x: eye.x, y: eye.y, z: eye.z, dx: way.x, dy: way.y, dz: way.z };
+    const bodies = others.filter((other) => !other.dead).map((other) => ({ ...other, height: other.crouched ? PLAYER.crouchHeight : PLAYER.height }));
+    const { end } = traceShot(session.world, ray, AIM_REACH, bodies);
+    stage.camera.updateMatrixWorld();
+    const spot = new Vector3(end.x, end.y, end.z).project(stage.camera);
+    return { x: (spot.x * stage.viewport.cssWidth) / 2, y: (-spot.y * stage.viewport.cssHeight) / 2 };
   }
 
   const placeOf = (id: number) => (id === session.selfId ? session.player : (others.find((other) => other.id === id) ?? null));

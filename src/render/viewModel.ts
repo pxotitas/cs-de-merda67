@@ -12,7 +12,7 @@ import {
 } from 'three';
 import { currentWeapon, type CombatState } from '../sim/combat';
 import { RUN_SPEED, SPRINT, TICK_RATE } from '../sim/config';
-import { FIRST_CONSUMABLE } from '../sim/weapons';
+import { FIRST_CONSUMABLE, MELEE, WEAPONS } from '../sim/weapons';
 import type { PlayerState } from '../sim/types';
 import type { ShotSound, WeaponKind } from '../sim/weapons';
 import { applyLook, type Look } from './blockMaterial';
@@ -21,23 +21,24 @@ import { modelOf, weaponGeometry } from './weaponMesh';
 
 type Pose = readonly [x: number, y: number, z: number];
 const REST: Record<WeaponKind, Pose> = {
-  pistola: [0.13, -0.17, -0.6],
-  submetralhadora: [0.16, -0.19, -0.58],
-  fuzil: [0.17, -0.2, -0.6],
-  escopeta: [0.17, -0.2, -0.6],
-  sniper: [0.18, -0.22, -0.62],
-  lançador: [0.17, -0.2, -0.56],
-  arco: [0.1, -0.16, -0.5],
-  faca: [0.2, -0.19, -0.58],
-  granada: [0.2, -0.2, -0.56],
-  bugiganga: [0.16, -0.19, -0.54],
+  pistola: [0.21, -0.2, -0.6],
+  submetralhadora: [0.23, -0.22, -0.58],
+  fuzil: [0.23, -0.23, -0.6],
+  escopeta: [0.23, -0.23, -0.6],
+  sniper: [0.24, -0.25, -0.62],
+  lançador: [0.27, -0.28, -0.58],
+  arco: [0.25, -0.24, -0.56],
+  faca: [0.26, -0.2, -0.58],
+  granada: [0.27, -0.23, -0.58],
+  bugiganga: [0.25, -0.23, -0.58],
   cenário: [0, 0, 0],
 };
 const FLASH_TIME = 0.045;
 const SWING_TIME = 0.28;
-/** Distância da arma ao mirar, e quanto a alça fica acima do cano. */
-const AIM_Z = -0.44;
-const SIGHT = 0.048;
+/** Mirando, a arma chega mais perto do ombro mas continua na direita: no meio ela tapa o alvo. */
+const AIM_POSE: Pose = [0.015, -0.005, 0.07];
+/** Vira um pouco pro meio da tela, que é pra onde a bala vai. */
+const TOE_IN = 0.07;
 /** Estas não soltam clarão. */
 const QUIET = new Set<ShotSound>(['silenced', 'bow', 'throw', 'knife']);
 
@@ -92,7 +93,7 @@ export class ViewModel {
 
   /** Chamado a cada tiro do jogador daqui. */
   fire(weapon: number): void {
-    const melee = modelOf(weapon).support === null;
+    const melee = WEAPONS[weapon].slot >= MELEE;
     this.swing = melee ? SWING_TIME : 0;
     this.recoil = melee ? 0 : 1;
     this.flashFor = melee ? 0 : FLASH_TIME;
@@ -153,9 +154,9 @@ export class ViewModel {
 
     const [restX, restY, restZ] = REST[weapon.kind];
     const { aim } = this;
-    const x = restX * (1 - aim);
-    const y = restY + (-modelOf(this.weapon).muzzle[0] - SIGHT - restY) * aim;
-    const z = restZ + (AIM_Z - restZ) * aim + this.pull * 0.07;
+    const x = restX + AIM_POSE[0] * aim;
+    const y = restY + AIM_POSE[1] * aim;
+    const z = restZ + AIM_POSE[2] * aim + this.pull * 0.07;
     this.rig.position.set(
       x + this.sway.x + step * 0.008 * (1 - aim) - this.sprint * 0.05 - slash * 0.16,
       y + this.sway.y + breath - bounce * 0.008 + this.air * 0.02 - this.raise * 0.3 - this.sprint * 0.03 - tilt * 0.05 + slash * 0.04,
@@ -163,7 +164,7 @@ export class ViewModel {
     );
     this.rig.rotation.set(
       this.recoil * 0.07 - this.raise * 0.7 - this.sprint * 0.35 + tilt * 0.25 - slash * 0.3,
-      0.03 * (1 - aim) + this.sprint * 0.75 + slash * 0.9,
+      TOE_IN + this.sprint * 0.75 + slash * 0.9,
       this.sprint * 0.25 + tilt * 0.4 + slash * 0.5,
     );
 
@@ -177,6 +178,11 @@ export class ViewModel {
     if (!support) {
       this.left.position.set(-0.4, -0.06 + step * 0.03, 0.02);
       this.left.rotation.set(0.35, -0.25, -0.2);
+      return;
+    }
+    if (WEAPONS[this.weapon].kind === 'faca') {
+      this.left.position.set(support[0] - 0.004, -0.028, 0.03);
+      this.left.rotation.set(0.28, -0.22, 0);
       return;
     }
     // Na recarga a mão desce pra buscar o pente e volta.
