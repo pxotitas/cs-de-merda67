@@ -90,9 +90,11 @@ Moita, cerca viva, mato, tapete e caminho no chão não têm colisão.
 - `building` é prédio de fundo com janelas.
 - `awning` precisa de parede dos dois lados, ou de `legs: true`.
 - Construção nova usa `walls`, `corners`, `ring` e `roofOf`, de `src/map/buildings.ts`, em vez de empilhar `block`. Eles já acertam quina, rodapé e beiral.
+- Muro e arco sem telhado levam `cap: true`, a pedra que fecha por cima.
+- O azulejo (`tile`) é só de parede.
 - `bridge` deita 0,5 m em cada ponta: a beirada do apoio tem que ficar embaixo desse trecho. Objeto em cima dela sobe `BRIDGE_LIFT`.
 - Duas peças nunca dividem a mesma face no mesmo lugar, senão a imagem pisca. Afaste uma delas uns 3 cm.
-- `tests/mapDetails.test.ts` reclama de peça flutuando, peça atravessando outra, fio sem poste e porta que dá pra parede.
+- `tests/mapDetails.test.ts` reclama de peça flutuando, peça atravessando outra, coisa (até planta) tapando arco ou porta, fio sem poste e porta que dá pra parede.
 
 ### Criar uma peça nova
 

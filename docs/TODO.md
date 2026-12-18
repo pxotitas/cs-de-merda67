@@ -66,6 +66,9 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] Atirar no sol ou na lua deixa tudo vermelho e eles revidam
 - [x] Fantasias refeitas no mesmo corpo dos outros, com bebezão e engravatado no lugar de cabeção e cabecinha
 - [x] Casas, muros, telhados, escadas e pontes refeitos, com teste que acha peça atravessando outra
+- [x] Arcos e portas livres, com teste, e azulejo só nas paredes
+- [x] Rostos de bebezão, engravatado e bombado no traço do Kenney
+- [x] Granada e bugiganga acabam também no treino
 - [ ] Conferir os fps no MacBook com as casas novas
 - [ ] **Testar conta de verdade:** criar, sair, entrar em outro PC e ver se as opções vieram
 - [ ] **Testar amigos e sala pra amigos** com duas contas
