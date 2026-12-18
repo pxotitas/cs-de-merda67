@@ -81,6 +81,10 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] **5.2 Escolher os mapas** que entram na troca, nas regras da sala
 - [x] **5.3 Rocket jump sem atraso pro convidado** (`src/session/ownBlasts.ts`)
 - [x] **5.4 Caixote e vidro quebram.** Caixa de até 1,25 m vira caixote. *Falta:* parede fina
+- [x] **5.5 Vaso, cadeira, mesa, banco, boneco de neve, abóbora, presente e privada quebram,** cada material com seu som
+- [x] **5.6 Criar partida** numa página só, com cartão de modo. O host troca modo e mapa sem desfazer a sala
+- [x] **5.7 Editor de mira,** e o botão direito olha pela alça da arma
+- [ ] Ouvir os sons de quebrar e acertar o volume
 - [x] **Chat de texto,** pra todos (Enter ou T) ou só pro time (Y)
 - [x] **Casual:** plantar a bombona no curral ou na horta, e desarmar
 - [x] **Rouba-bandeira** e **escadinha**
@@ -92,12 +96,13 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 
 ## Fase 6: Celular e tablet
 
-- [ ] **Controles na tela.** Alavanca pra andar, arrastar pra mirar, e botões de atirar, mirar, pular, agachar, correr, recarregar e trocar de arma. *Pronto quando:* dá pra matar um boneco de treino só com os polegares.
-- [ ] **Sem trava de mouse.** `app.ts` usa a trava pra saber se a pessoa está jogando. No toque precisa de outro sinal.
-- [ ] **Interface.** Menu e HUD que cabem em tela pequena deitada, com botões de pelo menos 44 px e longe do recorte da câmera. Aviso pra virar o aparelho.
-- [ ] **Desempenho.** Nível de gráficos mais baixo por padrão, e teste num celular de entrada.
-- [ ] **Tamanho e posição dos botões** nas opções.
-- [ ] **Equilíbrio.** Decidir se quem joga no toque ganha ajuda de mira contra quem usa mouse.
+- [x] **Controles na tela** (`src/input/touchPad.ts`)
+- [x] **Sem trava de mouse:** `controls.playing` vale pros dois
+- [x] **Interface** deitada, longe do recorte da câmera, e aviso pra virar o aparelho
+- [x] **Gráfico baixo e sem sombra** por padrão no toque
+- [x] **Tamanho, lugar dos botões e sensibilidade** na página de controles
+- [x] **Ajuda de mira leve,** que dá pra desligar
+- [ ] **Testar em aparelho de verdade:** Android, iPhone e tablet, com fps. Só foi testado simulando toque no computador
 
 ## Fase 7: personagens ovelha
 

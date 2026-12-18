@@ -35,7 +35,7 @@ src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
 src/map/        um arquivo por mapa, lista em index.ts e barreira em world.ts
 src/render/     Three.js: cena, céu, materiais, câmera, armas, bichos, explosões e telão
 src/browser/    tela cheia, mouse, tela sempre acesa e link
-src/input/      teclado, mouse e teclas customizáveis
+src/input/      teclado, mouse, toque e teclas customizáveis
 src/audio/      sons
 src/ui/         menu, sala, arsenal, opções, HUD, radar e painel do F3
 supabase/       banco e função de cadastro das contas
@@ -90,6 +90,7 @@ public/         texturas e sons
 - Mudou mensagem de rede, mapa ou física? Aumente `PROTOCOL_VERSION` em `src/net/protocol.ts`.
 - A lista `WEAPONS` viaja pela rede pela posição: arma nova entra no fim, e precisa de modelo em `src/render/weaponModels.ts` ou `oddModels.ts`. Bicho novo também entra no fim, em `CHARACTERS`, com o modelo em `src/render/flock.ts`.
 - Recuo e espalhamento saem de `stepCombat`, igual no host e no cliente. Nunca use `Math.random()` ali, senão o rastro mostra um tiro e o host julga outro.
+- Pra saber se a pessoa está jogando use `controls.playing`, nunca `pointerLockElement`: no toque não existe trava de mouse. Botão novo de toque entra em `src/input/touchLayout.ts`.
 - Tecla nova de jogo entra em `src/input/bindings.ts`, nunca com código fixo em outro lugar.
 - Modelo sem textura usa o material `palette`: cor com nome em `src/render/palette.ts`, modelo pronto em `src/pieces/kit.json` e `kitMesh.json`. O kit não se edita à mão, sai de `scripts/build_kit.py`. A paleta cabe 256 cores.
 - O banco muda por arquivo novo em `supabase/migrations/`. Toda tabela nova precisa de RLS.

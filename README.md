@@ -17,12 +17,12 @@ Joguinho de tiro 3D que roda no navegador, feito pra jogar com os amigos. Visual
 
 ## Jogar com os amigos
 
-1. Uma pessoa abre **jogar com amigos**, escreve o nome e clica em **criar uma sala**.
+1. Uma pessoa escreve o nome, clica em **criar partida** e escolhe modo, mapa, rounds e quem entra.
 2. Ela clica em **copiar convite** e manda o link pro grupo.
 3. Quem abre o link escreve o nome e clica em **entrar**.
 4. Cada um clica em **entrar na partida**.
 
-A partida roda no PC de quem criou a sala, então essa pessoa deve ter a melhor internet do grupo. Se ela sair, a sala fecha. Só ela escolhe o mapa e as regras.
+A partida roda no PC de quem criou a sala, então essa pessoa deve ter a melhor internet do grupo. Se ela sair, a sala fecha. Só ela escolhe o mapa e as regras, e pode trocar tudo no meio pelo botão **mudar modo e mapa**.
 
 Sala **privada** não precisa de conta. Salas **pra amigos** e **públicas** aparecem numa lista pra quem tem conta. A conta pede só nome e senha, e guarda opções, teclas, armas e personagem. Como não há e-mail, **não dá pra recuperar senha esquecida**.
 
@@ -63,7 +63,7 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 |---|---|
 | WASD | Andar |
 | Clique | Atirar |
-| Botão direito (segurando) | Mirar, ou golpe forte no corpo a corpo |
+| Botão direito (segurando) | Olhar pela alça da arma, ou golpe forte no corpo a corpo |
 | R | Recarregar |
 | 1 a 5 | Principal, secundária, corpo a corpo, granada e bugiganga |
 | G, F | Granada e bugiganga |
@@ -82,12 +82,19 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 | F11 | Entrar e sair da tela cheia |
 | F3 | Fps, posição, custo do render e ping |
 
-Quase todas dá pra trocar na página **controles**.
+Quase todas dá pra trocar na página **controles**. O desenho da cruz muda na página **mira**, e dá pra passar o código dela pros amigos.
+
+### Celular e tablet
+
+Abra o mesmo link com o aparelho deitado. A esquerda da tela anda (empurre pouco pra não fazer barulho, e além da borda pra correr) e o resto mira. O dedo que atira também mira. Toque na arma, embaixo, pra trocar. Tamanho, lugar dos botões, sensibilidade e ajuda de mira ficam na página **controles**.
+
+No iPhone o Safari não deixa o site abrir em tela cheia: use **Compartilhar > Adicionar à Tela de Início**. Pra criar a sala, prefira um PC, porque a partida roda em quem criou.
 
 - **Tiro:** mirar, parar e agachar fecham a mira. Cabeça vale quatro vezes mais.
 - **Peso:** arma pesada deixa lento. Na faca você corre mais, e nas gêmeas mais ainda.
 - **Rocket jump:** pule e atire o rojão no chão.
 - **Barris:** explodem, puxam os vizinhos e às vezes soltam munição, curativo ou granada.
+- **Dá pra quebrar:** caixote, vidro, vaso, cadeira, mesa, banco, boneco de neve, abóbora, presente e privada. Caixote, vaso e presente às vezes escondem coisa. O que segura algo em cima é firme.
 - **Treino:** jogando sozinho, há quatro bonecos do outro lado do mapa. Granada e bugiganga acabam como na partida; trocar qualquer arma no arsenal (B) enche o kit de novo.
 - **Bhop:** segure W e espaço. Cada pulo emendado sai mais rápido, até 360 de velocidade, e a mira faz a curva. Soltando o W, segurando A ou D e virando a mira pro mesmo lado dá pra passar disso.
 - **Corrida:** em janela, prefira o X, porque Ctrl+W fecha a aba do navegador.
