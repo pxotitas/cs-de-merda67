@@ -50,11 +50,12 @@ function hitCollider(c: Collider, r: Ray, limit: number): number | null {
 }
 
 /** Distância até a primeira parede, ou limit se não houver nada no caminho. */
-export function traceWorld({ solid, surf }: World, ray: Ray, limit: number): number {
+export function traceWorld({ solid, surf, looks }: World, ray: Ray, limit: number): number {
   let nearest = limit;
-  for (const list of [solid, surf]) {
+  for (const list of looks ? [looks.edge] : [solid, surf]) {
     for (const c of list) nearest = hitCollider(c, ray, nearest) ?? nearest;
   }
+  for (const shell of looks?.shells ?? []) nearest = shell.trace(ray, nearest);
   return nearest;
 }
 

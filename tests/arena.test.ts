@@ -1,3 +1,4 @@
+import { traceShot } from '../src/combat/trace';
 import { describe, expect, it } from 'vitest';
 import { Arena } from '../src/combat/arena';
 import { History } from '../src/combat/history';
@@ -144,7 +145,11 @@ describe('caixote e vidro', () => {
     const world = createWorld(map);
     const before = world.solid.length;
     const arena = new Arena(map, world, new Referee(world));
-    for (const x of [0, 3]) arena.strike(1, { weapon: weaponIndex('cabuloso'), heavy: false, power: 1, rays: [{ x, y: 0.3, z: 0, dx: 0, dy: 0, dz: -1 }] }, [{ x, y: 0.3, z: x === 0 ? -3.65 : -3.76, surface: 'wall' }], 1);
+    for (const x of [0, 3]) {
+      const ray = { x, y: 0.6, z: 0, dx: 0, dy: 0, dz: -1 };
+      const { end } = traceShot(world, ray, 50, []);
+      arena.strike(1, { weapon: weaponIndex('cabuloso'), heavy: false, power: 1, rays: [ray] }, [end], 1);
+    }
     arena.step(2, []);
     expect(arena.pack().broken).toEqual([1, 2]);
     expect(world.solid.length).toBe(before - 3);

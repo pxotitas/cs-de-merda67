@@ -1,3 +1,5 @@
+import type { Shell } from './shell';
+
 export type Uphill = 'north' | 'west' | 'south' | 'east';
 
 export interface Collider {
@@ -66,4 +68,10 @@ export interface PlayerState {
 export interface World {
   solid: readonly Collider[];
   surf: readonly Collider[];
+  /** O formato desenhado do mapa. Com ele, tiro e olhar param no desenho, e não nas caixas. */
+  looks?: {
+    /** Chão e limite do mapa, que não têm desenho. */
+    edge: readonly Collider[];
+    shells: readonly Shell[];
+  };
 }

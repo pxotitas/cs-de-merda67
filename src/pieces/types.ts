@@ -18,6 +18,8 @@ export type Size = readonly [width: number, height: number, depth: number];
 export interface Part {
   geometry: BufferGeometry;
   material: MaterialName;
+  /** Aparece, mas não segura tiro nem olhar: cortina, rede, folha de palmeira. */
+  soft?: boolean;
 }
 
 /**

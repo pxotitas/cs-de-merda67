@@ -14,8 +14,8 @@ export const goal: PieceKind<Goal> = {
   build: () => [
     ...[-3, 3].map((x): Part => ({ geometry: chamferBox(0.14, 2.3, 0.14, 0.04, x), material: 'wool_white' })),
     { geometry: chamferBox(6.14, 0.14, 0.14, 0.04, 0, 2.26), material: 'wool_white' },
-    ...Array.from({ length: 13 }, (_, i): Part => ({ geometry: chamferBox(0.03, 2.2, 0.03, 0.01, -3 + i * 0.5, 0, 1.6), material: 'wool_white' })),
-    ...[0.5, 1, 1.5, 2.17].map((y): Part => ({ geometry: chamferBox(6, 0.03, 0.03, 0.01, 0, y, 1.6), material: 'wool_white' })),
-    ...[-3, 3].flatMap((x) => [0.5, 1, 1.5, 2.17].map((y): Part => ({ geometry: chamferBox(0.03, 0.03, 1.5, 0.01, x, y, 0.8), material: 'wool_white' }))),
+    ...Array.from({ length: 13 }, (_, i): Part => ({ geometry: chamferBox(0.03, 2.2, 0.03, 0.01, -3 + i * 0.5, 0, 1.6), material: 'wool_white', soft: true })),
+    ...[0.5, 1, 1.5, 2.17].map((y): Part => ({ geometry: chamferBox(6, 0.03, 0.03, 0.01, 0, y, 1.6), material: 'wool_white', soft: true })),
+    ...[-3, 3].flatMap((x) => [0.5, 1, 1.5, 2.17].map((y): Part => ({ geometry: chamferBox(0.03, 0.03, 1.5, 0.01, x, y, 0.8), material: 'wool_white', soft: true }))),
   ],
 };

@@ -45,6 +45,8 @@ const ROOM = 0.6;
 /** Por quantos ticks cada explosão continua nos snapshots. */
 const REPEAT = 24;
 const MAX_FLYING = 60;
+/** Folga entre onde a bala parou e a peça que ela acertou. */
+const TOUCH = 0.03;
 const round = (n: number) => Math.round(n * 100) / 100;
 const placed = (id: number, kind: number, { x, y, z }: Point): Placed => [id, kind, round(x), round(y), round(z)];
 
@@ -80,8 +82,10 @@ export class Arena {
     const damage = damageOf({ weapon, heavy }, 'chest', 0);
     ends.forEach((end, i) => {
       if (end.surface !== 'wall') return;
-      const { dx, dy, dz } = rays[i];
-      this.damageAt({ x: end.x + dx * 0.05, y: end.y + dy * 0.05, z: end.z + dz * 0.05 }, 0, damage, shooter, tick);
+      const ray = rays[i];
+      const reach = Math.hypot(end.x - ray.x, end.y - ray.y, end.z - ray.z) + TOUCH;
+      const struck = this.field.shells.breakables.findIndex((shell, n) => this.breakables[n].health > 0 && shell.trace(ray, reach) < reach);
+      if (struck >= 0) this.damage(struck, damage, shooter, tick, 0);
     });
   }
 
@@ -89,12 +93,16 @@ export class Arena {
     this.field.bodies.forEach((boxes, i) => {
       const thing = this.breakables[i];
       if (thing.health <= 0) return;
-      if (Math.min(...boxes.map((box) => gapTo(box, at))) > reach) return;
-      thing.health -= damage;
-      if (thing.health > 0) return;
-      thing.owner = owner;
-      thing.burstAt = tick + (reach > 0 && thing.piece.kind === 'barrel' ? BARREL.chain : 0);
+      if (Math.min(...boxes.map((box) => gapTo(box, at))) <= reach) this.damage(i, damage, owner, tick, thing.piece.kind === 'barrel' ? BARREL.chain : 0);
     });
+  }
+
+  private damage(index: number, amount: number, owner: number, tick: number, delay: number): void {
+    const thing = this.breakables[index];
+    thing.health -= amount;
+    if (thing.health > 0) return;
+    thing.owner = owner;
+    thing.burstAt = tick + delay;
   }
 
   step(tick: number, fighters: readonly Fighter[]): Outcome {

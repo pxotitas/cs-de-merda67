@@ -21,7 +21,7 @@ export const palm: PieceKind<Palm> = {
       const inner = [[0, 0.05, -0.12], [0, 0.05, 0.12], [0, 0.2, 0], [length * 0.6, 0.5, -0.36], [length * 0.6, 0.5, 0.36], [length * 0.6, 0.58, 0]] as const;
       const outer = [[length * 0.6, 0.5, -0.36], [length * 0.6, 0.5, 0.36], [length * 0.6, 0.58, 0], [length * 1.15, -0.25, 0], [length * 1.1, -0.15, 0.1]] as const;
       for (const points of [inner, outer]) {
-        parts.push({ geometry: convex(points).rotateY(angle).translate(0, height - 0.15, 0), material: 'leaves' });
+        parts.push({ geometry: convex(points).rotateY(angle).translate(0, height - 0.15, 0), material: 'leaves', soft: true });
       }
     }
     return parts;

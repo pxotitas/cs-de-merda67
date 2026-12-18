@@ -62,7 +62,10 @@ SAME_COLOR = 0.11
 LAYERS = 8
 # Nestes uma caixa por altura criaria parede no ar (retrovisor, capô, vão), então o comprimento também é fatiado.
 CARVED = {"sedan", "taxi", "jipe", "kombi", "catapulta", "balista", "canhao", "barco", "treno", "rena"}
+# Formas redondas ou pontudas: poucas fatias já tiram a quina invisível.
+ROUND = {"pinheiro", "pinheiro-torto", "boneco-de-neve", "obelisco", "abobora", "boia", "privada", "sofa", "barreira"}
 STRIPS = 14
+ROUND_STRIPS = 6
 ALIKE = 0.07
 TYPES = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
@@ -209,7 +212,7 @@ def slab_points(triangles, axis, low, high):
     return np.array(out)
 
 
-def carved_boxes(triangles):
+def carved_boxes(triangles, strips=STRIPS):
     """Caixas por altura e por fatia do comprimento, juntando as vizinhas parecidas."""
     top = triangles[:, :, 1].max()
     back, front = triangles[:, :, 2].min(), triangles[:, :, 2].max()
@@ -218,8 +221,8 @@ def carved_boxes(triangles):
         y0, y1 = top * i / LAYERS, top * (i + 1) / LAYERS
         layer = slab_points(triangles, 1, y0, y1)
         row = []
-        for k in range(STRIPS if len(layer) else 0):
-            z0, z1 = (back + (front - back) * j / STRIPS for j in (k, k + 1))
+        for k in range(strips if len(layer) else 0):
+            z0, z1 = (back + (front - back) * j / strips for j in (k, k + 1))
             strip = slab_points(layer, 2, z0, z1)
             if not len(strip):
                 continue
@@ -244,6 +247,8 @@ def carved_boxes(triangles):
 
 
 def collision(name, triangles):
+    if name in ROUND:
+        return carved_boxes(triangles, ROUND_STRIPS)
     return carved_boxes(triangles) if name in CARVED else boxes(triangles)
 
 
@@ -251,7 +256,7 @@ def refresh_boxes():
     folder = os.path.join(os.path.dirname(__file__), "..", "src", "pieces")
     kit = json.load(open(os.path.join(folder, "kit.json")))
     meshes = json.load(open(os.path.join(folder, "kitMesh.json")))
-    for name in sorted(CARVED):
+    for name in sorted(CARVED | ROUND):
         mesh = meshes[name]
         points = np.frombuffer(base64.b64decode(mesh["points"]), "<i2").reshape(-1, 3) * mesh["scale"]
         corners = np.frombuffer(base64.b64decode(mesh["corners"]), "<u2")
