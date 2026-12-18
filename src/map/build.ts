@@ -20,13 +20,13 @@ export const crates = (...spots: readonly (readonly [x: number, z: number, size?
   spots.map(([x, z, size = 1, y = 0]): Piece => ({ kind: 'crate', at: [x, y, z], size }));
 
 /** Casa de laje com escada por fora pra subir no telhado. side: 1 põe a escada no leste, -1 no oeste. */
-export function terrace(options: Omit<House, 'roof' | 'open'>, side: 1 | -1, steps: SolidMaterial = 'stone'): Piece[] {
+export function terrace({ open = [], ...options }: Omit<House, 'roof'>, side: 1 | -1, steps: SolidMaterial = 'stone'): Piece[] {
   const { at: [x, z], size: [width] } = options;
   const beside = x + side * (width / 2 + 0.9);
   return [
-    ...house({ ...options, roof: 'flat', open: [side > 0 ? 'east' : 'west'] }),
+    ...house({ ...options, roof: 'flat', open: [side > 0 ? 'east' : 'west', ...open] }),
     { kind: 'stairs', at: [beside, 0, z + 0.6], size: [1.6, ROOF, 5.4], material: steps },
-    block([beside, 0, z - 2.8], [1.6, ROOF, 1.4], steps),
+    block([beside, 0, z - 2.8], [1.6, ROOF, 1.4], steps, 0),
   ];
 }
 
@@ -36,8 +36,8 @@ export const ROOF = 3.7;
 /** Muro em volta, só da metade azul. */
 function perimeter(x: number, z: number, height: number, material: SolidMaterial): Piece[] {
   return [
-    block([0, 0, z + 0.5], [2 * x + 2, height, 1], material),
-    ...[x + 0.5, -x - 0.5].map((side) => block([side, 0, z / 2], [1, height, z], material)),
+    { kind: 'wall', at: [0, 0, z + 0.5], size: [2 * x + 2, height, 1], material, cap: true },
+    ...[x + 0.5, -x - 0.5].map((side): Piece => ({ kind: 'wall', at: [side, 0, z / 2], turn: 1, size: [z, height, 1], material, cap: true })),
   ];
 }
 

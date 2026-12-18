@@ -10,9 +10,9 @@ const Z = 46;
 const BASE = 0.06;
 
 const walls: Piece[] = [
-  { kind: 'block', at: [0, 0, Z + 0.5], size: [2 * X + 2, 6, 1], material: 'sandstone_bricks' },
-  { kind: 'block', at: [X + 0.5, 0, Z / 2], size: [1, 6, Z], material: 'sandstone_bricks' },
-  { kind: 'block', at: [-X - 0.5, 0, Z / 2], size: [1, 6, Z], material: 'sandstone_bricks' },
+  { kind: 'wall', at: [0, 0, Z + 0.5], size: [2 * X + 2, 6, 1], material: 'sandstone_bricks', cap: true },
+  { kind: 'wall', at: [X + 0.5, 0, Z / 2], turn: 1, size: [Z, 6, 1], material: 'sandstone_bricks', cap: true },
+  { kind: 'wall', at: [-X - 0.5, 0, Z / 2], turn: 1, size: [Z, 6, 1], material: 'sandstone_bricks', cap: true },
   ...[-30, -18, -6, 6, 18, 30].map((x): Piece => ({ kind: 'block', at: [x, 0, Z], size: [1.2, 6.6, 0.8], material: 'sandstone', cut: 0.18 })),
   ...[7, 18, 30, 41].flatMap((z) =>
     [-X, X].map((x): Piece => ({ kind: 'block', at: [x, 0, z], size: [0.8, 6.6, 1.2], material: 'sandstone', cut: 0.18 })),
@@ -23,15 +23,15 @@ const walls: Piece[] = [
 function divider(z: number): Piece[] {
   return [
     { kind: 'opening', at: [-15, 0, z], size: [4, 4.6, 1.2], hole: { width: 2.8, height: 3, round: true }, material: 'sandstone_bricks' },
-    { kind: 'block', at: [-6.25, 0, z], size: [13.5, 4.6, 1], material: 'sandstone' },
+    { kind: 'wall', at: [-6.25, 0, z], size: [13.5, 4.6, 1], material: 'sandstone', cap: true },
     { kind: 'opening', at: [3, 0, z], size: [5, 5.2, 1.4], hole: { width: 3.4, height: 3.6, round: true }, material: 'sandstone_bricks' },
-    { kind: 'block', at: [10.25, 0, z], size: [9.5, 4.6, 1], material: 'sandstone' },
+    { kind: 'wall', at: [10.25, 0, z], size: [9.5, 4.6, 1], material: 'sandstone', cap: true },
     { kind: 'opening', at: [17, 0, z], size: [4, 4.6, 1.2], hole: { width: 2.6, height: 2.8 }, material: 'sandstone_bricks', trim: 'dark_planks' },
-    { kind: 'block', at: [23.5, 0, z], size: [9, 4.6, 1], material: 'sandstone' },
-    { kind: 'block', at: [-22.5, 0, z], size: [11, 4.6, 1], material: 'sandstone' },
+    { kind: 'wall', at: [23.5, 0, z], size: [9, 4.6, 1], material: 'sandstone', cap: true },
+    { kind: 'wall', at: [-22.5, 0, z], size: [11, 4.6, 1], material: 'sandstone', cap: true },
     ...[30, -30].flatMap((x): Piece[] => [
       { kind: 'opening', at: [x, 0, z], size: [4, 4.2, 1.2], hole: { width: 2.6, height: 2.9, round: true }, material: 'sandstone_bricks' },
-      { kind: 'block', at: [x + Math.sign(x) * 4, 0, z], size: [4, 4.6, 1], material: 'sandstone' },
+      { kind: 'wall', at: [x + Math.sign(x) * 4, 0, z], size: [4, 4.6, 1], material: 'sandstone', cap: true },
     ]),
   ];
 }
@@ -58,7 +58,7 @@ const warehouse: Piece[] = [
   { kind: 'opening', at: [16.3, 0, 16.7], size: [12, 4.8, 0.6], hole: { width: 2.4, height: 2.8 }, material: 'plaster', trim: 'dark_planks' },
   { kind: 'opening', at: [14, 0, 4.3], size: [7.4, 4.8, 0.6], hole: { width: 2.2, height: 1.4, sill: 1 }, material: 'plaster', trim: 'dark_planks' },
   { kind: 'opening', at: [20, 0, 4.3], size: [4.6, 4.8, 0.6], hole: { width: 2.2, height: 2.8 }, material: 'plaster', trim: 'dark_planks' },
-  { kind: 'block', at: [22.6, 0, 10.5], size: [0.6, 4.8, 12.8], material: 'plaster' },
+  { kind: 'wall', at: [22.6, 0, 10.5], turn: 1, size: [12.8, 4.8, 0.6], material: 'plaster' },
   { kind: 'block', at: [13, 4.8, 10.5], size: [6.8, 0.35, 13.4], material: 'dark_planks' },
   { kind: 'block', at: [21.4, 4.8, 10.5], size: [3.4, 0.35, 13.4], material: 'dark_planks' },
   ...[6.5, 10.5, 14.5].map((z): Piece => ({ kind: 'block', at: [18, 4.82, z], size: [3.8, 0.25, 0.4], material: 'oak_planks' })),
@@ -81,7 +81,7 @@ const houses: Piece[] = [
   { kind: 'block', at: [-8, 4.98, 11], size: [6.4, 0.4, 10.4], material: 'sandstone' },
   { kind: 'block', at: [-8, 5.3, 13.5], size: [3.4, 2.4, 3.6], material: 'plaster', cut: 0.12 },
   { kind: 'block', at: [-8, 7.65, 13.5], size: [3.8, 0.25, 4], material: 'clay' },
-  { kind: 'pot', at: [-5.9, 0, 12.8], size: 0.8 },
+  { kind: 'pot', at: [-4.4, 0, 12.8], size: 0.8 },
   { kind: 'lamp', at: [-4.4, 0, 5.4] },
 ];
 
@@ -114,8 +114,8 @@ const middle: Piece[] = [
   { kind: 'barrel', at: [9.1, 0, 17.6] },
   // Divisa entre os lados, com vão no meio e nas pontas.
   { kind: 'block', at: [7, 0, 0], size: [5, 1.25, 0.9], material: 'sandstone_bricks', cut: 0.14 },
-  { kind: 'block', at: [15, 0, 0], size: [5, 4.4, 1], material: 'sandstone' },
-  { kind: 'block', at: [22.4, 0, 0], size: [3.2, 4.4, 1], material: 'sandstone' },
+  { kind: 'wall', at: [15, 0, 0], size: [5, 4.4, 1], material: 'sandstone', cap: true },
+  { kind: 'wall', at: [22.4, 0, 0], size: [3.2, 4.4, 1], material: 'sandstone', cap: true },
   { kind: 'block', at: [26, 0, 0], size: [2.4, 1.2, 0.9], material: 'sandstone_bricks', cut: 0.14 },
   { kind: 'opening', at: [31, 0, 0], size: [6, 4.4, 1], hole: { width: 3.4, height: 3.2, round: true }, material: 'sandstone_bricks' },
 ];

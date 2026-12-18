@@ -10,8 +10,8 @@ export interface Bench extends Placement {
 export const bench: PieceKind<Bench> = {
   colliders: ({ width = 2.4 }) => [box(width, 0.5, 0.5), box(width, 1.05, 0.1, 0, 0, 0.25)],
   build: ({ width = 2.4 }) => [
-    { geometry: chamferBox(width, 0.09, 0.5, 0.02, 0, 0.41), material: 'oak_planks' },
-    { geometry: chamferBox(width, 0.55, 0.08, 0.02, 0, 0.5, 0.25), material: 'oak_planks' },
+    { geometry: chamferBox(width - 0.18, 0.09, 0.5, 0.02, 0, 0.41), material: 'oak_planks' },
+    { geometry: chamferBox(width - 0.18, 0.55, 0.08, 0.02, 0, 0.48, 0.2), material: 'oak_planks' },
     { geometry: chamferBox(0.1, 1.05, 0.5, 0.02, -width / 2 + 0.05), material: 'dark_planks' },
     { geometry: chamferBox(0.1, 1.05, 0.5, 0.02, width / 2 - 0.05), material: 'dark_planks' },
   ],

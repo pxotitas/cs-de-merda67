@@ -8,7 +8,7 @@ const TOP = 4;
 /** Muralha grossa do castelo, com passarela em cima e escada por dentro. */
 const rampart: Piece[] = [
   { kind: 'opening', at: [0, 0, 20], size: [6, TOP, 3], hole: { width: 3.4, height: 3.1, round: true }, material: 'stone_bricks' },
-  ...[-11, 11].map((x) => block([x, 0, 20], [16, TOP, 3], 'stone_bricks')),
+  ...[-11, 11].map((x): Piece => ({ kind: 'wall', at: [x, 0, 20], size: [16, TOP, 3], material: 'stone_bricks' })),
   ...[-22.6, 22.6].map((x): Piece => ({ kind: 'opening', at: [x, 0, 20], size: [7.2, TOP, 3], hole: { width: 2.4, height: 2.8, round: true }, material: 'stone_bricks_mossy' })),
   ...Array.from({ length: 17 }, (_, i) => block([-24 + i * 3, TOP - 0.02, 18.75], [1.5, 0.85, 0.45], 'stone')),
   ...[-12, 12].map((x): Piece => ({ kind: 'stairs', at: [x, 0, 24.4], size: [3, TOP, 5.8], material: 'stone_bricks' })),
@@ -55,7 +55,7 @@ export const castelo = plan({
     { kind: 'hay', at: [-11, 0, 33.6] },
     { kind: 'bench', at: [4.4, 0, 33], turn: 1 },
     ...at('lamp', [-3.4, 25], [3.4, 25]),
-    ...at('barrel', [-9, 23], [15, 22.6], [-22.4, 26], [9.6, 8], [-10, 11]),
+    ...at('barrel', [-9, 23], [15, 22.6], [-22.4, 26], [10.4, 8], [-10, 11]),
     ...crates([-16, 24.6, 1.2], [20.6, 24.4, 1.2], [-2.4, 12.4, 1.1]),
   ],
   center: [{ kind: 'fountain', at: [0, 0, 0] }, { kind: 'floor', at: [0, 0, 0], size: [9, 9], material: 'stone_bricks' }],

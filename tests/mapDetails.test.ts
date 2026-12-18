@@ -19,6 +19,17 @@ const DOORSTEP = 1;
 const touches = (a: Collider, b: Collider) =>
   a.minX - GAP < b.maxX && b.minX - GAP < a.maxX && a.minY - GAP < b.maxY && b.minY - GAP < a.maxY && a.minZ - GAP < b.maxZ && b.minZ - GAP < a.maxZ;
 
+/** Quanto dá pra uma peça entrar na outra sem aparecer. */
+const CROSSING = 0.085;
+/** Planta, pedra e chão entram uns nos outros de propósito. */
+const SOFT: readonly Piece['kind'][] = ['island', 'hill', 'hedge', 'bush', 'rock'];
+/** Partes de construção se encaixam. */
+const STRUCTURE: readonly Piece['kind'][] = ['wall', 'opening', 'corner', 'ring', 'roof', 'tower', 'block'];
+
+/** A menor das três medidas em que duas caixas se cruzam. */
+const overlap = (a: Collider, b: Collider) =>
+  Math.min(Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX), Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY), Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ));
+
 const where = (piece: Piece) => `${piece.kind} em ${piece.at.map((n) => n.toFixed(1)).join(', ')}`;
 
 /** Peças que não chegam no chão nem encostadas em outras que chegam. */
@@ -39,6 +50,17 @@ describe.each(MAPS.map((map) => [map.name, map] as const))('acabamento de %s', (
   // Nos mapas suspensos, ilha e pulo no ar são de propósito.
   it.runIf(map.ground !== null)('nada flutua', () => {
     expect(floating(map.pieces).map(where)).toEqual([]);
+  });
+
+  it('nenhum objeto atravessa outro', () => {
+    const solid = map.pieces.filter(({ kind }) => !SOFT.includes(kind)).map((piece) => ({ piece, colliders: collidersOf(piece) }));
+    const crossing = solid.flatMap((one, i) =>
+      solid.slice(i + 1).filter((other) => {
+        if (STRUCTURE.includes(one.piece.kind) && STRUCTURE.includes(other.piece.kind)) return false;
+        return one.colliders.some((a) => other.colliders.some((b) => overlap(a, b) > CROSSING));
+      }).map((other) => `${where(one.piece)} e ${where(other.piece)}`),
+    );
+    expect(crossing).toEqual([]);
   });
 
   it('todo fio de poste chega em outro poste ou numa parede', () => {

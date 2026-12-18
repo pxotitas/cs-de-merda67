@@ -14,7 +14,7 @@ export interface Awning extends Placement {
 const SAG = 0.35;
 const LEG = 0.12;
 
-const corners = ([w, d]: Awning['size']) => [-1, 1].flatMap((x) => [-1, 1].map((z) => [(x * (w - LEG)) / 2, (z * (d - LEG)) / 2] as const));
+const corners = ([w, d]: Awning['size']) => [-1, 1].flatMap((x) => [-1, 1].map((z) => [(x * (w - LEG - 0.04)) / 2, (z * (d - LEG - 0.04)) / 2] as const));
 
 export const awning: PieceKind<Awning> = {
   colliders: ({ at: [, y], size: [w, d], legs }) => [

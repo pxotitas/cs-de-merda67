@@ -10,7 +10,7 @@ export interface Shelf extends Placement {
 export const shelf: PieceKind<Shelf> = {
   colliders: ({ width = 1.6 }) => [box(width, 2.1, 0.45)],
   build: ({ width: w = 1.6 }) => {
-    const parts: Part[] = [{ geometry: chamferBox(w, 2.1, 0.06, 0.01, 0, 0, -0.2), material: 'dark_planks' }];
+    const parts: Part[] = [{ geometry: chamferBox(w - 0.14, 2.06, 0.06, 0.01, 0, 0, -0.18), material: 'dark_planks' }];
     for (const x of [-w / 2 + 0.04, w / 2 - 0.04]) {
       parts.push({ geometry: chamferBox(0.08, 2.1, 0.45, 0.02, x), material: 'oak_planks' });
     }

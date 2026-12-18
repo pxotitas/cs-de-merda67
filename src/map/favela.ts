@@ -19,12 +19,12 @@ export const favela = plan({
   wall: { material: 'brick_red', height: 5 },
   air: AIR.quente,
   blue: [
-    ...terrace({ at: [-14.6, 21], size: [8, 8], wall: 'brick_red', trim: 'stone', floor: 'tile', north: 'door', south: 'door' }, 1),
+    ...terrace({ at: [-14.6, 21], size: [8, 8], wall: 'brick_red', trim: 'stone', floor: 'tile', north: 'door', south: 'door', open: ['north'] }, 1),
     ...terrace({ at: [14.2, 21.4], size: [8.4, 8], wall: 'plaster', trim: 'brick_red', floor: 'tile', north: 'door', south: 'door' }, -1),
     ...twoStoryHouse({ at: [15.4, 7.6], size: [9, 9], wall: 'brick_red', trim: 'stone', floor: 'tile', north: 'door', south: 'window', east: 'door', roof: 'flat' }),
-    ...terrace({ at: [-13.4, 7.4], size: [8, 8], wall: 'brick_red', trim: 'plaster', floor: 'tile', north: 'door', south: 'door' }, -1),
+    ...terrace({ at: [-13.4, 7.4], size: [8, 8], wall: 'brick_red', trim: 'plaster', floor: 'tile', north: 'door', south: 'door', open: ['south'] }, -1),
     // Ponte de tábua entre as duas lajes do oeste.
-    block([-14, ROOF + 0.35, 14.2], [1.4, 0.15, 6.4], 'oak_planks', 0.01),
+    { kind: 'bridge', at: [-14, ROOF, 14.2], size: [1.5, 6.6] },
     { kind: 'waterTank', at: [-16.6, ROOF, 19] },
     { kind: 'waterTank', at: [16.4, ROOF, 19.6] },
     { kind: 'waterTank', at: [20.6, 0, 14.6], legs: 2.2 },

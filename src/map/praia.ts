@@ -1,5 +1,5 @@
 import type { Piece } from '../pieces';
-import { AIR, at, block, crates, plan, ring, sea } from './build';
+import { AIR, at, crates, plan, ring, sea } from './build';
 
 export const praia = plan({
   id: 'praia',
@@ -11,7 +11,7 @@ export const praia = plan({
   air: AIR.mar,
   blue: [
     // Píer comprido que corta o mapa.
-    block([15, 0, 4], [26, 1.4, 4], 'oak_planks', 0.02),
+    { kind: 'deck', at: [15, 0, 4], size: [26, 1.4, 4] },
     { kind: 'stairs', at: [5, 0, 8], size: [3, 1.4, 4], material: 'oak_planks' },
     { kind: 'stairs', at: [22, 0, 8], size: [3, 1.4, 4], material: 'oak_planks' },
     { kind: 'sandbags', at: [12, 1.4, 5.4], length: 3.1 },
@@ -32,7 +32,7 @@ export const praia = plan({
     ...crates([-12.6, 10.6, 1.1], [20, 10.6, 1.3], [4, 12.4, 1.2], [-3, 19, 1.1]),
     { kind: 'floor', at: [-20, 0, 1.5], size: [18, 3], material: 'water' },
   ],
-  center: [block([0, 0, 0], [5, 1.4, 4], 'oak_planks', 0.02)],
+  center: [{ kind: 'deck', at: [0, 0, 0], size: [5, 1.4, 4] }],
   snacks: [
     { kind: 'espetinho', at: [17, 1.4, 4] },
     { kind: 'coco', at: [-10, 0, 10.8] },

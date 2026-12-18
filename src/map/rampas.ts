@@ -49,7 +49,7 @@ const walkRoute: Piece[] = [
     material: 'oak_planks',
     smooth: true,
   })),
-  { kind: 'block', at: [14, -0.4, 22.8], size: [2.6, 0.4, 4.7], material: 'oak_planks' },
+  { kind: 'bridge', at: [14, 0, 22.4], size: [2.6, 5.2] },
   ...[0, 1, 2].flatMap((i): Piece[] => {
     const z = 68 - i * 15;
     const y = TOP - 5.5 * (i + 1);
@@ -86,7 +86,7 @@ const arenaHalf: Piece[] = [
   }),
   { kind: 'stairs', at: [-21.8, 0, 6.6], size: [1.6, 3.7, 5.4], material: 'stone_bricks' },
   { kind: 'block', at: [-21.8, 0, 3.2], size: [1.6, 3.7, 1.4], material: 'stone_bricks' },
-  { kind: 'wardrobe', at: [-19, BASE, 8.6], cloth: 'wool_blue' },
+  { kind: 'wardrobe', at: [-19, BASE, 8.5], cloth: 'wool_blue' },
   { kind: 'table', at: [-17.6, BASE, 4.6], stools: true },
   { kind: 'column', at: [8, 0, 8.4], height: 3.6, material: 'stone' },
   { kind: 'column', at: [12, 0, 8.4], height: 2, material: 'stone', broken: true },
@@ -118,7 +118,6 @@ const posters: Placement[] = [
   { at: [-10.5, 0.8, 6.44], turn: 2 },
   { at: [-10.5, 0.8, 5.56] },
   { at: [7.9, 1, 4.56] },
-  { at: [-13.86, 1.4, 8.2], turn: 3 },
 ];
 
 const snacks = bothSnacks([

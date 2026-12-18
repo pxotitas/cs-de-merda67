@@ -13,9 +13,9 @@ const BASE = 0.06;
 
 /** Metade azul (z > 0). A vermelha é esta mesma girada 180°, então o mapa é sempre justo. */
 const walls: Piece[] = [
-  { kind: 'block', at: [0, 0, Z + 0.5], size: [2 * X + 2, WALL, 1], material: 'stone_bricks' },
+  { kind: 'wall', at: [0, 0, Z + 0.5], size: [2 * X + 2, WALL, 1], material: 'stone_bricks' },
   ...[X + 0.5, -X - 0.5].flatMap((x): Piece[] => [
-    { kind: 'block', at: [x, 0, Z / 2], size: [1, WALL, Z], material: 'stone_bricks' },
+    { kind: 'wall', at: [x, 0, Z / 2], turn: 1, size: [Z, WALL, 1], material: 'stone_bricks' },
     { kind: 'tower', at: [x, 0, Z + 0.5], height: 6 },
     ...Array.from({ length: 14 }, (_, i): Piece => ({
       kind: 'block',
@@ -47,7 +47,7 @@ function gate(z: number): Piece[] {
     { kind: 'opening', at: [0, 0, z], size: [5, 4.4, 1.2], hole: { width: 3, height: 3.2, round: true }, material: 'stone_bricks' },
     { kind: 'roof', at: [0, 4.4, z], size: [1.8, 0.9, 5.4], turn: 1, material: 'roof_tiles', gable: 'stone_bricks' },
     // Atrás deste pedaço fica o fundo de uma casa: um arco aqui daria pra parede.
-    { kind: 'block', at: [14, 0, z], size: [4, 3.4, 0.9], material: 'stone_bricks' },
+    { kind: 'wall', at: [14, 0, z], size: [4, 3.4, 0.9], material: 'stone_bricks', cap: true },
     ...[-14, 25, -25].map((x): Piece => ({
       kind: 'opening',
       at: [x, 0, z],
@@ -55,9 +55,9 @@ function gate(z: number): Piece[] {
       hole: { width: 2.4, height: 2.8, round: true },
       material: 'stone_bricks_mossy',
     })),
-    ...[7.25, -7.25].map((x): Piece => ({ kind: 'block', at: [x, 0, z], size: [9.5, 3.4, 0.9], material: 'stone_bricks' })),
-    ...[19.5, -19.5].map((x): Piece => ({ kind: 'block', at: [x, 0, z], size: [7, 3.4, 0.9], material: 'stone_bricks' })),
-    ...[28.5, -28.5].map((x): Piece => ({ kind: 'block', at: [x, 0, z], size: [3, 3.4, 0.9], material: 'stone_bricks' })),
+    ...[7.25, -7.25].map((x): Piece => ({ kind: 'wall', at: [x, 0, z], size: [9.5, 3.4, 0.9], material: 'stone_bricks', cap: true })),
+    ...[19.5, -19.5].map((x): Piece => ({ kind: 'wall', at: [x, 0, z], size: [7, 3.4, 0.9], material: 'stone_bricks', cap: true })),
+    ...[28.5, -28.5].map((x): Piece => ({ kind: 'wall', at: [x, 0, z], size: [3, 3.4, 0.9], material: 'stone_bricks', cap: true })),
   ];
 }
 
@@ -81,16 +81,8 @@ const spawnArea: Piece[] = [
 ];
 
 const cottage: Piece[] = [
-  { kind: 'block', at: [11.5, 0, 11.5], size: [6.7, 0.06, 6.7], material: 'oak_planks' },
-  { kind: 'opening', at: [8.2, 0, 11.5], turn: 1, size: [6.8, 3.4, 0.4], hole: { width: 1.6, height: 2.4 }, material: 'plaster', trim: 'dark_planks' },
-  { kind: 'opening', at: [14.8, 0, 11.5], turn: 1, size: [6.8, 3.4, 0.4], hole: { width: 2, height: 1.3, sill: 1.05 }, material: 'plaster', trim: 'dark_planks' },
-  { kind: 'opening', at: [11.5, 0, 8.2], size: [6.2, 3.4, 0.4], hole: { width: 1.6, height: 2.4 }, material: 'plaster', trim: 'dark_planks' },
-  { kind: 'opening', at: [11.5, 0, 14.8], size: [6.2, 3.4, 0.4], hole: { width: 2, height: 1.3, sill: 1.05 }, material: 'plaster', trim: 'dark_planks' },
-  ...[8.2, 14.8].flatMap((x) =>
-    [8.2, 14.8].map((z): Piece => ({ kind: 'block', at: [x, 0, z], size: [0.55, 3.45, 0.55], material: 'dark_planks' })),
-  ),
-  { kind: 'roof', at: [11.5, 3.4, 11.5], size: [8.4, 2.7, 8.2], material: 'roof_tiles', gable: 'plaster' },
-  { kind: 'block', at: [13.4, 4, 13.2], size: [0.8, 2.5, 0.8], material: 'cobblestone' },
+  ...buildHouse({ at: [11.5, 11.5], size: [7, 7], wall: 'plaster', west: 'door', north: 'door', east: 'window', south: 'window', roof: 'gable', rise: 2.7 }),
+  { kind: 'block', at: [13.4, 4, 13.2], size: [0.8, 2.5, 0.8], material: 'cobblestone', cut: 0 },
   { kind: 'block', at: [13.4, 6.45, 13.2], size: [1, 0.2, 1], material: 'stone' },
   { kind: 'rug', at: [11, 0.06, 11.4], size: [2.8, 2.2], cloth: 'wool_blue' },
   { kind: 'bed', at: [13.9, 0.06, 9.7], cloth: 'wool_blue' },
@@ -104,7 +96,7 @@ const terrace: Piece[] = [
   { kind: 'block', at: [-13, 0, 10], size: [6, 1.9, 8], material: 'cobblestone_mossy' },
   // Esconderijo: túnel baixo, só passa agachado.
   { kind: 'block', at: [-16.75, 1.4, 10], size: [1.5, 0.5, 7.9], material: 'dark_planks', cut: 0.02 },
-  { kind: 'block', at: [-14, 1.85, 10], size: [8.16, 0.2, 8.16], material: 'stone_bricks' },
+  { kind: 'block', at: [-14, 1.85, 10], size: [8.1, 0.2, 8.1], material: 'stone_bricks' },
   { kind: 'stairs', at: [-14, 0, 15.5], size: [3, 2.05, 3], material: 'stone_bricks' },
   { kind: 'stairs', at: [-8, 0, 10], turn: 1, size: [3, 2.05, 4], material: 'oak_planks', smooth: true },
   { kind: 'sandbags', at: [-14, 2.05, 6.4], length: 3.1 },
@@ -178,7 +170,7 @@ const farm: Piece[] = [
   { kind: 'barrel', at: [23, BASE, 8.2] },
   { kind: 'fence', at: [22.2, 0, 4.6], length: 3.6 },
   { kind: 'cart', at: [27.6, 0, 4], turn: 3, load: 'hay' },
-  { kind: 'tree', at: [21.4, 0, 17.6], height: 4.6 },
+  { kind: 'tree', at: [20.7, 0, 18.1], height: 4.6 },
   { kind: 'tree', at: [28.4, 0, 18], height: 5 },
   { kind: 'plants', at: [25, 0, 3], area: [8, 3], count: 14, material: 'grass' },
   { kind: 'lamp', at: [21, 0, 8] },
@@ -198,7 +190,7 @@ const graveyard: Piece[] = [
   { kind: 'bench', at: [-25.4, 0, 16], turn: 2 },
   { kind: 'column', at: [-27.2, 0, 17.6], height: 3.4, material: 'stone', broken: true },
   { kind: 'column', at: [-23.4, 0, 17.6], height: 2, material: 'stone', broken: true },
-  { kind: 'tree', at: [-28.2, 0, 11], height: 5.8 },
+  { kind: 'tree', at: [-20.4, 0, 13.4], height: 5.8 },
   { kind: 'bush', at: [-21.4, 0, 10.6] },
   { kind: 'lamp', at: [-21, 0, 1.6] },
   { kind: 'plants', at: [-25.5, 0, 7], area: [8, 8], count: 16, material: 'mushroom_red' },

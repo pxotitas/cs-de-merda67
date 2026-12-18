@@ -5,6 +5,7 @@ import { barTable, type BarTable } from './barTable';
 import { bed, type Bed } from './bed';
 import { bench, type Bench } from './bench';
 import { block, type Block } from './block';
+import { bridge, type Bridge } from './bridge';
 import { building, type Building } from './building';
 import { bush, type Bush } from './bush';
 import { cannon, type Cannon } from './cannon';
@@ -14,7 +15,9 @@ import { chair, type Chair } from './chair';
 import { coffin, type Coffin } from './coffin';
 import { column, type Column } from './column';
 import { container, type Container } from './container';
+import { corner, type Corner } from './corner';
 import { crate, type Crate } from './crate';
+import { deck, type Deck } from './deck';
 import { dish, type Dish } from './dish';
 import { fence, type Fence } from './fence';
 import { flag, type Flag } from './flag';
@@ -36,6 +39,7 @@ import { pole, type Pole } from './pole';
 import { pot, type Pot } from './pot';
 import { prop, type Prop } from './prop';
 import { ramp, type Ramp } from './ramp';
+import { ring, type Ring } from './ring';
 import { rock, type Rock } from './rock';
 import { roof, type Roof } from './roof';
 import { rug, type Rug } from './rug';
@@ -50,6 +54,7 @@ import { tomb, type Tomb } from './tomb';
 import { tower, type Tower } from './tower';
 import { train, type Train } from './train';
 import { tree, type Tree } from './tree';
+import { wall, type Wall } from './wall';
 import { wardrobe, type Wardrobe } from './wardrobe';
 import { waterTank, type WaterTank } from './waterTank';
 import { well, type Well } from './well';
@@ -64,6 +69,7 @@ export type Piece =
   | Bed
   | Bench
   | Block
+  | Bridge
   | Building
   | Bush
   | Cannon
@@ -73,7 +79,9 @@ export type Piece =
   | Coffin
   | Column
   | Container
+  | Corner
   | Crate
+  | Deck
   | Dish
   | Fence
   | Flag
@@ -95,6 +103,7 @@ export type Piece =
   | Pot
   | Prop
   | Ramp
+  | Ring
   | Rock
   | Roof
   | Rug
@@ -109,6 +118,7 @@ export type Piece =
   | Tower
   | Train
   | Tree
+  | Wall
   | Wardrobe
   | WaterTank
   | Well
@@ -121,6 +131,7 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   bed,
   bench,
   block,
+  bridge,
   building,
   bush,
   cannon,
@@ -130,7 +141,9 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   coffin,
   column,
   container,
+  corner,
   crate,
+  deck,
   dish,
   fence,
   flag,
@@ -152,6 +165,7 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   pot,
   prop,
   ramp,
+  ring,
   rock,
   roof,
   rug,
@@ -166,6 +180,7 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   tower,
   train,
   tree,
+  wall,
   wardrobe,
   waterTank,
   well,

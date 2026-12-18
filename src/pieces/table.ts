@@ -1,4 +1,4 @@
-import { box, chamferBox } from './geometry';
+import { box, chamferBox, lathe } from './geometry';
 import type { Part, PieceKind, Placement } from './types';
 
 export interface Table extends Placement {
@@ -17,7 +17,7 @@ export const table: PieceKind<Table> = {
   build: ({ width = 2, stools }) => {
     const parts: Part[] = [
       { geometry: chamferBox(width, 0.1, 0.95, 0.04, 0, TOP), material: 'oak_planks' },
-      { geometry: chamferBox(0.24, 0.26, 0.24, 0.04, width * 0.25, TOP + 0.1), material: 'clay' },
+      { geometry: lathe([[0.07, 0], [0.12, 0.08], [0.11, 0.16], [0.05, 0.22], [0.07, 0.27]], 7).translate(width * 0.25, TOP + 0.1, 0), material: 'clay' },
     ];
     for (const x of [-width / 2 + 0.15, width / 2 - 0.15]) {
       parts.push(

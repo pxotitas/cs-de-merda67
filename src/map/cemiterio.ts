@@ -32,7 +32,7 @@ export const cemiterio = plan({
     { kind: 'plants', at: [0, 0, 14], area: [44, 24], count: 40, material: 'grass' },
     { kind: 'plants', at: [-14, 0, 8], area: [16, 10], count: 12, material: 'mushroom_red' },
     { kind: 'prop', model: 'obelisco', at: [10.4, 0, 26] },
-    { kind: 'prop', model: 'abobora', at: [-13.4, 0, 17.4] },
+    { kind: 'prop', model: 'abobora', at: [-11.4, 0, 17.6] },
     { kind: 'prop', model: 'abobora', at: [3.4, 0, 3.4] },
     { kind: 'prop', model: 'abobora', at: [19, 0, 11] },
     { kind: 'prop', model: 'abobora', at: [6.6, 0, 24.4], turn: 1 },

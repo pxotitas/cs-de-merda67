@@ -26,9 +26,9 @@ export const biblioteca = plan({
     ...[-11, -7, 7, 11].flatMap((x) => [...stack(x, 14.6, 6), ...stack(x, 5.4, 5)]),
     // Galeria encostada na parede do leste.
     block([X - 2, UP, 13], [4, 0.25, 22], 'oak_planks'),
-    ...[4, 10, 16, 22].map((z) => block([X - 3.9, 0, z], [0.3, UP, 0.3], 'dark_planks')),
+    ...[4, 10, 16, 23.84].map((z) => block([X - 3.9, 0, z], [0.3, UP, 0.3], 'dark_planks')),
     { kind: 'fence', at: [X - 3.9, UP + 0.25, 11], turn: 1, length: 12 },
-    { kind: 'stairs', at: [X - 6, 0, 22.4], turn: 3, size: [2.4, UP + 0.25, 4.2], material: 'oak_planks' },
+    { kind: 'stairs', at: [X - 6.1, 0, 22.4], turn: 3, size: [2.4, UP + 0.25, 4.2], material: 'oak_planks' },
     { kind: 'rug', at: [0, 0, 11], size: [5, 14], cloth: 'wool_red' },
     { kind: 'table', at: [0, 0, 8], width: 2.6, stools: true },
     { kind: 'table', at: [0, 0, 15], width: 2.6, stools: true },

@@ -30,7 +30,7 @@ export const container: PieceKind<Container> = {
     ];
     const ribs = Math.round(length / 0.75);
     for (let i = 0; i <= ribs; i++) {
-      const z = -length / 2 + 0.05 + (i * (length - 0.1)) / ribs;
+      const z = -length / 2 + 0.07 + (i * (length - 0.14)) / ribs;
       for (const x of [-W / 2, W / 2]) {
         parts.push({ geometry: chamferBox(0.1, H, 0.12, 0.02, x, 0, z), material: i % ribs ? paint : 'metal' });
       }

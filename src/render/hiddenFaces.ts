@@ -1,4 +1,5 @@
 import { collidersOf, type Piece } from '../pieces';
+import { blockCut } from '../pieces/block';
 import { DEFAULT_CUT } from '../pieces/geometry';
 import type { Collider } from '../sim/types';
 
@@ -10,7 +11,7 @@ const SPACING = 0.5;
 const MAX_STEPS = 10;
 
 /** Peças cujos colliders são blocos cheios e opacos, sem frestas. */
-const FILLED: Piece['kind'][] = ['block', 'crate', 'opening'];
+const FILLED: Piece['kind'][] = ['block', 'crate', 'opening', 'wall'];
 
 /** Um bloco cheio e quanto as quinas dele são cortadas. */
 interface Filled extends Collider {
@@ -29,7 +30,7 @@ export class HiddenFaces {
   ) {
     for (const piece of pieces) {
       if (!FILLED.includes(piece.kind)) continue;
-      const cut = piece.kind === 'opening' ? 0 : piece.kind === 'block' ? (piece.cut ?? DEFAULT_CUT) : DEFAULT_CUT;
+      const cut = piece.kind === 'opening' || piece.kind === 'wall' ? 0 : piece.kind === 'block' ? blockCut(piece) : DEFAULT_CUT;
       for (const c of collidersOf(piece)) this.insert({ ...c, cut });
     }
   }

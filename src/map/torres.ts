@@ -1,4 +1,5 @@
 import type { Piece } from '../pieces';
+import { BRIDGE_LIFT } from '../pieces/bridge';
 import { AIR, at, block, crates, plan } from './build';
 
 /** Pilar de pedra que sobe do nada, com grama em cima. */
@@ -14,7 +15,7 @@ export const torres = plan({
   half: [26, 38],
   ground: null,
   air: AIR.mar,
-  screen: { at: [0, 0.2, 37.2] },
+  screen: { at: [0, 0.2, 37.14] },
   blue: [
     { kind: 'island', at: [0, 0, 31], size: [18, 13], top: 'grass_top' },
     block([0, 0, 37.5], [12, 3.4, 0.6], 'stone_bricks'),
@@ -23,8 +24,8 @@ export const torres = plan({
     { kind: 'bench', at: [7.6, 0, 30], turn: 1 },
     { kind: 'prop', model: 'fogueira', at: [-5.8, 0, 31] },
     // Ponte a pé, com cobertura no meio.
-    block([0, -0.5, 17], [3.4, 0.5, 16], 'oak_planks', 0.02),
-    ...crates([-1, 18.6, 1.1], [1, 14, 1]),
+    { kind: 'bridge', at: [0, 0, 16.75], size: [3.2, 17.1] },
+    ...crates([-1, 18.6, 1.1, BRIDGE_LIFT], [1, 14, 1, BRIDGE_LIFT]),
     // Caminho de pulos pelos lados.
     ...[[9.6, 22.6, 0.6], [12, 18.6, 1.4], [13, 14.4, 2.2], [12, 10.2, 1.4], [-9.6, 22.6, 0.4], [-11.6, 18.4, 0.8], [-12, 14.2, 0.8], [-11, 10, 0.4]].flatMap(([x, z, top]) => pillar(x, z, top, 2.8)),
     // Torres altas: só chega voando.

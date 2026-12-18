@@ -23,7 +23,7 @@ export const wardrobe: PieceKind<Wardrobe> = {
     const parts: Part[] = [
       { geometry: chamferBox(0.1, H, D, 0.02, -W / 2 + 0.05), material: 'dark_planks' },
       { geometry: chamferBox(0.1, H, D, 0.02, W / 2 - 0.05), material: 'dark_planks' },
-      { geometry: chamferBox(W, H, 0.1, 0.02, 0, 0, D / 2 - 0.05), material: 'oak_planks' },
+      { geometry: chamferBox(W - 0.18, H, 0.1, 0.02, 0, 0, D / 2 - 0.07), material: 'oak_planks' },
       { geometry: chamferBox(W + 0.14, 0.18, D + 0.14, 0.06, 0, H - 0.15), material: 'dark_planks' },
     ];
     for (const x of [-0.6, -0.37, -0.15, 0.2, 0.42, 0.62]) {
