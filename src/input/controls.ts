@@ -19,6 +19,8 @@ export class Controls implements LocalInput {
   sensitivity = 1;
   /** Aproximação da luneta: a mira fica mais lenta na mesma medida. */
   zoom = 1;
+  /** Câmera de frente pro rosto: subir a mira baixa a câmera, então o mouse troca de sentido. */
+  selfie = false;
   /** Corrida ligada. Desliga sozinha ao parar de andar ou ficar sem fôlego. */
   sprint = false;
   onArsenal = () => {};
@@ -65,7 +67,7 @@ export class Controls implements LocalInput {
       if (performance.now() - this.lockedAt < SETTLE_MS) return;
       const scale = (RADIANS_PER_PIXEL * this.sensitivity) / this.zoom;
       this.look.yaw -= e.movementX * scale;
-      this.look.pitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.look.pitch - e.movementY * scale));
+      this.look.pitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.look.pitch - e.movementY * scale * (this.selfie ? -1 : 1)));
     });
   }
 

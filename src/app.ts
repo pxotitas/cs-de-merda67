@@ -144,6 +144,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const forward = camera.getWorldDirection(camera.position.clone());
     // Com a luneta, a câmera volta pros olhos: de fora não dá pra mirar longe.
     const shown = combat.zoom > 0 && currentWeapon(combat).scope ? 'primeira' : viewpoint;
+    controls.selfie = shown === 'segunda';
     stage.viewModel.visible = shown === 'primeira';
     placeCamera(camera, shown, session.world);
     const bodies = shown === 'primeira' ? others : [...others, ownBody()];
