@@ -33,11 +33,23 @@ export function createLighting(blocks: DataArrayTexture): Lighting {
   };
 }
 
-export function applyAtmosphere(lighting: Lighting, atmosphere: Atmosphere): void {
+/** Cores da noite: luar azulado, escuro mas ainda dá pra ver quem vem. */
+const NIGHT = {
+  ambient: new Color('#7f95d8').multiplyScalar(0.68 * AMBIENT_POWER),
+  bounce: new Color('#3d4470').multiplyScalar(0.68 * AMBIENT_POWER),
+  moon: new Color('#a9c0ff').multiplyScalar(1 / Math.PI),
+  fog: new Color('#17234a'),
+};
+
+/** night: 0 é dia, 1 é noite. */
+export function applyAtmosphere(lighting: Lighting, atmosphere: Atmosphere, night = 0): void {
   lighting.sky.value.set(atmosphere.ambient).multiplyScalar(AMBIENT_POWER);
   lighting.bounce.value.set(atmosphere.bounce).multiplyScalar(AMBIENT_POWER);
   lighting.sun.value.set(atmosphere.sun).multiplyScalar(atmosphere.sunPower / Math.PI);
-  lighting.fogColor.value.set(atmosphere.horizon);
+  lighting.fogColor.value.set(atmosphere.horizon).lerp(NIGHT.fog, night);
+  lighting.sky.value.lerp(NIGHT.ambient, night);
+  lighting.bounce.value.lerp(NIGHT.bounce, night);
+  lighting.sun.value.lerp(NIGHT.moon, night);
 }
 
 /*

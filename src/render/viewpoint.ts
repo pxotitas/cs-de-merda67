@@ -6,7 +6,9 @@ export const VIEWPOINTS = ['primeira', 'terceira', 'segunda'] as const;
 export type Viewpoint = (typeof VIEWPOINTS)[number];
 
 const DISTANCE: Record<Viewpoint, number> = { primeira: 0, terceira: 2.8, segunda: 2.3 };
-const RISE = 0.18;
+const RISE = 0.05;
+/** Desce da altura dos olhos até a do peito. */
+const DROP = 0.32;
 /** Folga da parede, pra câmera não mostrar o lado de dentro dela. */
 const MARGIN = 0.22;
 
@@ -19,6 +21,8 @@ export function placeCamera(camera: PerspectiveCamera, viewpoint: Viewpoint, wor
   if (viewpoint === 'terceira') way.negate();
   way.y += RISE;
   way.normalize();
+  eye.y -= DROP;
+  camera.position.y = eye.y;
   const ray = { x: eye.x, y: eye.y, z: eye.z, dx: way.x, dy: way.y, dz: way.z };
   const wanted = DISTANCE[viewpoint];
   const room = Math.max(0, traceWorld(world, ray, wanted + MARGIN) - MARGIN);

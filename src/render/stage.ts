@@ -6,6 +6,7 @@ import { Backdrop } from './backdrop';
 import { applyAtmosphere, createBlockMaterial, createLighting, fogFor, applyLook } from './blockMaterial';
 import { createMapMesh, disposeMapMesh, type MapMesh } from './mapMesh';
 import { Effects } from './effects';
+import { nightAt } from './daylight';
 import { drawIcons, type Icons } from './icons';
 import { QUALITY, type Graphics } from './quality';
 import { computeViewport, type ResolutionOptions, type Viewport } from './resolution';
@@ -35,6 +36,7 @@ export class Stage {
   private mesh: MapMesh | null = null;
   private map: GameMap | null = null;
   private viewDistance = Infinity;
+  private night = 0;
   private readonly fog = new Fog('#ffffff');
   private readonly inFlight: WebGLSync[] = [];
 
@@ -60,6 +62,7 @@ export class Stage {
     this.viewModel = new ViewModel(createBlockMaterial(this.lighting, {}), createBlockMaterial(this.lighting, { textures: assets.skins }));
     this.avatars = new Avatars(this.lighting, assets.skins);
     this.snacks = new SnackMeshes(this.materials.solid);
+    this.backdrop.setStickers(assets.sun, assets.moon);
     this.scene.add(this.backdrop.mesh, this.snacks.group, this.avatars.group, this.effects.group);
     this.scene.fog = this.fog;
     this.viewport = this.resize();
@@ -79,7 +82,7 @@ export class Stage {
     this.mesh = mesh;
     this.map = map;
     this.snacks.set(map.snacks);
-    applyAtmosphere(this.lighting, map.atmosphere);
+    this.setNight(nightAt(Date.now()));
     this.lighting.fogRange.value = [...map.atmosphere.fog];
     this.castShadow();
     this.backdrop.capture(this.renderer, [createSky(map.atmosphere)]);
@@ -87,6 +90,15 @@ export class Stage {
     this.applyFog();
     // Manda tudo pra placa de vídeo agora, senão o primeiro giro de câmera engasga.
     this.renderer.compile(this.scene, this.camera);
+  }
+
+  setNight(night: number): void {
+    this.night = night;
+    if (!this.map) return;
+    applyAtmosphere(this.lighting, this.map.atmosphere, night);
+    this.backdrop.setNight(night);
+    this.fog.color.copy(this.lighting.fogColor.value);
+    this.backdrop.setHaze(this.lighting.fogColor.value, 1 - this.lighting.fogRange.value[1] / this.map.atmosphere.fog[1]);
   }
 
   setViewDistance(distance: number): void {
@@ -100,7 +112,7 @@ export class Stage {
     const range = fogFor(atmosphere, this.viewDistance);
     this.lighting.fogRange.value = range;
     [this.fog.near, this.fog.far] = range;
-    this.fog.color.set(atmosphere.horizon);
+    this.fog.color.copy(this.lighting.fogColor.value);
     this.backdrop.setHaze(this.lighting.fogColor.value, 1 - range[1] / atmosphere.fog[1]);
   }
 
@@ -133,7 +145,7 @@ export class Stage {
     this.camera.updateProjectionMatrix();
   }
 
-  setLook({ graphics, shadows, fried }: { graphics: Graphics; shadows: boolean; fried: boolean }): void {
+  setLook({ graphics, shadows, pirate: fried }: { graphics: Graphics; shadows: boolean; pirate: boolean }): void {
     const { shadowSize, shadowTaps, anisotropy, wind } = QUALITY[graphics];
     const look = { shadows, shadowTaps, wind, fried };
     const { solid, cutout, outer } = this.materials;
@@ -200,6 +212,8 @@ export class Stage {
     const gl = renderer.getContext();
     this.cullByDistance();
     this.lighting.time.value = performance.now() / 1000;
+    const night = nightAt(Date.now());
+    if (night !== this.night) this.setNight(night);
     this.avatars.hideBeyond(this.camera.position, this.lighting.fogRange.value[1]);
     renderer.info.reset();
     renderer.clear();

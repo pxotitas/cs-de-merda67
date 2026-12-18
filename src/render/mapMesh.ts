@@ -19,7 +19,7 @@ import { Mesher, type MeshChunk, type PartStyle } from './mesher';
 import { SUN_DIRECTION } from './sun';
 
 const CHUNK = 14;
-const POSTER_COUNT = 6;
+const POSTER_COUNT = 10;
 const POSTER_SIZE = 1.4;
 const GROUND_CELL = 4;
 /** Fora do muro: pedaços grandes, porque quase sempre estão tampados. */

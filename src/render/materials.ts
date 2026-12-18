@@ -45,7 +45,17 @@ export const GLOWING = ['lantern'] as const;
 /** Com partes transparentes. */
 export const CUTOUT = ['grass', 'golden_poppy', 'mushroom_red', 'triplet_lily'] as const;
 /** Imagens em public/posters, usadas inteiras. */
-export const POSTERS = ['gato_sol', 'sorriso_ronaldo'] as const;
+export const POSTERS = [
+  'gato_sol',
+  'cachorro_maca',
+  'corinthians',
+  'snoopy',
+  'sorriso_ronaldo',
+  'bandeira_trans',
+  'cachorro_chapeu',
+  'mercado',
+  'ovelha',
+] as const;
 export const SCREEN = 'baldi';
 
 /** Têm três desenhos (`nome`, `nome_2`, `nome_3`), sorteados por bloco pra parede não parecer carimbo. */

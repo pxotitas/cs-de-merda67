@@ -2,24 +2,16 @@ import { isMouseLocked } from '../browser/mouse';
 import { quantizeAngle, quantizeYaw } from '../net/protocol';
 import type { LocalInput } from '../session/session';
 import type { Slot } from '../sim/weapons';
+import { ACTION_NAMES, defaultBindings, type Action, type Bindings } from './bindings';
 
 const MAX_PITCH = Math.PI / 2 - 0.02;
 const RADIANS_PER_PIXEL = 0.0022;
 const SETTLE_MS = 120;
 /** Apertar o pulo um pouco antes de cair ainda vale (em ticks). */
 const JUMP_BUFFER = 7;
-/** O X existe pra quem joga em janela, onde Ctrl+W fecha a aba. */
-const SPRINT_KEYS = new Set(['ControlLeft', 'KeyX']);
-const SLOT_KEYS = ['Digit1', 'Digit2', 'Digit3'];
-const FIRE = 'mouse0';
-const ALT = 'mouse2';
-
-/** O resto do teclado fica livre: F5, F11, volume, atalhos do sistema. */
-const GAME_KEYS = new Set([
-  ...['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'KeyR', 'KeyQ', 'KeyB', 'Space', 'ShiftLeft', 'AltLeft', 'Tab', 'Slash', 'Quote'],
-  ...SPRINT_KEYS,
-  ...SLOT_KEYS,
-]);
+const SLOTS: readonly Action[] = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5'];
+/** Atalhos do navegador na busca rápida do Firefox: o jogo engole mesmo sem usar. */
+const SWALLOWED = new Set(['Slash', 'Quote']);
 
 /** Teclado e mouse. Correr liga e desliga com um toque, então o Ctrl não fica segurado junto do W. */
 export class Controls implements LocalInput {
@@ -31,25 +23,23 @@ export class Controls implements LocalInput {
   sprint = false;
   onArsenal = () => {};
   onCamera = () => {};
+  private readonly actions = new Map<string, Action>();
+  /** Teclas apertadas agora. Duas teclas podem fazer a mesma coisa. */
   private readonly keys = new Set<string>();
-  /** Apertos desde o último tick, pra clique rápido não se perder entre dois ticks. */
-  private readonly pressed = new Set<string>();
+  /** O que foi apertado desde o último tick, pra clique rápido não se perder entre dois ticks. */
+  private readonly pressed = new Set<Action>();
   private lockedAt = 0;
   private jumpTicks = 0;
   private slot: Slot = 0;
   private lastSlot: Slot = 1;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
+    this.bind(defaultBindings());
     addEventListener('keydown', (e) => {
-      if (!this.locked) return;
-      if (!GAME_KEYS.has(e.code) || e.metaKey) return;
+      if (!this.locked || e.metaKey) return;
+      if (!this.actions.has(e.code) && !SWALLOWED.has(e.code)) return;
       e.preventDefault();
-      if (e.repeat) return;
-      if (e.code === 'Space') this.jumpTicks = JUMP_BUFFER;
-      if (SPRINT_KEYS.has(e.code)) this.sprint = !this.sprint;
-      if (e.code === 'AltLeft') this.onCamera();
-      if (e.code === 'KeyB') this.onArsenal();
-      this.press(e.code);
+      if (!e.repeat) this.press(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     document.addEventListener('mousedown', (e) => {
@@ -65,7 +55,9 @@ export class Controls implements LocalInput {
       this.lockedAt = performance.now();
     });
     document.addEventListener('wheel', () => {
-      if (this.locked) this.jumpTicks = JUMP_BUFFER;
+      if (!this.locked) return;
+      this.press('wheel');
+      this.keys.delete('wheel');
     });
     document.addEventListener('mousemove', (e) => {
       if (!this.locked) return;
@@ -77,9 +69,30 @@ export class Controls implements LocalInput {
     });
   }
 
+  bind(bindings: Bindings): void {
+    this.actions.clear();
+    for (const action of ACTION_NAMES) for (const key of bindings[action]) this.actions.set(key, action);
+    this.release();
+  }
+
+  isBound(action: Action, code: string): boolean {
+    return this.actions.get(code) === action;
+  }
+
   private press(code: string): void {
+    const action = this.actions.get(code);
+    if (!action) return;
     this.keys.add(code);
-    this.pressed.add(code);
+    this.pressed.add(action);
+    if (action === 'jump') this.jumpTicks = JUMP_BUFFER;
+    if (action === 'sprint') this.sprint = !this.sprint;
+    if (action === 'camera') this.onCamera();
+    if (action === 'arsenal') this.onArsenal();
+  }
+
+  private holds(action: Action): boolean {
+    for (const key of this.keys) if (this.actions.get(key) === action) return true;
+    return false;
   }
 
   private release(): void {
@@ -92,7 +105,7 @@ export class Controls implements LocalInput {
   }
 
   get scoreboard(): boolean {
-    return this.keys.has('Tab');
+    return this.holds('scoreboard');
   }
 
   /** Conta qual arma está na mão, pro Q saber qual era a anterior. */
@@ -103,30 +116,31 @@ export class Controls implements LocalInput {
   }
 
   private takeSlot(): number {
-    if (this.pressed.has('KeyQ')) return this.lastSlot + 1;
-    return SLOT_KEYS.findIndex((key) => this.pressed.has(key)) + 1;
+    if (this.pressed.has('lastWeapon')) return this.lastSlot + 1;
+    return SLOTS.findIndex((action) => this.pressed.has(action)) + 1;
   }
 
   read(): ReturnType<LocalInput['read']> {
-    const held = (code: string) => this.keys.has(code) || this.pressed.has(code);
-    const axis = (positive: string, negative: string) => Number(this.keys.has(positive)) - Number(this.keys.has(negative));
-    const jump = this.keys.has('Space') || this.jumpTicks > 0;
+    const held = (action: Action) => this.holds(action) || this.pressed.has(action);
+    const axis = (positive: Action, negative: Action) => Number(this.holds(positive)) - Number(this.holds(negative));
+    const jump = this.holds('jump') || this.jumpTicks > 0;
     this.jumpTicks = Math.max(0, this.jumpTicks - 1);
-    const fire = held(FIRE);
-    if (!this.keys.has('KeyW') || this.keys.has('ShiftLeft') || fire) this.sprint = false;
+    const fire = held('fire');
+    const walk = this.holds('walk');
+    if (!this.holds('forward') || walk || fire) this.sprint = false;
     const command = {
       pitch: quantizeAngle(this.look.pitch),
       input: {
-        forward: axis('KeyW', 'KeyS'),
-        right: axis('KeyD', 'KeyA'),
+        forward: axis('forward', 'back'),
+        right: axis('right', 'left'),
         yaw: quantizeYaw(this.look.yaw),
         jump,
-        crouch: this.keys.has('KeyC'),
-        walk: this.keys.has('ShiftLeft'),
+        crouch: this.holds('crouch'),
+        walk,
         sprint: this.sprint,
         fire,
-        alt: held(ALT),
-        reload: this.pressed.has('KeyR'),
+        alt: held('aim'),
+        reload: this.pressed.has('reload'),
         slot: this.takeSlot(),
       },
     };

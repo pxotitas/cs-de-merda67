@@ -1,15 +1,18 @@
+import { loadText, saveText } from '../browser/storage';
 import { canFullscreen, canHoldEscape, isFullscreen, setFullscreen } from '../browser/fullscreen';
 import type { Toast } from './toast';
 
 const ASK_TIME = 6000;
+const QUIET_KEY = 'esc-toast-off';
 
 /**
- * Em tela cheia, um Esc só pausa. O segundo, enquanto o aviso está na tela, sai dela.
+ * Em tela cheia, um Esc só pausa. O segundo, até 6 segundos depois, sai dela.
  * O F11 alterna direto.
  */
 export function bindEscape(toast: Toast, onAsk: () => void): void {
   const leave = () => void setFullscreen(false);
   let leaving = false;
+  let askedAt = -Infinity;
 
   addEventListener('keydown', (e) => {
     if (e.code === 'F11' && canFullscreen && (canHoldEscape || isFullscreen())) {
@@ -21,15 +24,18 @@ export function bindEscape(toast: Toast, onAsk: () => void): void {
     e.preventDefault();
     if (document.pointerLockElement) {
       document.exitPointerLock();
-    } else if (toast.visible) {
+    } else if (performance.now() - askedAt < ASK_TIME) {
       leaving = true;
+      askedAt = -Infinity;
       toast.hide();
       leave();
       return;
     }
-    toast.show('quer sair da tela cheia?', 'se quiser, é só apertar esc mais uma vez. se não, pode ignorar este aviso que ele some.', ASK_TIME, {
-      label: 'sair da tela cheia',
-      act: leave,
+    askedAt = performance.now();
+    if (loadText(QUIET_KEY)) return;
+    toast.show('jogo pausado', 'queria sair da tela cheia? então aperta esc de novo, por favor. se era só pra pausar, tá tudo certo.', ASK_TIME, {
+      label: 'não mostrar de novo',
+      act: () => saveText(QUIET_KEY, '1'),
     });
     onAsk();
   });

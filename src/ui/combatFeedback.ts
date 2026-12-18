@@ -2,12 +2,15 @@ import type { KillEvent } from '../combat/events';
 import type { Member } from '../net/protocol';
 import { COMBAT } from '../sim/config';
 import { find } from './dom';
+import { Silly } from './silly';
 
 const FEED_TIME = 5500;
 const FEED_SIZE = 5;
 /** Tempo entre uma morte e outra pra contar como sequência. */
 const STREAK_WINDOW = 6000;
-const STREAK_SHOWN = 1500;
+const STREAK_SHOWN = 2200;
+/** A cada tantas mortes seguidas a ovelha aparece. */
+const SHEEP_EVERY = 5;
 const STREAK_TITLES = ['', '', 'dupla!', 'tripla!', 'quadra!', 'chacina!', 'tá possuído!'];
 
 /** Avisos da briga: acerto, dano, quem matou quem e a tela de morte. */
@@ -21,7 +24,10 @@ export class CombatFeedback {
   private readonly deathText = find<HTMLElement>('#death span');
   private readonly deathIcon = find<HTMLImageElement>('#death img');
   private readonly streakTitle = find<HTMLElement>('#streak');
+  private readonly silly = new Silly();
   private streak = 0;
+  /** Mortes desde a última vez que o jogador daqui morreu. */
+  private life = 0;
   private lastKillAt = -Infinity;
   private streakTimer: ReturnType<typeof setTimeout> | undefined;
   private diedAt = 0;
@@ -44,21 +50,22 @@ export class CombatFeedback {
     this.hurtFrame.animate({ opacity: [Math.min(1, 0.45 + damage / 90), 0] }, { duration: 700, easing: 'ease-in' });
   }
 
-  /** Conta mais uma morte do jogador daqui e devolve o tamanho da sequência. */
-  countKill(): number {
+  /** Conta mais uma morte do jogador daqui e devolve quantas foram sem morrer. */
+  countKill(head: boolean): number {
+    this.life++;
+    this.silly.killWord(head);
+    if (this.life % SHEEP_EVERY === 0) this.silly.sheep();
     const now = performance.now();
     this.streak = now - this.lastKillAt < STREAK_WINDOW ? this.streak + 1 : 1;
     this.lastKillAt = now;
     const title = STREAK_TITLES[Math.min(this.streak, STREAK_TITLES.length - 1)];
     if (title) {
       this.streakTitle.textContent = title;
-      this.streakTitle.classList.remove('on');
-      void this.streakTitle.offsetWidth;
-      this.streakTitle.classList.add('on');
+      this.silly.dance(this.streakTitle);
       clearTimeout(this.streakTimer);
       this.streakTimer = setTimeout(() => (this.streakTitle.textContent = ''), STREAK_SHOWN);
     }
-    return this.streak;
+    return this.life;
   }
 
   kill({ killer, victim, weapon, head }: KillEvent, members: readonly Member[], selfId: number): void {
@@ -76,7 +83,7 @@ export class CombatFeedback {
     setTimeout(() => row.remove(), FEED_TIME);
 
     if (victim !== selfId) return;
-    this.streak = 0;
+    this.streak = this.life = 0;
     this.diedAt = performance.now();
     this.deathTitle.textContent = 'morreu';
     this.deathText.textContent = `${members.find((m) => m.id === killer)?.name ?? 'alguém'} te pegou${head ? ' na cabeça' : ''}`;
@@ -94,5 +101,7 @@ export class CombatFeedback {
   clear(): void {
     this.feed.replaceChildren();
     this.death.hidden = true;
+    this.streak = this.life = 0;
+    this.silly.clear();
   }
 }

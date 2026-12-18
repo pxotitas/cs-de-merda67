@@ -1,8 +1,8 @@
 import type { Account } from '../account/account';
 import type { AddFriendResult, Friend, OpenRoom } from '../account/client';
 import { find } from './dom';
+import { SignIn } from './signIn';
 
-const NAME_RULE = /^[A-Za-z0-9_]{3,16}$/;
 const REFRESH_MS = 15_000;
 const ADD_RESULTS: Record<AddFriendResult, string> = {
   sent: 'pedido enviado.',
@@ -20,10 +20,9 @@ interface PanelEvents {
 
 /** Página "conta e amigos". */
 export class AccountPanel {
-  private readonly signIn = find<HTMLFormElement>('#sign-in');
+  private readonly root = find<HTMLElement>('#account');
+  private readonly signIn: SignIn;
   private readonly profile = find<HTMLElement>('#profile');
-  private readonly name = find<HTMLInputElement>('#account-name');
-  private readonly password = find<HTMLInputElement>('#account-password');
   private readonly status = find<HTMLElement>('#account-status');
   private readonly list = find<HTMLElement>('#friend-list');
   private readonly adding = find<HTMLFormElement>('#add-friend');
@@ -32,11 +31,7 @@ export class AccountPanel {
     private readonly account: Account,
     private readonly events: PanelEvents,
   ) {
-    this.signIn.addEventListener('submit', (e) => {
-      e.preventDefault();
-      this.enter('entrando', () => account.signIn(this.name.value.trim(), this.password.value));
-    });
-    find('#create-account').addEventListener('click', () => this.enter('criando a conta', () => account.signUp(this.name.value.trim(), this.password.value)));
+    this.signIn = new SignIn(account);
     find('#sign-out').addEventListener('click', () => this.run('saindo', () => account.signOut()));
 
     this.onSubmit('#change-password', 'trocando a senha', async () => {
@@ -54,7 +49,7 @@ export class AccountPanel {
     this.onSubmit('#add-friend', 'procurando', async () => {
       const friend = find<HTMLInputElement>('#friend-name');
       const name = friend.value.trim();
-      if (!NAME_RULE.test(name)) return ADD_RESULTS.missing;
+      if (!name) return ADD_RESULTS.missing;
       const result = await (await account.client()).addFriend(name);
       friend.value = '';
       await this.refresh();
@@ -69,29 +64,14 @@ export class AccountPanel {
   /** Mostra o lado certo: formulário de entrada ou a conta aberta. */
   show(): void {
     const { name } = this.account;
-    this.signIn.hidden = name !== null;
-    this.profile.hidden = name === null;
-    this.adding.hidden = name === null;
-    find<HTMLElement>('#friends-hint').hidden = name !== null;
-    this.password.value = '';
+    this.root.classList.toggle('signed-out', name === null);
+    find<HTMLElement>('#sign-in').hidden = name !== null;
+    for (const part of [this.profile, this.adding, find<HTMLElement>('#friends')]) part.hidden = name === null;
+    this.signIn.reset();
     this.list.replaceChildren();
     if (!name) return;
     find('#profile-name').textContent = name;
     void this.refresh();
-  }
-
-  private enter(progress: string, action: () => Promise<void>): void {
-    if (!NAME_RULE.test(this.name.value.trim())) {
-      this.say('o nome vai de 3 a 16 letras, números ou _.');
-      this.name.focus();
-      return;
-    }
-    if (!this.password.value) {
-      this.say('falta a senha.');
-      this.password.focus();
-      return;
-    }
-    this.run(progress, action);
   }
 
   private onSubmit(selector: string, progress: string, action: () => Promise<string>): void {

@@ -7,7 +7,7 @@ import { saveSettings, type NumberSetting, type Settings, type ToggleSetting } f
 
 const TOGGLES: ToggleSetting[] = [
   'stretch',
-  'fried',
+  'pirate',
   'crisp',
   'shadows',
   'antialias',

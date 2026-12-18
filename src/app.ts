@@ -3,6 +3,7 @@ import { isFullscreen, setFullscreen } from './browser/fullscreen';
 import { lockMouse } from './browser/mouse';
 import { keepAwake } from './browser/wakeLock';
 import { CombatPresenter } from './combatPresenter';
+import type { Bindings } from './input/bindings';
 import { Controls } from './input/controls';
 import { FrameLoop } from './loop';
 import type { GameMap } from './map/types';
@@ -59,6 +60,7 @@ export interface App {
   switchTeam(): void;
   kick(id: number): void;
   applySettings(): void;
+  setBindings(bindings: Bindings): void;
 }
 
 export async function createApp(settings: Settings, menu: Menu, audio: GameAudio, events: AppEvents): Promise<App> {
@@ -335,7 +337,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     document.exitPointerLock();
   };
   addEventListener('keydown', (e) => {
-    if (e.code === 'KeyB' && !e.repeat && started && !controls.locked && menu.page === 'arsenal') void play();
+    if (controls.isBound('arsenal', e.code) && !e.repeat && started && !controls.locked && menu.page === 'arsenal') void play();
   });
 
   return {
@@ -354,6 +356,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     },
     switchTeam: () => room?.switchTeam(),
     kick: (id) => room?.kick(id),
+    setBindings: (bindings) => controls.bind(bindings),
     applySettings() {
       if (settings.antialias !== antialiasAtStart) {
         location.reload();

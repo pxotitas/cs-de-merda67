@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Joguinho de tiro 3D no navegador, feito pra jogar com os amigos." />
-    <meta name="theme-color" content="#1c1917" />
+    <meta name="theme-color" content="#0e0908" />
     <meta property="og:title" content="shitty fps shooter" />
     <meta property="og:description" content="abre e joga, sem instalar nada." />
     <meta property="og:image" content="https://shitty-fps.vercel.app/maps/capa.jpg" />
@@ -33,6 +33,7 @@
       <div id="hurt" aria-hidden="true"><i></i></div>
       <ol id="feed" aria-label="mortes"></ol>
       <div id="streak" aria-live="polite"></div>
+      <div id="silly" aria-hidden="true"></div>
       <div id="vitals">
         <div id="health"><strong>100</strong><span class="meter"><i></i></span></div>
         <div id="weapon">
@@ -58,7 +59,7 @@
     <aside id="toast" class="panel" role="status" hidden>
       <strong></strong>
       <p></p>
-      <button type="button" class="solid"></button>
+      <button type="button" class="quiet"></button>
     </aside>
 
     <main id="menu" data-state="home">
@@ -156,23 +157,42 @@
         <div id="characters"></div>
       </section>
 
-      <section id="account" class="page panel sheet" aria-label="conta e amigos" hidden>
+      <section id="account" class="page panel sheet signed-out" aria-label="conta e amigos" hidden>
         <form id="sign-in">
-          <h2>sua conta</h2>
-          <p>guarda suas opções, armas e personagem, e libera lista de amigos e salas abertas. não pede e-mail.</p>
-          <div class="field">
-            <label for="account-name">nome</label>
-            <input id="account-name" type="text" minlength="3" maxlength="16" autocomplete="username" spellcheck="false" />
+          <img src="/ui/ovelha.webp" alt="" width="132" height="132" />
+          <div id="sign-dots" aria-hidden="true"></div>
+          <div data-step="choose">
+            <h2>bora guardar suas tralhas?</h2>
+            <p>com conta, suas opções, teclas, armas e personagem vão junto pra qualquer PC. libera também amigos e salas abertas. não pede e-mail.</p>
+            <button id="choose-create" type="button" class="solid big">criar uma conta</button>
+            <button id="choose-enter" type="button" class="quiet">já tenho conta</button>
           </div>
-          <div class="field">
-            <label for="account-password">senha</label>
-            <input id="account-password" type="password" autocomplete="current-password" />
+          <div data-step="name" hidden>
+            <h2 id="name-question"></h2>
+            <div class="field">
+              <label for="account-name">nome</label>
+              <input id="account-name" type="text" maxlength="16" autocomplete="username" spellcheck="false" />
+            </div>
           </div>
-          <div class="actions">
-            <button id="enter-account" type="submit" class="solid">entrar</button>
-            <button id="create-account" type="button" class="quiet">criar conta nova</button>
+          <div data-step="password" hidden>
+            <h2 id="password-question"></h2>
+            <div class="field">
+              <label for="account-password">senha</label>
+              <input id="account-password" type="password" autocomplete="current-password" />
+            </div>
+            <p id="strength" data-level="0"><i></i><i></i><i></i><span></span></p>
+            <div class="field" id="again-field">
+              <label for="account-again">de novo, pra conferir</label>
+              <input id="account-again" type="password" autocomplete="new-password" />
+            </div>
+            <label class="check">mostrar a senha <input id="show-password" type="checkbox" /></label>
+            <p class="warning" id="sign-warning">sem e-mail não dá pra recuperar senha esquecida. anote a sua, e não use uma de outro site.</p>
           </div>
-          <p class="warning">sem e-mail não dá pra recuperar senha esquecida. anote a sua, e não use uma de outro site.</p>
+          <div id="sign-nav" class="actions" hidden>
+            <button id="sign-back" type="button" class="quiet">voltar</button>
+            <button id="sign-next" type="submit" class="solid">próximo</button>
+          </div>
+          <p id="sign-status" role="status"></p>
         </form>
         <div id="profile" hidden>
           <h2 id="profile-name"></h2>
@@ -204,9 +224,8 @@
             </form>
           </details>
         </div>
-        <div id="friends">
+        <div id="friends" hidden>
           <h2>amigos</h2>
-          <p id="friends-hint">entre na sua conta pra ter lista de amigos.</p>
           <form id="add-friend" hidden>
             <div class="field join">
               <label for="friend-name">adicionar pelo nome</label>
@@ -239,7 +258,7 @@
             <output for="viewDistance"></output>
             <input id="viewDistance" type="range" min="25" max="170" step="5" />
           </div>
-          <label class="check">filtro de CD pirata <input name="fried" type="checkbox" /></label>
+          <label class="check">filtro de CD pirata (cores estouradas) <input name="pirate" type="checkbox" /></label>
           <label class="check">sombras <input name="shadows" type="checkbox" /></label>
           <label class="check">pixels aparentes <input name="crisp" type="checkbox" /></label>
           <label class="check">esticar a imagem na tela toda <input name="stretch" type="checkbox" /></label>
@@ -266,29 +285,20 @@
       <section id="keys" class="page panel sheet" aria-label="controles" hidden>
         <div>
           <h2>teclas</h2>
-          <dl>
-            <div><dt>andar</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
-            <div><dt>correr (liga e desliga)</dt><dd><kbd>ctrl</kbd><kbd>X</kbd></dd></div>
-            <div><dt>andar em silêncio</dt><dd><kbd>shift</kbd></dd></div>
-            <div><dt>atirar</dt><dd><kbd>clique</kbd></dd></div>
-            <div><dt>luneta, ou golpe forte da faca</dt><dd><kbd>botão direito</kbd></dd></div>
-            <div><dt>recarregar</dt><dd><kbd>R</kbd></dd></div>
-            <div><dt>principal, pistola e faca</dt><dd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></dd></div>
-            <div><dt>arma anterior</dt><dd><kbd>Q</kbd></dd></div>
-            <div><dt>arsenal</dt><dd><kbd>B</kbd></dd></div>
-            <div><dt>câmera: 1ª, 3ª e 2ª pessoa</dt><dd><kbd>alt</kbd></dd></div>
-            <div><dt>placar</dt><dd><kbd>tab</kbd></dd></div>
-            <div><dt>pular</dt><dd><kbd>espaço</kbd><kbd>roda</kbd></dd></div>
-            <div><dt>agachar</dt><dd><kbd>C</kbd></dd></div>
-            <div><dt>pausar, ou sair da tela cheia apertando de novo</dt><dd><kbd>esc</kbd></dd></div>
-            <div><dt>tela cheia</dt><dd><kbd>F11</kbd></dd></div>
-            <div><dt>fps e posição</dt><dd><kbd>F3</kbd></dd></div>
-          </dl>
+          <p>clique numa linha pra trocar a tecla.</p>
+          <ul id="bindings"></ul>
+          <p id="keys-hint" role="status"></p>
+          <button id="reset-keys" type="button" class="quiet">voltar tudo pro padrão</button>
+          <p>fixas: esc pausa, F11 liga a tela cheia e F3 mostra fps e posição.</p>
           <p>em janela, prefira o X pra correr: no navegador, ctrl+W fecha a aba.</p>
         </div>
         <div>
           <h2>tiro</h2>
-          <p>parado ou agachado a mira fecha. correndo e pulando ela abre, e a cruz mostra o quanto. tiro na cabeça vale quatro vezes mais, e na perna vale menos.</p>
+          <p>segure o botão de mirar: a mira fecha e você anda mais devagar. tiro na cabeça vale quatro vezes mais, e na perna vale menos.</p>
+          <h3>a arma pinou</h3>
+          <p>às vezes ela trava. aperte recarregar pra destravar, ou troque de arma. as baratas pinam mais.</p>
+          <h3>peso</h3>
+          <p>arma pesada deixa você lento. na faca você corre mais.</p>
           <h2>movimento</h2>
           <h3>bhop</h3>
           <p>segure W e espaço. cada pulo emendado sai mais rápido, e a mira faz a curva.</p>
@@ -301,7 +311,8 @@
 
       <section id="credits" class="page panel" aria-label="créditos" hidden>
         <h2>créditos</h2>
-        <p>o jogo é feito por um grupo de amigos, e só existe porque essa gente aqui deixou usar o trabalho dela.</p>
+        <ul id="crew"></ul>
+        <p>e só existe porque essa gente aqui deixou usar o trabalho dela:</p>
         <div id="credit-list"></div>
       </section>
     </main>

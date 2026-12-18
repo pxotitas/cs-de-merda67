@@ -6,7 +6,7 @@ import { RESOLUTIONS, type Resolution } from '../render/resolution';
 export interface Settings {
   graphics: Graphics;
   /** Filtro de imagem de CD pirata. */
-  fried: boolean;
+  pirate: boolean;
   sensitivity: number;
   volume: number;
   resolution: Resolution;
@@ -29,7 +29,7 @@ export type ToggleSetting = KeysOf<boolean>;
 const KEY = 'settings';
 const DEFAULTS: Settings = {
   graphics: 'médio',
-  fried: true,
+  pirate: false,
   sensitivity: 1,
   volume: 0.6,
   resolution: 'auto',

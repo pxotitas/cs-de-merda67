@@ -1,6 +1,8 @@
-import '@fontsource/amarante/latin-400.css';
-import '@fontsource/averia-serif-libre/latin-400.css';
-import '@fontsource/averia-serif-libre/latin-700.css';
+import '@fontsource/caesar-dressing/latin-400.css';
+import '@fontsource/comic-neue/latin-400.css';
+import '@fontsource/comic-neue/latin-700.css';
+import '@fontsource/emilys-candy/latin-400.css';
+import '@fontsource/mystery-quest/latin-400.css';
 import './ui/style.css';
 import { Account } from './account/account';
 import { createGate } from './account/gate';
@@ -15,6 +17,7 @@ import { fillCredits } from './ui/credits';
 import { bindEscape } from './ui/escapeKey';
 import { AccountPanel } from './ui/accountPanel';
 import { showFailure } from './ui/failure';
+import { KeysForm } from './ui/keysForm';
 import { bindMapPicker } from './ui/mapPicker';
 import { Menu } from './ui/menu';
 import { RoomPanel } from './ui/roomPanel';
@@ -27,6 +30,7 @@ import { bindUiSounds } from './ui/uiSounds';
 async function start(): Promise<void> {
   const settings = loadSettings();
   const form = bindSettings(settings);
+  const keys = new KeysForm();
   const audio = new GameAudio();
   bindUiSounds(document.body, audio);
   fillCredits();
@@ -104,6 +108,7 @@ async function start(): Promise<void> {
   };
   account.onSettings = () => {
     form.reload(loadSettings());
+    keys.refresh();
     app?.reloadChoices();
   };
   account.resume().catch((error: Error) => accountPanel.say(error.message));
@@ -126,6 +131,8 @@ async function start(): Promise<void> {
       panel.say(reason);
     },
   });
+  app.setBindings(keys.bindings);
+  keys.onChange = (bindings) => app!.setBindings(bindings);
   app.applySettings();
   form.onChange(() => app!.applySettings());
   app.loadMap(wanted);

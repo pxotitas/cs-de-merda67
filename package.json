@@ -14,8 +14,10 @@
     "check": "tsc --noEmit && vitest run && vite build"
   },
   "dependencies": {
-    "@fontsource/amarante": "^5.3.1",
-    "@fontsource/averia-serif-libre": "^5.3.1",
+    "@fontsource/caesar-dressing": "^5.3.1",
+    "@fontsource/comic-neue": "^5.3.1",
+    "@fontsource/emilys-candy": "^5.3.1",
+    "@fontsource/mystery-quest": "^5.3.1",
     "@supabase/supabase-js": "^2.120.1",
     "peerjs": "^1.5.5",
     "three": "^0.187.0"

@@ -8,6 +8,14 @@ interface Credit {
 }
 
 /** Tudo que veio de fora. A lista completa, com o que mudamos, está em docs/CREDITOS.md. */
+/** Quem faz o jogo. */
+const CREW = [
+  ['pxotitas', 'dona, ideia e direção'],
+  ['reeck', 'da casa'],
+  ['nafamato', 'da casa'],
+  ['ale', 'da casa'],
+] as const;
+
 const CREDITS: readonly { title: string; items: readonly Credit[] }[] = [
   {
     title: 'arte',
@@ -29,8 +37,10 @@ const CREDITS: readonly { title: string; items: readonly Credit[] }[] = [
   {
     title: 'letras',
     items: [
-      { what: 'Amarante', who: 'Karolina Lach', license: 'OFL 1.1', url: 'https://fonts.google.com/specimen/Amarante' },
-      { what: 'Averia Serif Libre', who: 'Dan Sayers', license: 'OFL 1.1', url: 'https://fonts.google.com/specimen/Averia+Serif+Libre' },
+      { what: 'Comic Neue', who: 'Craig Rozynski e Hrant Papazian', license: 'OFL 1.1', url: 'https://fonts.google.com/specimen/Comic+Neue' },
+      { what: 'Caesar Dressing', who: 'Open Window', license: 'OFL 1.1', url: 'https://fonts.google.com/specimen/Caesar+Dressing' },
+      { what: 'Mystery Quest', who: 'Sideshow', license: 'OFL 1.1', url: 'https://fonts.google.com/specimen/Mystery+Quest' },
+      { what: 'Emilys Candy', who: 'Neapolitan', license: 'OFL 1.1', url: 'https://fonts.google.com/specimen/Emilys+Candy' },
     ],
   },
   {
@@ -53,6 +63,13 @@ const CREDITS: readonly { title: string; items: readonly Credit[] }[] = [
 ];
 
 export function fillCredits(): void {
+  find('#crew').replaceChildren(
+    ...CREW.map(([name, role]) => {
+      const person = document.createElement('li');
+      person.append(Object.assign(document.createElement('strong'), { textContent: name }), role);
+      return person;
+    }),
+  );
   find('#credit-list').replaceChildren(
     ...CREDITS.map(({ title, items }) => {
       const group = document.createElement('section');

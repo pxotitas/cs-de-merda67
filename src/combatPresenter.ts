@@ -20,6 +20,8 @@ const LOUDNESS: Record<ShotSound, [gain: number, reach: number]> = {
   sniper: [0.9, 22],
   knife: [0.5, 2],
 };
+/** Um por morte sem morrer, na ordem. Da nona em diante repete o último. */
+const KILL_SOUNDS = ['kill_1', 'kill_2', 'kill_3', 'kill_4', 'kill_5', 'kill_6', 'kill_7', 'kill_8', 'kill_9'] as const;
 const STEP_LENGTH = 2.1;
 const RELOAD_SOUND_LENGTH = 0.75;
 
@@ -81,9 +83,8 @@ export class CombatPresenter implements CombatHooks {
     this.feedback.kill(kill, members, selfId);
     if (kill.killer === selfId) {
       this.feedback.hit('kill');
-      const streak = this.feedback.countKill();
-      if (streak === 2) this.audio.play('voice_combo', { gain: 0.8 });
-      if (streak > 2) this.audio.play('voice_multi', { gain: 0.8, pitch: Math.min(1.3, 0.94 + streak * 0.04) });
+      const life = this.feedback.countKill(kill.head);
+      this.audio.play(KILL_SOUNDS[Math.min(life, KILL_SOUNDS.length) - 1], { gain: 0.7 });
     }
     if (kill.victim === selfId && Math.random() < 0.35) this.audio.play('voice_loser', { gain: 0.7 });
     const at = others.find((other) => other.id === kill.victim);

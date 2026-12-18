@@ -6,6 +6,7 @@ import {
   RepeatWrapping,
   SRGBColorSpace,
   TextureLoader,
+  type Texture,
 } from 'three';
 import { ARRAY_TEXTURES, POSTERS, SCREEN, type PictureMaterial } from './materials';
 import { CHARACTERS } from '../sim/characters';
@@ -22,6 +23,8 @@ export interface Assets {
   /** Uma camada por personagem, e no fim os coletes azul e vermelho. */
   skins: DataArrayTexture;
   pictures: Map<PictureMaterial, MeshBasicMaterial>;
+  sun: Texture;
+  moon: Texture;
 }
 
 async function loadPixels(url: string): Promise<Uint8ClampedArray> {
@@ -100,13 +103,15 @@ export async function loadAssets(): Promise<Assets> {
     texture.colorSpace = SRGBColorSpace;
     return texture;
   };
-  const [blocks, skins, ...posters] = await Promise.all([
+  const [blocks, skins, sun, moon, ...posters] = await Promise.all([
     loadBlocks(),
     loadSkins(),
+    loader.loadAsync('/sky/sun.webp'),
+    loader.loadAsync('/sky/moon.webp'),
     ...POSTERS.map((name) => load(`/posters/${name}.jpg`)),
   ]);
   const pictures = new Map<PictureMaterial, MeshBasicMaterial>();
   POSTERS.forEach((name, i) => pictures.set(name, new MeshBasicMaterial({ map: posters[i], color: '#d8d8d8' })));
   pictures.set(SCREEN, new MeshBasicMaterial({ map: createScreenTexture() }));
-  return { blocks, skins, pictures };
+  return { blocks, skins, pictures, sun, moon };
 }
