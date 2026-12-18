@@ -22,11 +22,14 @@ const HOLD: Record<WeaponKind, readonly [number, number, number]> = {
   sniper: [0.18, 0.42, -0.46],
   lançador: [0.2, 0.46, -0.4],
   arco: [0.02, 0.5, -0.34],
-  faca: [0.3, 0.28, -0.45],
+  faca: [0.36, 0.3, -0.42],
   granada: [0.3, 0.42, -0.42],
   bugiganga: [0.24, 0.3, -0.45],
   cenário: [0, 0, 0],
 };
+/** Lâmina inclinada pra cima, e quanto o golpe desce e avança. */
+const BLADE_TILT = 0.5;
+const SLASH = { turn: 1.5, reach: 0.22 };
 /** Agachado: pernas abertas e encolhidas, até dar a altura do jogador agachado. */
 const CROUCH_HIP = BODY.hip - (PLAYER.height - PLAYER.crouchHeight) * 0.84;
 const CROUCH_SPLAY = 0.85;
@@ -108,12 +111,14 @@ export class AvatarRig {
     const { support } = modelOf(weapon);
     const shoulder = new Vector3(0, BODY.shoulder, 0);
     const tilt = pitch * 0.88 + bend;
-    const grip = new Vector3(...HOLD[WEAPONS[weapon].kind]).sub(shoulder);
-    grip.z += this.kick * 0.08;
+    const { kind } = WEAPONS[weapon];
+    const blade = kind === 'faca';
+    const grip = new Vector3(...HOLD[kind]).sub(shoulder);
+    grip.z += this.kick * (blade ? -SLASH.reach : 0.08);
     grip.y += bob * 0.015;
     grip.applyAxisAngle(RIGHT, tilt).add(shoulder);
     this.weapon.position.copy(grip);
-    this.weapon.rotation.set(tilt + this.kick * 0.14, 0, 0);
+    this.weapon.rotation.set(tilt + (blade ? BLADE_TILT - this.kick * SLASH.turn : this.kick * 0.14), 0, 0);
 
     const reach = (joint: Object3D, target: Vector3) => {
       const way = target.clone().sub(joint.position);
@@ -123,7 +128,7 @@ export class AvatarRig {
     reach(armRight, grip.clone().add(new Vector3(0.02, -0.05, 0.02)));
     if (support) {
       const hand = new Vector3(...support).multiplyScalar(GUN_SCALE).applyEuler(this.weapon.rotation);
-      reach(armLeft, hand.add(grip).add(new Vector3(-0.05, -0.06, 0)));
+      reach(armLeft, hand.add(grip).add(blade ? new Vector3(-0.02, -0.05, 0.02) : new Vector3(-0.05, -0.06, 0)));
     } else {
       armLeft.scale.y = 1;
       armLeft.rotation.set(0.15 + bob * 0.9 + this.air * 0.5, 0, -0.1 - this.air * 0.7);

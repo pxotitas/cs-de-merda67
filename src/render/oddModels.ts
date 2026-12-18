@@ -12,7 +12,9 @@ const dagger = (x: number) => ({
   handle: plate(0.022, [[-0.03, 0.013], [0.07, 0.013], [0.07, -0.013], [-0.03, -0.013]], x),
   ball: bar(0.026, 0.028, 0.02, x, 0, 0.078),
 });
-const twins = () => [dagger(0), dagger(-0.4)];
+/** Distância entre as duas mãos. */
+const TWIN_GAP = 0.52;
+const twins = () => [dagger(0), dagger(-TWIN_GAP)];
 
 /** Armas que não existem em loja nenhuma. Mesma origem e direção de WEAPON_MODELS. */
 export const ODD_MODELS: Record<string, WeaponModel> = {
@@ -51,7 +53,7 @@ export const ODD_MODELS: Record<string, WeaponModel> = {
     ],
   },
   gemeas: {
-    support: null,
+    support: [-TWIN_GAP, 0, 0],
     muzzle: [0, -0.28],
     parts: () => [
       ['blade', 1.1, ...twins().map((d) => d.blade)],
