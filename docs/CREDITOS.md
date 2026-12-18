@@ -8,7 +8,7 @@ Todo arquivo de terceiros precisa estar listado aqui antes de entrar no repo.
 |---|---|---|---|
 | `cobblestone`, `cobblestone_mossy`, `dirt`, `golden_poppy`, `grass`, `grass_top`, `mushroom_red`, `oak_log_side`, `oak_log_top`, `oak_planks`, `sand`, `stone`, `stone_bricks`, `stone_bricks_mossy`, `triplet_lily` | ARoachIFoundOnMyPillow (sola9), com JoeEnderman | CC0 no OpenGameArt; repositório de origem em MIT | [OpenGameArt](https://opengameart.org/content/more-blocks), [GitHub](https://github.com/sola9/cube_game) |
 | `dark_planks` | Versão escurecida de `oak_planks` | CC0 | Este projeto |
-| `books`, `burlap`, `camo`, `clay`, `glove`, `hay`, `lantern`, `leaves`, `metal`, `plaster`, `roof_tiles`, `sandstone`, `sandstone_bricks`, `skin`, `water`, `wool_*` | Feitas pra este projeto | MIT, igual ao código | Este projeto |
+| `barrel`, `books`, `burlap`, `crate`, `camo`, `clay`, `glove`, `hay`, `lantern`, `leaves`, `metal`, `plaster`, `roof_tiles`, `sandstone`, `sandstone_bricks`, `skin`, `water`, `wool_*` | Feitas pra este projeto | MIT, igual ao código | Este projeto |
 
 ## Memes (`public/posters` e `public/video`)
 

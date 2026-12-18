@@ -1,4 +1,4 @@
-# cs de merda
+# cs do claude
 
 FPS 3D de navegador inspirado em Counter-Strike, pra um grupo de amigos jogar junto. Várias pessoas mexem neste repo, cada uma com o próprio Claude, então a documentação é a memória compartilhada do projeto.
 
@@ -22,14 +22,15 @@ Responda em português do Brasil. Quem está pedindo pode ser iniciante: expliqu
 ## Estrutura
 
 ```
-src/main.ts     entrada: confere o WebGL e mostra falhas de abertura
-src/app.ts      liga as partes e roda o loop de quadros
+src/main.ts     entrada: abre o menu na hora e carrega o resto por trás
+src/app.ts      liga as partes do jogo
+src/loop.ts     loop de quadros, com e sem vsync
 src/game.ts     loop de ticks fixos, respawn e sons do jogador local
 src/sim/        regras do jogo: movimento, colisão e surf
 src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
 src/map/        um arquivo por mapa, lista em index.ts e barreira em world.ts
 src/render/     Three.js: cena, céu, materiais, câmera, braços e telão
-src/browser/    tela cheia, tela sempre acesa e link
+src/browser/    tela cheia, mouse, tela sempre acesa e link
 src/input/      teclado e mouse
 src/audio/      sons
 src/ui/         menu, opções, HUD, radar e painel do F3
@@ -43,7 +44,7 @@ public/         texturas e sons
 - **A simulação anda em ticks de 1/60 s** (`TICK`). Nunca use o tempo do quadro em regra de jogo.
 - **O host manda.** Dano, vida, placar e posição final saem dele. O cliente envia teclas e mira, nunca "acertei fulano".
 - **Aleatório do mapa usa `seeded()`**, pra todos verem o mesmo mapa.
-- **Desempenho:** a referência é uma Intel HD 6000. Peças com o mesmo material viram uma malha só em `mapMesh.ts`. Não adicione luz dinâmica nem sombra atualizada por quadro.
+- **Desempenho:** a referência é uma Intel HD 6000. Leia `docs/DESEMPENHO.md` antes de mexer em `src/render/`. Nada de luz dinâmica, sombra por quadro ou material do Three com luz no mapa.
 - **Nada tirado do CS ou do Minecraft:** modelos, sons, texturas e mapas são próprios ou de licença livre, e entram em `docs/CREDITOS.md`. Os memes dos quadros e do telão são a única exceção, pedida pela dona do projeto.
 
 ## Convenções
@@ -58,12 +59,14 @@ public/         texturas e sons
 
 ## Armadilhas conhecidas
 
-- Agachar é no C porque Ctrl+W fecha a aba. O Ctrl só funciona em tela cheia no Chrome e no Edge, onde dá pra segurar essas teclas.
+- Agachar é no C porque Ctrl+W fecha a aba. O Ctrl só vale com "usar Esc e Ctrl dentro do jogo" ligado, em tela cheia. Vem desligado porque no Wayland isso também corta volume e atalhos do sistema.
+- Peça a trava do mouse **antes** da tela cheia. Entrar em tela cheia gasta a permissão que o clique deu.
+- `renderer.setPixelRatio` é sempre 1: o tamanho real vem de `src/render/resolution.ts`.
 - Rampa com inclinação acima de `MOVE.surfSlope` vira surf: ninguém para em pé nela. Pra rampa de andar, fique abaixo disso.
 - Os números de `MOVE` mudam até onde se pula. Se mexer, os testes de `rampas` dizem se os percursos ainda funcionam.
 - O navegador recusa travar o mouse por cerca de 1 segundo depois do Esc. O menu já avisa.
 - Som só toca depois de um clique (`audio.unlock()`).
-- As sombras são calculadas uma vez só. Se mexer no mapa durante o jogo, marque `shadowMap.needsUpdate`.
+- Sombra, fundo e faces escondidas são calculados uma vez, em `Stage.setMap`. Parede que abre ou quebra precisa ficar fora da malha do mapa.
 - Escadas têm collider de rampa lisa, de propósito, pra câmera não tremer.
 - Sem GPU (container, CI) o jogo roda a poucos fps. Isso não mede desempenho real.
 

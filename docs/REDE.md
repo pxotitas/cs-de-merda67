@@ -16,7 +16,7 @@ O PeerJS usa um servidor público só pra apresentar os navegadores. Depois os d
 
 ## Entrar na sala
 
-1. O host gera um código curto, como `K7QF`, e registra o peer `csdm67-K7QF`.
+1. O host gera um código curto, como `K7QF`, e registra o peer `csdc-K7QF`.
 2. O convite é o link do site com `#K7QF` no final.
 3. Quem abre o link escolhe um nome e conecta.
 4. O host confere a versão do protocolo e responde com id, time e estado atual. Versão diferente recebe um aviso pra recarregar a página.

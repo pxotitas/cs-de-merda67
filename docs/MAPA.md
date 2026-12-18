@@ -30,7 +30,7 @@ Você edita só a metade azul (z positivo). `bothHalves` gera a vermelha girando
 3. `ground: null` faz um mapa suspenso. Quem cai abaixo de `voidY` volta pro spawn.
 4. Preencha `posterSpots` com pelo menos 6 paredes livres de 1,4 m.
 5. Coloque um telão (`picture` com `image: 'baldi'`) perto de cada spawn.
-6. Registre em `src/map/index.ts` e salve uma miniatura 480×252 em `public/maps/<id>.jpg`.
+6. Registre em `src/map/index.ts` e salve em `public/maps` a arte do menu (`<id>.webp`, 1600×900) e a miniatura (`<id>-mini.webp`, 320×240).
 
 Medidas úteis:
 
@@ -67,6 +67,7 @@ Moita, cerca viva, mato, tapete e caminho no chão não têm colisão.
 1. Copie um arquivo simples de `src/pieces/`, como `barrel.ts`.
 2. Escreva `colliders` (as caixas que seguram o jogador) e `build` (as formas visíveis), com origem no centro da base.
 3. Registre em `src/pieces/index.ts`: no tipo `Piece` e na lista `KINDS`.
+4. Se ela for um bloco cheio e sem frestas, coloque em `FILLED`, em `src/render/hiddenFaces.ts`, pra esconder as faces que tampa.
 
 Use as formas de `geometry.ts`:
 
@@ -81,7 +82,7 @@ A ideia do visual é pixel art em formas variadas. Se a peça nova parece só um
 PNG de 16×16 em `public/textures`, com bordas que se repetem sem emenda. Pra adicionar:
 
 1. Salve o PNG com nome em `snake_case`.
-2. Coloque o nome em `src/render/materials.ts`: `SOLID` pra comum, `CUTOUT` pra transparente, `GLOWING` pra coisa que brilha.
+2. Coloque o nome em `src/render/materials.ts`: `BLOCK_TEXTURES` pra comum, `CUTOUT` pra transparente, `GLOWING` pra coisa que brilha.
 3. Registre a origem em `CREDITOS.md`.
 
 ## Sons
