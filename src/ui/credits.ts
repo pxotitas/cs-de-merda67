@@ -29,7 +29,9 @@ const CREDITS: readonly { title: string; items: readonly Credit[] }[] = [
     items: [
       { what: 'sons do menu (Interface Sounds)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/interface-sounds' },
       { what: 'narrador (Voiceover Pack: Fighter)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/voiceover-pack-fighter' },
-      { what: 'comida (RPG Audio)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/rpg-audio' },
+      { what: 'explosões (Sci-fi Sounds)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/sci-fi-sounds' },
+      { what: 'vinhetas de round (Music Jingles)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/music-jingles' },
+      { what: 'comida, arco e trava da arma (RPG Audio)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/rpg-audio' },
       { what: 'pulo, queda, passos e morte (Starter Kit FPS)', who: 'Kenney', license: 'CC0', url: 'https://github.com/KenneyNL/Starter-Kit-FPS' },
       { what: 'som ambiente (Starter Kit City Builder)', who: 'Kenney', license: 'CC0', url: 'https://github.com/KenneyNL/Starter-Kit-City-Builder' },
     ],

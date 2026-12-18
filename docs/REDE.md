@@ -31,10 +31,13 @@ O PeerJS usa um servidor público só pra apresentar os navegadores. Depois os d
 
 ## Entrar na sala
 
-1. O host gera um código curto, como `K7QF`, e registra o peer `csdc-K7QF`.
-2. O convite é o link do site com `#K7QF` no final.
-3. Quem entra manda `hello` com a versão do protocolo e o nome.
-4. O host responde `welcome` (id, mapa, semente dos quadros e lista) ou `reject` (sala cheia ou versão diferente).
+1. O host gera um código de 6 caracteres, como `K7QF2M`.
+2. O convite é o link do site com o código no final.
+3. Quem entra manda `hello` com a versão do protocolo, o nome, o personagem e, se tiver conta, um **bilhete** de uso único.
+4. O host troca o bilhete pelo nome da conta no Supabase. Assim ninguém se passa por outra pessoa.
+5. O host responde `welcome` (id, mapa, semente dos quadros e lista) ou `reject` (cheia, versão diferente, expulso ou só pra amigos).
+
+Sala privada não fala com o Supabase. Salas pra amigos e públicas aparecem na lista, por `src/account/gate.ts`.
 
 ## Dois canais por jogador
 
@@ -63,10 +66,26 @@ No PeerJS 1.5, `reliable: false` desliga a **ordem**, mas ainda reenvia pacotes 
 
 O limite de 350 ms cobre 100 ms da interpolação mais uns 250 ms de ping. Quem estiver pior que isso precisa mirar na frente do alvo.
 
+## O que voa e o que quebra
+
+`src/combat/arena.ts` roda só no host e cuida de foguete, granada, flecha, barril e do que cai deles. No snapshot vão:
+
+| Campo | O que é |
+|---|---|
+| `flying` | Projéteis no ar: id, arma e posição |
+| `blasts` | Explosões recentes. Repetem por 24 ticks, caso um pacote se perca, e o convidado ignora id repetido |
+| `broken` | Barris quebrados. Os dois lados tiram a colisão deles com `BarrelField` |
+| `drops` | Munição, curativo e granada no chão |
+| `snacks` | Um bit por comida já comida |
+| `match` | Fase, round, tempo e placar |
+
+O empurrão da explosão chega pelo próprio estado do jogador, como uma correção.
+
 ## Cuidados
 
 - **Mudou mensagem, mapa ou física?** Aumente `PROTOCOL_VERSION`. Sem isso, quem está com a página antiga aberta entra na sala e fica tremendo.
-- **Nunca confie no cliente.** `readCommands` e `readHello` descartam o que vier torto, e o `budget` em `hostSession.ts` impede mandar entradas a mais pra correr mais rápido.
+- **Nunca confie no cliente.** `readCommands` e `readHello` descartam o que vier torto, o host aceita até 90 mensagens por segundo de cada um, e o `budget` em `hostSession.ts` impede mandar entradas a mais pra correr mais rápido.
+- **O convidado também não confia no host.** `readHostEvent` e `readSnapshot` conferem tudo antes de usar.
 - **Janela coberta ou minimizada:** o navegador para de desenhar. O `BackgroundTicker` assume depois de 50 ms sem quadro.
 - **Pausa:** numa sala, o menu não para a partida. Sozinho, para.
 - **Redes difíceis:** CGNAT e redes de escola podem bloquear a conexão direta. O PeerJS traz servidores TURN públicos por padrão, sem garantia. Se alguém do grupo não conectar, teste outro TURN antes de mexer no resto.

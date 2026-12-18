@@ -2,7 +2,9 @@
 
 ## Objetivo
 
-Um jogo no estilo Counter-Strike que abre por link no navegador, pra jogar com os amigos. Pode ser simples, mas tem que funcionar. Meta: partidas de até 10 pessoas, 5 contra 5, em PC com teclado e mouse.
+Um jogo de tiro com cara própria que abre por link no navegador, pra jogar com os amigos. Pode ser simples, mas tem que funcionar. Meta: partidas de até 10 pessoas, 5 contra 5, em PC com teclado e mouse.
+
+Começou inspirado no Counter-Strike, mas a ideia **não é ser um CS**: é um jogo único, bobo e brasileiro, com armas, mapas e humor próprios.
 
 ## Decisões
 
@@ -15,22 +17,31 @@ Um jogo no estilo Counter-Strike que abre por link no navegador, pra jogar com o
 | P2P, com um jogador de host | Sem servidor pra pagar ou manter |
 | PeerJS pra conectar | Já traz o servidor público que apresenta os jogadores entre si |
 | Vercel | Entrega os arquivos do site. A partida não passa por ela |
-| Armas com nome e desenho próprios | Nada de copiar o CS, e os nomes combinam com o jogo. As 18 são montadas por código, sem arquivo de modelo |
-| Mata-mata em times, com arma livre | Dá pra jogar já, sem esperar rounds e dinheiro da fase 4 |
+| Armas com nome e desenho próprios | Nada de copiar outro jogo. São montadas por código, sem arquivo de modelo |
+| Mata-mata ou eliminação, com arma livre | Quem cria a sala escolhe modo, rounds, tempo e se troca de mapa. Dinheiro ficou de fora por enquanto |
 | A cruz mostra a abertura real da mira | Ela usa a mesma conta do tiro. O recuo também mexe a câmera, então a bala sai onde a cruz está |
 | Bonecos de treino sozinho | Dá pra testar arma sem chamar ninguém |
 | Texturas do Pixel Perfection | As geradas por código pareciam artificiais. Essas são desenhadas à mão, combinam entre si e têm licença livre |
-| Interface moderna em blocos | Painéis escuros cor de pedra, âmbar como único destaque e canto cortado em degraus. As abas e o botão de jogar seguem a organização do CS atual |
+| Interface cavalaria da resenha | Pedido da dona: letras no estilo Comic Sans, Papyrus, Jokerman e Curlz, amarelo e brasa, título que entra girando. A bagunça fica nos enfeites; botão e formulário continuam claros |
 | Pixel art 16×16 em formas variadas | Cara de Minecraft, mas com arcos, telhados, barris e quinas cortadas |
 | Movimento no jeito do CS 1.6 | A corrida normal vale 250 unidades, e atrito e aceleração seguem as proporções de lá |
 | Bhop fácil: segurar W e espaço acelera até 360 | Testamos o do 1.6 puro, que exige acertar o tempo do pulo, e o grupo preferiu o fácil. Antes ele ia até 384 com uma corrida 25% mais rápida |
-| Corrida com fôlego, ligada por Ctrl ou X | É a dona que pediu o Ctrl. Um toque liga e outro desliga, pra ele não ficar segurado junto do W (Ctrl+W fecha a aba). O X existe pra quem joga em janela |
-| Nada de capturar teclas do sistema (`keyboard.lock`) | No Wayland isso desliga volume, brilho e atalhos. Por isso agachar é no C |
+| Corrida com fôlego, ligada por Ctrl ou X | É a dona que pediu o Ctrl. Um toque liga e outro desliga, pra ele não ficar segurado junto do W (Ctrl+W fecha a aba). Agora dá pra trocar nas teclas |
+| `keyboard.lock` só com o Esc | Faz o primeiro Esc só pausar em tela cheia. Pedir qualquer outra tecla desliga volume, brilho e atalhos no Wayland |
 | Jogar sozinho é ser host de uma sala vazia | Um caminho só pras regras, então o que funciona sozinho funciona na sala |
 | Nome de inimigo só com a mira em cima | Nome flutuando entregaria a posição de todo mundo |
 | Shader próprio em vez dos materiais do Three | A luz já vem gravada na malha, e sobra quase nada por pixel |
 | Surf com controle mais forte que o ar comum | Com a aceleração normal ninguém se segura na rampa, e aumentar em tudo estragaria o tiroteio |
 | Mapa espelhado em 180° | Os dois times têm exatamente as mesmas condições |
+| Foguete, granada e flecha existem só no host | O convidado vê com o atraso do ping, inclusive o próprio rocket jump. Prever isso nos dois lados seria bem mais código |
+| Arma pina por sorteio com semente | Host e convidado chegam no mesmo resultado sem trocar mensagem |
+| Dia e noite pelo relógio do computador | Cinco minutos cada. Ninguém precisa mandar a hora, e ela só muda a imagem |
+| A sombra não gira com o sol | Ela é calculada uma vez por mapa. Girar custaria caro em placa fraca |
+| Comida e enfeite seguem o tema do mapa | Orelhão, boteco, coxinha e guaraná só na favela |
+| Sons de morte só em sequência, embaralhados | Começam na segunda morte sem morrer e não repetem até todos tocarem |
+| Fantasia não muda o lugar de acertar | Cabeção é só enfeite, senão escolher personagem viraria vantagem |
+| Textura de 64 px pintada por script | Mantém o desenho de 16 px e a licença, com mais detalhe do gráfico médio pra cima |
+| Contas no Supabase, só com nome e senha | Grátis e sem servidor nosso. Sem e-mail não há o que vazar, mas também não há como recuperar senha |
 
 ## Alternativas descartadas
 
@@ -43,4 +54,4 @@ Um jogo no estilo Counter-Strike que abre por link no navegador, pra jogar com o
 - O host joga sem atraso, então tem uma vantagem pequena.
 - O host consegue trapacear se quiser. Entre amigos, tudo bem.
 - Em algumas redes a conexão direta falha. Veja `REDE.md`.
-- Em P2P os jogadores conseguem descobrir o IP uns dos outros. Compartilhe a sala só com quem você conhece.
+- Em P2P os jogadores conseguem descobrir o IP uns dos outros. Na sala pública isso vale pra qualquer um que entrar, e a tela avisa.

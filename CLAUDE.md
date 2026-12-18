@@ -1,6 +1,6 @@
 # shitty fps shooter
 
-FPS 3D de navegador inspirado em Counter-Strike, pra um grupo de amigos jogar junto. Várias pessoas mexem neste repo, cada uma com o próprio Claude, então a documentação é a memória compartilhada do projeto.
+FPS 3D de navegador, pra um grupo de amigos jogar junto. Nasceu inspirado em Counter-Strike, mas é pra ter cara própria: armas, mapas e humor que não existem em outro jogo. Várias pessoas mexem neste repo, cada uma com o próprio Claude, então a documentação é a memória compartilhada do projeto.
 
 Responda em português do Brasil. Quem está pedindo pode ser iniciante: explique decisões sem jargão desnecessário.
 
@@ -10,6 +10,7 @@ Responda em português do Brasil. Quem está pedindo pode ser iniciante: expliqu
 2. Leia o documento da área em que vai mexer:
    - rede ou multiplayer: `docs/REDE.md`
    - mapa, peças ou texturas: `docs/MAPA.md`
+   - contas, amigos ou banco: `docs/SEGURANCA.md`
    - mudar stack ou arquitetura: `docs/CONTEXTO.md`
 3. Faça só a tarefa pedida. Se o pedido contradiz uma decisão de `docs/CONTEXTO.md`, aponte isso e pergunte.
 
@@ -28,14 +29,17 @@ src/loop.ts     loop de quadros, com e sem vsync
 src/session/    a partida: host, convidado e sala. Sozinho também é host
 src/net/        mensagens, PeerJS e suavização dos outros jogadores
 src/sim/        regras do jogo: movimento, surf, armas, recuo e acerto
-src/combat/     o host julga os tiros: dano, volta no tempo e eventos
+src/combat/     só no host: dano, volta no tempo, projéteis, explosões, barris e drops
+src/account/    conta, amigos, opções sincronizadas e quem entra na sala
 src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
 src/map/        um arquivo por mapa, lista em index.ts e barreira em world.ts
-src/render/     Three.js: cena, céu, materiais, câmera, armas, bonecos e telão
+src/render/     Three.js: cena, céu, materiais, câmera, armas, bonecos, fantasias, explosões e telão
 src/browser/    tela cheia, mouse, tela sempre acesa e link
-src/input/      teclado e mouse
+src/input/      teclado, mouse e teclas customizáveis
 src/audio/      sons
 src/ui/         menu, sala, arsenal, opções, HUD, radar e painel do F3
+supabase/       banco e função de cadastro das contas
+scripts/        pintura das texturas de 64 px
 tests/          testes de sim, tiro, mapa, peças e rede
 public/         texturas e sons
 ```
@@ -47,7 +51,8 @@ public/         texturas e sons
 - **O host manda.** Dano, vida, placar e posição final saem dele. O cliente envia teclas e mira, nunca "acertei fulano".
 - **Aleatório do mapa usa `seeded()`**, pra todos verem o mesmo mapa.
 - **Desempenho:** a referência é uma Intel HD 6000. Leia `docs/DESEMPENHO.md` antes de mexer em `src/render/`. Nada de luz dinâmica, sombra por quadro ou material do Three com luz no mapa.
-- **Nada tirado do CS ou do Minecraft:** modelos, sons, texturas e mapas são próprios ou de licença livre, e entram em `docs/CREDITOS.md`. Os memes dos quadros e do telão são a única exceção, pedida pela dona do projeto.
+- **Cada mapa tem tema.** Peça e comida combinam com o lugar; o que é brasileiro fica na favela.
+- **Nada tirado do CS ou do Minecraft:** modelos, sons, texturas e mapas são próprios ou de licença livre, e entram em `docs/CREDITOS.md`. As exceções são os memes pedidos pela dona: quadros, telão, sol, lua, ovelha e os sons de sequência.
 
 ## Convenções
 
@@ -55,7 +60,7 @@ public/         texturas e sons
 - `PlayerState.y` é a altura dos pés.
 - Um arquivo por responsabilidade. Números de ajuste do jogo ficam em `src/sim/config.ts`.
 - Código em inglês. Textos da tela e documentação em português.
-- Estilo da interface: moderno e em blocos. Painel escuro cor de pedra com o canto cortado em degraus (`--notch`), âmbar como único destaque, Jersey 15 em títulos e números, Saira no resto, texto em minúsculas. Use as cores e classes que já existem em `src/ui/style.css`. Sem emoji, degradê, brilho ou vidro fosco.
+- Estilo da interface: cavalaria da resenha. Letras no estilo Comic Sans, Papyrus, Jokerman e Curlz (variáveis `--logo`, `--display` e `--label`), painel escuro com moldura de brasa, amarelo como destaque, texto em minúsculas e enfeite bobo animado em `src/ui/silly.ts`. Botão, campo e aviso continuam fáceis de ler. Sem emoji, degradê ou vidro fosco.
 - Dependência nova só se resolver um problema real. Explique o motivo antes.
 
 ## Código
@@ -81,10 +86,13 @@ public/         texturas e sons
 
 ## Armadilhas conhecidas
 
-- O Ctrl liga a corrida com um toque. Não use Ctrl **segurado** pra nada: Ctrl+W fecha a aba. E nunca use `navigator.keyboard.lock()`: no Wayland ele corta volume, brilho e atalhos do sistema.
+- O Ctrl liga a corrida com um toque. Não use Ctrl **segurado** pra nada: Ctrl+W fecha a aba. `navigator.keyboard.lock()` só com `['Escape']`: com outra tecla, no Wayland, ele corta volume, brilho e atalhos do sistema.
 - Mudou mensagem de rede, mapa ou física? Aumente `PROTOCOL_VERSION` em `src/net/protocol.ts`.
-- A lista `WEAPONS` viaja pela rede pela posição: arma nova entra no fim, e precisa de modelo em `src/render/weaponModels.ts`.
+- A lista `WEAPONS` viaja pela rede pela posição: arma nova entra no fim, e precisa de modelo em `src/render/weaponModels.ts` ou `oddModels.ts`. Personagem novo também entra no fim, em `TROLLS`.
 - Recuo e espalhamento saem de `stepCombat`, igual no host e no cliente. Nunca use `Math.random()` ali, senão o rastro mostra um tiro e o host julga outro.
+- Tecla nova de jogo entra em `src/input/bindings.ts`, nunca com código fixo em outro lugar.
+- As texturas já somam 64, que é o limite do shader.
+- O banco muda por arquivo novo em `supabase/migrations/`. Toda tabela nova precisa de RLS.
 - O menu não pode parar a partida numa sala. Sozinho ele pausa.
 - Peça a trava do mouse **antes** da tela cheia. Entrar em tela cheia gasta a permissão que o clique deu.
 - `renderer.setPixelRatio` é sempre 1: o tamanho real vem de `src/render/resolution.ts`.

@@ -1,6 +1,6 @@
 # To-do
 
-**Fase atual: 4 (regras de CS).** Das fases 2 e 3 só falta testar em internets diferentes.
+**Fase atual: 5 (extras).** Falta testar em internets diferentes, com contas de verdade e com o grupo inteiro.
 
 Pra pegar uma tarefa, escreva seu nome no fim da linha, assim: `(fulano)`. Marque `[x]` só quando o critério de pronto estiver cumprido.
 
@@ -45,32 +45,35 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] **Arsenal.** 15 armas de fogo e 3 facas, escolhidas no menu ou no B.
 - [ ] Equilibrar as armas depois de jogar em grupo. Os números estão em `src/sim/weapons.ts`.
 
-## Pedidos em andamento (antes da fase 4)
+## Fase 4: cara própria e partida (pronta no código)
 
-- [x] Árvores no chão e morros mais perto, fora do muro
-- [ ] Bonecos blocados do Kenney, com personagem à escolha
-- [ ] Alt troca a câmera: primeira, segunda e terceira pessoa
-- [ ] Níveis de gráficos
-- [ ] Esc pausa, e Esc duas vezes sai da tela cheia, com aviso no canto
-- [ ] Nome novo (shitty fps shooter), fontes novas e HUD inspirado em Aviãozinho do Tráfico 3
-- [ ] Animações e sons no menu e no HUD, e placar do Tab mais completo
-- [ ] Elementos brasileiros nos mapas
-- [ ] Página de créditos
-- [ ] Contas com nome e senha, com as configurações salvas nelas
-- [ ] Sistema de amigos, e salas públicas, privadas e só pra amigos
-- [ ] Revisão de segurança de tudo isso
-
-## Fase 4: regras de CS
-
-- [ ] **4.1 Rounds.** Sem respawn, tempo limite, vitória e troca de lado.
-- [ ] **4.2 Dinheiro e compra de armas.**
-- [ ] **4.3 Espectador** depois de morrer.
+- [x] Bonecos blocados do Kenney, e dez fantasias no extra
+- [x] Três câmeras, níveis de gráficos e textura de 64 px do médio pra cima
+- [x] Esc pausa, e de novo sai da tela cheia. O aviso pode ser desligado
+- [x] Fontes da resenha, títulos que giram, ovelha que rola e sons de sequência embaralhados
+- [x] Placar do Tab e página de créditos
+- [x] Teclas customizáveis
+- [x] Dia e noite de 5 minutos, com sol e lua
+- [x] Kit de cinco: principal, secundária, corpo a corpo, granada e bugiganga
+- [x] Rojão com rocket jump, pasteleira, arco, gêmeas, chinelo, abacate, paparazzi, bombinha, marmita, gelo seco e mola
+- [x] Mirar segurando o botão direito, arma que pina e peso das armas
+- [x] Barris que explodem em cadeia e soltam coisas
+- [x] 16 mapas com tema, peças e comida próprios
+- [x] Rounds, tempo, mata-mata ou eliminação, e troca de mapa
+- [x] Contas, amigos e três tipos de sala, com revisão de segurança
+- [ ] **Testar conta de verdade:** criar, sair, entrar em outro PC e ver se as opções vieram
+- [ ] **Testar amigos e sala pra amigos** com duas contas
+- [ ] **Equilibrar** as armas novas, a chance de pinar e o tamanho dos mapas, jogando em grupo. Números em `src/sim/weapons.ts` e `config.ts`
+- [ ] Logo definitiva no lugar da ovelha
 
 ## Fase 5: extras
 
-- [ ] Bomba: plantar e desarmar
-- [ ] Granada, fumaça e flash
-- [ ] Skins idiotas
+- [ ] **5.1 Espectador** depois de morrer na eliminação. Hoje a câmera fica no chão
+- [ ] **5.2 Escolher os mapas** que entram na troca. Hoje é sorteio entre todos
+- [ ] **5.3 Rocket jump sem atraso pro convidado**, prevendo o próprio foguete
+- [ ] **5.4 Mais coisa quebrável:** caixote, vidro e parede fina
+- [ ] Dinheiro e compra de armas, se o grupo quiser
+- [ ] Objetivo no mapa, tipo plantar e desarmar, só que nosso
 - [ ] Chat de texto
 
 ## Fase 6: Celular e tablet
@@ -81,7 +84,6 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [ ] **Desempenho.** Nível de gráficos mais baixo por padrão, e teste num celular de entrada.
 - [ ] **Tamanho e posição dos botões** nas opções.
 - [ ] **Equilíbrio.** Decidir se quem joga no toque ganha ajuda de mira contra quem usa mouse.
-
 
 ## Bugs conhecidos
 

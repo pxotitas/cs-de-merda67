@@ -6,7 +6,8 @@ Todo arquivo de terceiros precisa estar listado aqui antes de entrar no repo.
 
 | Arquivos | Autor | Licença | Origem |
 |---|---|---|---|
-| Todas, menos `camo` | XSSheep (Pixel Perfection), mantido por Athemis e colaboradores | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br) | [PixelPerfectionCE](https://github.com/Athemis/PixelPerfectionCE) |
+| Todas, menos as listadas abaixo | XSSheep (Pixel Perfection), mantido por Athemis e colaboradores | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br) | [PixelPerfectionCE](https://github.com/Athemis/PixelPerfectionCE) |
+| `asphalt`, `brick_red`, `coxinha`, `guarana`, `plastic_*`, `snow`, `tile` | Feitas pra este projeto | MIT | Este projeto |
 | `blade`, `gun_dark`, `gun_metal` | Recolorações de concreto do mesmo pacote | CC BY-SA 4.0 | Este projeto |
 | `camo` | Feita pra este projeto em cima da trama de lã do mesmo pacote | CC BY-SA 4.0 | Este projeto |
 
@@ -14,7 +15,13 @@ Todo arquivo de terceiros precisa estar listado aqui antes de entrar no repo.
 
 A licença pede que versões modificadas dessas texturas continuem em CC BY-SA 4.0 e citem o autor. O código do jogo segue em MIT.
 
-## Memes (`public/posters` e `public/video`)
+`public/textures-hd` é a mesma coisa em 64×64, repintada por cima por `scripts/paint_textures.py`. Cada arquivo segue a licença do original.
+
+## Personagens (`public/characters`)
+
+[Blocky Characters](https://kenney.nl/assets/blocky-characters), de Kenney, em CC0. A malha está em `src/render/characterMesh.json`. As fantasias do extra são nossas, montadas em `src/render/trolls.ts`.
+
+## Memes (`public/posters`, `public/video`, `public/sky`, `public/ui/ovelha.webp` e `kill_*`)
 
 **Sem licença livre.** São easter eggs enviados pela dona do projeto, pra um jogo sem fins lucrativos entre amigos. Se alguém com direito sobre eles pedir, remova os arquivos.
 
@@ -22,6 +29,10 @@ A licença pede que versões modificadas dessas texturas continuem em CC BY-SA 4
 |---|---|
 | `sorriso_ronaldo.jpg` | Foto do meme Sorriso Ronaldo |
 | `gato_sol.jpg` | Meme do gato sol, autoria desconhecida |
+| `cachorro_maca`, `cachorro_chapeu`, `mercado`, `bandeira_trans`, `corinthians`, `snoopy` (`.jpg`) | Imagens da pasta da dona. Corinthians e Snoopy são marcas dos seus donos |
+| `ovelha.jpg`, `ovelha.webp` e os ícones | Ovelha emo, logo **provisória**, autoria desconhecida |
+| `sun.webp`, `moon.webp` | Sol e lua do céu, autoria desconhecida |
+| `kill_1` a `kill_9` (`.mp3`) | Sons de sequência de mortes: vine boom, notificações, trecho de Turn Down for What e outros |
 | `baldi.mp4` | Montagem com o Baldi, personagem de Baldi's Basics (mystman12) |
 
 ## Sons (`public/sounds`)
@@ -32,7 +43,24 @@ Os da tabela são de [Kenney](https://kenney.nl), em CC0, convertidos pra MP3. O
 |---|---|
 | `death`, `hit`, `jump`, `land`, `steps`, `weapon_change` | [Starter Kit FPS](https://github.com/KenneyNL/Starter-Kit-FPS) |
 | `ambience`, `click` | [Starter Kit City Builder](https://github.com/KenneyNL/Starter-Kit-City-Builder) |
+| `ui_*` | [Interface Sounds](https://kenney.nl/assets/interface-sounds) |
+| `voice_*` | [Voiceover Pack: Fighter](https://kenney.nl/assets/voiceover-pack-fighter) e [Voiceover Pack](https://kenney.nl/assets/voiceover-pack) |
+| `eat`, `bow`, `jam`, `pickup`, `throw`, `unjam` | [RPG Audio](https://kenney.nl/assets/rpg-audio) |
+| `explosion`, `rocket` | [Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds) |
+| `flashbang`, `launcher` | Interface Sounds |
+| `round_*`, `match_over` | [Music Jingles](https://kenney.nl/assets/music-jingles) |
+
+Sintetizados pra este projeto: `night` (grilos), `radio` (a batida do boteco da favela), `smoke` e `spring`.
 
 ## Fontes
 
-Jersey 15 (títulos e números) e Saira (texto), em SIL Open Font License 1.1, pelo pacote do Fontsource.
+Todas em SIL Open Font License 1.1, pelo pacote do Fontsource:
+
+| Vai junto com o jogo | No lugar de |
+|---|---|
+| Comic Neue | Comic Sans MS |
+| Caesar Dressing | Jokerman |
+| Mystery Quest | Curlz MT |
+| Emilys Candy | Papyrus |
+
+As da direita são pagas, então não estão no repo. Quem tem elas instaladas no computador vê as originais.

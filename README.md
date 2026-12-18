@@ -1,21 +1,25 @@
+<img src="public/ui/ovelha.webp" width="128" alt="Ovelha emo, a logo provisória do jogo" />
+
 # shitty fps shooter
 
 Joguinho de tiro 3D que roda no navegador, feito pra jogar com os amigos. Visual de pixel art em formas variadas, sem instalar nada.
 
-![O mapa vila visto de cima](public/maps/capa.jpg)
+![O mapa favela](public/maps/capa.jpg)
 
 **Jogar:** https://shitty-fps.vercel.app
 
-**Estado atual:** fases 1, 2 e 3 prontas. Mata-mata em times com até 10 pessoas, três mapas, 15 armas e 3 facas, com bhop, surf e corrida. Ainda não tem rounds nem dinheiro. O que falta está em [docs/TODO.md](docs/TODO.md).
+**Estado atual:** partidas em times com até 10 pessoas, em 16 mapas. Mata-mata ou eliminação, com rounds, tempo e troca de mapa configuráveis. Um kit de cinco coisas por pessoa: arma principal, secundária, corpo a corpo, granada e bugiganga. O que falta está em [docs/TODO.md](docs/TODO.md).
 
 ## Jogar com os amigos
 
 1. Uma pessoa abre **jogar com amigos**, escreve o nome e clica em **criar uma sala**.
 2. Ela clica em **copiar convite** e manda o link pro grupo.
-3. Quem abre o link escreve o nome e clica em **entrar na sala**.
+3. Quem abre o link escreve o nome e clica em **entrar**.
 4. Cada um clica em **entrar na partida**.
 
-A partida roda no PC de quem criou a sala, então essa pessoa deve ter a melhor internet do grupo. Se ela sair, a sala fecha. Só ela escolhe o mapa.
+A partida roda no PC de quem criou a sala, então essa pessoa deve ter a melhor internet do grupo. Se ela sair, a sala fecha. Só ela escolhe o mapa e as regras.
+
+Sala **privada** não precisa de conta. Salas **pra amigos** e **públicas** aparecem numa lista pra quem tem conta. A conta pede só nome e senha, e guarda opções, teclas, armas e personagem. Como não há e-mail, **não dá pra recuperar senha esquecida**.
 
 ## Rodar no seu PC
 
@@ -42,27 +46,35 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 |---|---|
 | WASD | Andar |
 | Clique | Atirar |
-| Botão direito | Luneta, ou golpe forte da faca |
-| R | Recarregar |
-| 1, 2, 3 | Arma principal, pistola e faca |
+| Botão direito (segurando) | Mirar, ou golpe forte no corpo a corpo |
+| R | Recarregar, ou destravar a arma que pinou |
+| 1 a 5 | Principal, secundária, corpo a corpo, granada e bugiganga |
+| G, F | Granada e bugiganga |
 | Q | Arma anterior |
 | B | Arsenal |
+| Alt | Câmera: primeira, terceira e segunda pessoa |
 | Tab | Placar |
 | Espaço ou roda do mouse | Pular |
 | C | Agachar |
 | Ctrl ou X | Ligar e desligar a corrida (gasta fôlego) |
 | Shift | Andar sem fazer barulho |
-| Esc | Menu e opções |
+| Esc | Pausar. De novo, em até 6 segundos, sai da tela cheia |
 | F11 | Entrar e sair da tela cheia |
 | F3 | Fps, posição, custo do render e ping |
 
-- **Tiro:** parado ou agachado a mira fecha, correndo ela abre. Cabeça vale quatro vezes mais. Jogando sozinho, há quatro bonecos de treino do outro lado do mapa.
+Quase todas dá pra trocar na página **controles**.
+
+- **Tiro:** mirar, parar e agachar fecham a mira. Cabeça vale quatro vezes mais. Às vezes a arma pina.
+- **Peso:** arma pesada deixa lento. Na faca você corre mais, e nas gêmeas mais ainda.
+- **Rocket jump:** pule e atire o rojão no chão.
+- **Barris:** explodem, puxam os vizinhos e às vezes soltam munição, curativo ou granada.
+- **Treino:** jogando sozinho, há quatro bonecos do outro lado do mapa, e as granadas não acabam.
 - **Bhop:** segure W e espaço. Cada pulo emendado sai mais rápido, até 360 de velocidade, e a mira faz a curva. Soltando o W, segurando A ou D e virando a mira pro mesmo lado dá pra passar disso.
 - **Corrida:** em janela, prefira o X, porque Ctrl+W fecha a aba do navegador.
 - **Surf:** caia na rampa, solte o W e segure A ou D na direção dela.
 - **Pulo agachado:** pule e agache no ar pra alcançar caixas mais altas.
 
-Se estiver lento, escolha uma resolução menor, diminua a distância de visão ou desligue as sombras nas opções. Aperte F3 pra ver o fps.
+Se estiver lento, ponha os gráficos no baixo, escolha uma resolução menor, diminua a distância de visão ou desligue as sombras nas opções. Aperte F3 pra ver o fps.
 
 ## Contribuir usando o Claude
 
@@ -75,7 +87,7 @@ O repo já tem o contexto de que o Claude precisa. Ele só tem que conseguir ler
 
 Um bom primeiro pedido:
 
-> Leia o CLAUDE.md e o docs/TODO.md. Quero fazer a tarefa 4.1. Antes de escrever código, me explica o plano em poucas linhas e pergunta o que estiver em dúvida.
+> Leia o CLAUDE.md e o docs/TODO.md. Quero fazer a tarefa 5.1. Antes de escrever código, me explica o plano em poucas linhas e pergunta o que estiver em dúvida.
 
 O que ajuda o Claude a acertar:
 
@@ -91,7 +103,7 @@ Nunca cole senha, token ou chave na conversa nem no código.
 
 Já está configurada. Todo push na `main` atualiza https://shitty-fps.vercel.app sozinho, então rode `npm run check` antes.
 
-O jogo é um site estático (framework Vite, build `npm run build`, saída `dist`) e não precisa de variáveis de ambiente. A única que existe, `VITE_PEER_SERVER`, é opcional e está em [docs/REDE.md](docs/REDE.md).
+O jogo é um site estático (framework Vite, build `npm run build`, saída `dist`) e não precisa de variáveis de ambiente. As contas ficam num projeto Supabase (veja [docs/SEGURANCA.md](docs/SEGURANCA.md)). A única que existe, `VITE_PEER_SERVER`, é opcional e está em [docs/REDE.md](docs/REDE.md).
 
 ## Documentação
 
@@ -102,6 +114,7 @@ O jogo é um site estático (framework Vite, build `npm run build`, saída `dist
 | [docs/CONTEXTO.md](docs/CONTEXTO.md) | Decisões tomadas e os motivos |
 | [docs/REDE.md](docs/REDE.md) | Como o multiplayer P2P funciona |
 | [docs/MAPA.md](docs/MAPA.md) | Como mexer no mapa, nas peças e nas texturas |
+| [docs/SEGURANCA.md](docs/SEGURANCA.md) | Contas, salas e o que protege os dados |
 | [docs/DESEMPENHO.md](docs/DESEMPENHO.md) | Como o render é leve e como não estragar isso |
 | [docs/CREDITOS.md](docs/CREDITOS.md) | De onde vieram texturas, sons e fontes |
 
