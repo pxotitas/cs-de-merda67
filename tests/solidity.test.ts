@@ -9,6 +9,13 @@ const at = [0, 0, 0] as const;
 const PIECES: Piece[] = [
   { kind: 'awning', at: [0, 3, 0], size: [5, 3], cloth: 'wool_red' },
   { kind: 'barrel', at },
+  { kind: 'barTable', at },
+  { kind: 'chair', at },
+  { kind: 'dish', at },
+  { kind: 'payphone', at },
+  { kind: 'pole', at, wires: 6 },
+  { kind: 'waterTank', at },
+  { kind: 'waterTank', at, legs: 2.2 },
   { kind: 'bench', at },
   { kind: 'column', at, height: 4, material: 'sandstone' },
   { kind: 'column', at, height: 2, material: 'sandstone', broken: true },
