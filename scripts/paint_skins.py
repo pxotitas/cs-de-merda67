@@ -84,7 +84,7 @@ class Skin:
         self.fill("legs", shade(sole, -0.25), ("bottom",))
 
     def done(self):
-        return self.image.resize((SIZE, SIZE), Image.LANCZOS)
+        return self.image.resize((SIZE, SIZE), Image.BOX)
 
 
 def curls(s, part, faces, dark, light, rows, columns):
@@ -146,6 +146,17 @@ def sheep():
     return s.done()
 
 
+def human_face(s, skin, eye, brow, tilt=0.0, spread=0.25):
+    """Rosto de gente como o do Kenney: olho quadrado de uma cor só, sobrancelha reta e nariz só de sombra."""
+    for side in (-1, 1):
+        x = 0.52 + side * spread
+        s.box("head", "front", x - 0.085, 0.47, x + 0.085, 0.63, eye, 0.12)
+        inner, outer = 0.37 + tilt, 0.37 - tilt
+        a, b = (outer, inner) if side < 0 else (inner, outer)
+        s.shape("head", "front", [(x - 0.125, a), (x + 0.125, b), (x + 0.125, b + 0.085), (x - 0.125, a + 0.085)], brow)
+    s.oval("head", "front", 0.52, 0.64, 0.085, 0.065, shade(skin, -0.11))
+
+
 def big_baby():
     s = Skin()
     skin, diaper = "#f2c3a0", "#f6f3ee"
@@ -166,13 +177,9 @@ def big_baby():
         x = 0.62 if face == "left" else 0.38
         s.oval("head", face, x, 0.55, 0.12, 0.15, shade(skin, -0.12))
         s.oval("head", face, x, 0.55, 0.07, 0.09, shade(skin, -0.22))
-    for x in (0.27, 0.73):
-        s.oval("head", "front", x, 0.5, 0.15, 0.17, "#ffffff")
-        s.oval("head", "front", x, 0.53, 0.1, 0.12, "#3a78d8")
-        s.oval("head", "front", x, 0.53, 0.055, 0.07, "#1c1a1e")
-        s.oval("head", "front", x - 0.04, 0.47, 0.03, 0.035, "#ffffff")
-        s.oval("head", "front", 0.5 + (x - 0.5) * 1.6, 0.76, 0.09, 0.065, "#f29a94")
-        s.line("head", "front", [(x - 0.1, 0.28), (x, 0.25), (x + 0.1, 0.28)], "#a8683f", 1.2)
+    human_face(s, skin, "#35558f", "#a8683f")
+    for x in (0.12, 0.92):
+        s.oval("head", "front", x, 0.75, 0.08, 0.055, "#eda596")
     s.line("head", "top", [(0.5, 0.9), (0.4, 0.6), (0.55, 0.45), (0.62, 0.6), (0.52, 0.66)], "#a8683f", 1.6)
     s.line("head", "front", [(0.5, -0.05), (0.44, 0.08), (0.54, 0.14)], "#a8683f", 1.5)
     return s.done()
@@ -196,12 +203,13 @@ def suit():
     s.fill("head", skin)
     s.fill("head", "#8d8f98", ("left", "right", "back"), 0.0, 0.5)
     s.fill("head", "#8d8f98", ("top",))
-    for x in (0.28, 0.72):
-        s.oval("head", "front", x, 0.48, 0.1, 0.09, "#ffffff")
-        s.oval("head", "front", x, 0.5, 0.05, 0.06, "#1c1a1e")
-        s.line("head", "front", [(x - 0.14, 0.3 + (x < 0.5) * 0.02), (x + 0.14, 0.34 - (x < 0.5) * 0.0)], "#6b6d76", 2)
-    s.shape("head", "front", [(0.1, 0.76), (0.34, 0.62), (0.5, 0.68), (0.66, 0.62), (0.9, 0.76), (0.66, 0.76), (0.5, 0.74), (0.34, 0.76)], "#6b6d76")
-    s.line("head", "front", [(0.38, 0.86), (0.62, 0.86)], "#8c4a3a", 1.4)
+    s.fill("head", "#8d8f98", ("front",), 0, 0.1)
+    s.shape("head", "front", [(-0.05, 0.08), (0.3, 0.08), (-0.05, 0.26)], "#8d8f98")
+    s.shape("head", "front", [(1.05, 0.08), (0.74, 0.08), (1.05, 0.26)], "#8d8f98")
+    human_face(s, skin, "#5b4636", "#6b6d76", -0.015)
+    for side in (-1, 1):
+        s.oval("head", "front", 0.52 + side * 0.11, 0.78, 0.15, 0.065, "#6b6d76")
+        s.oval("head", "front", 0.52 + side * 0.23, 0.84, 0.07, 0.065, "#6b6d76")
     return s.done()
 
 
@@ -230,12 +238,11 @@ def muscles():
     s.fill("head", "#3a2416", SIDES, 0, 0.16)
     s.fill("head", "#3a2416", ("left", "right", "back"), 0, 0.5)
     s.fill("head", "#ffd21f", SIDES, 0.2, 0.34)
-    for x in (0.28, 0.72):
-        s.oval("head", "front", x, 0.52, 0.1, 0.075, "#ffffff")
-        s.oval("head", "front", x, 0.53, 0.045, 0.055, "#1c1a1e")
-        s.shape("head", "front", [(x - 0.16, 0.4 + (x > 0.5) * 0.05), (x + 0.16, 0.45 - (x > 0.5) * 0.05), (x + 0.16, 0.5 - (x > 0.5) * 0.05), (x - 0.16, 0.45 + (x > 0.5) * 0.05)], "#3a2416")
-    s.shape("head", "front", [(0.22, 0.86), (0.26, 0.7), (0.5, 0.66), (0.74, 0.7), (0.78, 0.86), (0.66, 0.78), (0.34, 0.78)], "#3a2416")
-    s.box("head", "front", 0.38, 0.8, 0.62, 0.88, "#ffffff")
+    human_face(s, skin, "#3a2416", "#3a2416", 0.03)
+    s.box("head", "front", 0.24, 0.73, 0.8, 0.82, "#3a2416", 0.06)
+    s.box("head", "front", 0.24, 0.78, 0.35, 0.94, "#3a2416", 0.2)
+    s.box("head", "front", 0.69, 0.78, 0.8, 0.94, "#3a2416", 0.2)
+    s.box("head", "front", 0.4, 0.86, 0.64, 0.93, "#ffffff", 0.1)
     return s.done()
 
 
