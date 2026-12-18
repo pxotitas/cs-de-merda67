@@ -179,6 +179,23 @@ describe('tiro pela rede', () => {
     expect(blasts).toEqual([weaponIndex('arco'), weaponIndex('abacate')]);
   });
 
+  it('com 120 ms de ping, o pulo de rojão sai na hora e bate com o host', () => {
+    let fire = false;
+    const down: LocalInput = { read: () => ({ input: { ...idle, fire }, pitch: -1.5 }) };
+    const { host, client, member, run, errors } = connect(vila, { delay: 0.06 }, down);
+    run(0.5);
+    host.setLoadout(member.id, cleanLoadout([weaponIndex('rojao')]));
+    run(1.5);
+    const floor = client.player.y;
+    fire = true;
+    run(0.1);
+    // A resposta do host ainda não voltou.
+    expect(client.player.y).toBeGreaterThan(floor + 0.1);
+    fire = false;
+    run(1);
+    expect(Math.max(...errors)).toBeLessThan(0.05);
+  });
+
   it('a arma prevista no cliente é igual à do host', () => {
     const { host, client, member, run } = connect(vila, { delay: 0.05 }, keys({ fire: true }));
     run(8);

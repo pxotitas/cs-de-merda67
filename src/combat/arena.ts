@@ -2,28 +2,25 @@ import { BreakableField } from '../map/breakableField';
 import type { GameMap } from '../map/types';
 import { breakablesOf, type Breakable } from '../map/world';
 import { damageOf, type Shot } from '../sim/combat';
-import { BARREL, BLAST, FRAGILE, PLAYER, TICK, TICK_RATE } from '../sim/config';
-import { traceWorld } from '../sim/hitscan';
+import { BARREL, BLAST, FRAGILE, PLAYER } from '../sim/config';
 import { heightOf } from '../sim/player';
 import type { World } from '../sim/types';
 import { WEAPONS, weaponIndex } from '../sim/weapons';
 import { blast, type Point } from './blast';
 import { DROPS, Drops } from './drops';
 import type { ShotEnd } from './events';
+import { fly, fuseTicks, throwFrom, type Airborne } from './flight';
 import type { Fighter, Referee, Verdict } from './referee';
-import { traceShot, type Target } from './trace';
+import type { Target } from './trace';
 
 type Outcome = Pick<Verdict, 'hits' | 'kills'>;
 type Placed = [id: number, kind: number, x: number, y: number, z: number];
 
-interface Flying extends Point {
+interface Flying extends Airborne {
   id: number;
   weapon: number;
   owner: number;
   power: number;
-  vx: number;
-  vy: number;
-  vz: number;
   endsAt: number;
 }
 
@@ -39,12 +36,6 @@ const healthOf = (piece: Breakable) => (piece.kind === 'barrel' ? BARREL.health 
 /** Por quantos ticks cada explosão continua nos snapshots. */
 const REPEAT = 24;
 const MAX_FLYING = 60;
-/** Distância em que o projétil nasce da mira, pra não sair de dentro do olho. */
-const MUZZLE = 0.35;
-const BODY_DAMP = 0.15;
-const GROUND_DAMP = 0.72;
-const PROBE = 0.14;
-
 const round = (n: number) => Math.round(n * 100) / 100;
 const placed = (id: number, kind: number, { x, y, z }: Point): Placed => [id, kind, round(x), round(y), round(z)];
 
@@ -65,22 +56,7 @@ export class Arena {
 
   launch(owner: Fighter, { weapon, rays: [ray], power }: Shot, tick: number): void {
     const spec = WEAPONS[weapon].projectile!;
-    const speed = spec.speed * power;
-    const free = Math.min(MUZZLE, traceWorld(this.world, ray, MUZZLE + 0.1) - 0.1);
-    const carried = spec.gravity > 0 && owner.body ? 0.4 : 0;
-    this.flying.push({
-      id: this.nextId++,
-      weapon,
-      owner: owner.id,
-      power,
-      x: ray.x + ray.dx * free,
-      y: ray.y + ray.dy * free,
-      z: ray.z + ray.dz * free,
-      vx: ray.dx * speed + (owner.body?.vx ?? 0) * carried,
-      vy: ray.dy * speed,
-      vz: ray.dz * speed + (owner.body?.vz ?? 0) * carried,
-      endsAt: tick + Math.round(spec.fuse * TICK_RATE),
-    });
+    this.flying.push({ id: this.nextId++, weapon, owner: owner.id, power, endsAt: tick + fuseTicks(spec), ...throwFrom(this.world, ray, spec, power, owner.body) });
     if (this.flying.length > MAX_FLYING) this.flying.shift();
   }
 
@@ -125,56 +101,19 @@ export class Arena {
     const spec = WEAPONS[thing.weapon].projectile!;
     if (thing.y < this.map.voidY) return false;
     if (tick >= thing.endsAt) return this.burst(thing, tick, fighters, outcome);
-    thing.vy -= spec.gravity * TICK;
-    const speed = Math.hypot(thing.vx, thing.vy, thing.vz);
-    if (speed < 1e-3) return true;
-    const ray = { x: thing.x, y: thing.y, z: thing.z, dx: thing.vx / speed, dy: thing.vy / speed, dz: thing.vz / speed };
     const owner = fighters.find(({ id }) => id === thing.owner);
     const targets = fighters.flatMap(({ id, team, body, combat }): Target[] =>
       body && combat.health > 0 && id !== thing.owner && team !== owner?.team ? [{ id, x: body.x, y: body.y, z: body.z, height: heightOf(body) }] : [],
     );
-    const { distance, hit, end } = traceShot(this.world, ray, speed * TICK, targets);
-    const travelled = end.surface === 'air' ? speed * TICK : Math.max(0, distance - 0.03);
-    thing.x += ray.dx * travelled;
-    thing.y += ray.dy * travelled;
-    thing.z += ray.dz * travelled;
-    if (end.surface === 'air') return true;
-    if (spec.bounce > 0) {
-      this.bounce(thing, spec.bounce, hit !== null);
-      return true;
-    }
+    const found = fly(this.world, thing, spec, targets);
+    if (!found) return true;
+    const { hit } = found;
     if (spec.effect === 'arrow' && hit) {
       const victim = fighters.find(({ id }) => id === hit.id)!;
       const scale = hit.part === 'head' ? BLAST.headArrow : hit.part === 'legs' ? 0.75 : 1;
       this.referee.hurt(outcome, thing.owner, victim, WEAPONS[thing.weapon].damage * thing.power * scale, thing.weapon, hit.part === 'head', tick);
     }
     return this.burst(thing, tick, fighters, outcome);
-  }
-
-  /** Quica no eixo que bateu e perde força nos outros. */
-  private bounce(thing: Flying, keep: number, onBody: boolean): void {
-    if (onBody) {
-      thing.vx *= -BODY_DAMP;
-      thing.vz *= -BODY_DAMP;
-      return;
-    }
-    const still = { x: thing.x, y: thing.y, z: thing.z, dx: 0, dy: 0, dz: 0 };
-    let turned = false;
-    for (const [velocity, way] of [['vx', 'dx'], ['vy', 'dy'], ['vz', 'dz']] as const) {
-      const sign = Math.sign(thing[velocity]);
-      if (sign === 0 || traceWorld(this.world, { ...still, [way]: sign }, PROBE) >= PROBE) {
-        thing[velocity] *= GROUND_DAMP;
-        continue;
-      }
-      thing[velocity] *= -keep;
-      turned = true;
-    }
-    // Quina ou rampa: volta por onde veio.
-    if (!turned) {
-      thing.vx *= -keep;
-      thing.vy = Math.abs(thing.vy) * keep;
-      thing.vz *= -keep;
-    }
   }
 
   private burst(thing: Flying, tick: number, fighters: readonly Fighter[], outcome: Outcome): false {

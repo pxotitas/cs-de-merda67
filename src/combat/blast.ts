@@ -40,22 +40,29 @@ function reachOf(world: World, at: Point, body: PlayerState, radius: number): { 
   return { strength: 1 - distance / radius, way };
 }
 
+/** Empurra o corpo se a explosão chega nele. Devolve a força, de 0 a 1, ou null. */
+export function blastPush(world: World, at: Point, { radius, push }: Projectile, body: PlayerState): number | null {
+  const found = reachOf(world, at, body, radius);
+  if (!found) return null;
+  const { strength, way } = found;
+  shove(body, { ...way, y: way.y + BLAST.lift }, push * (0.4 + 0.6 * strength));
+  return strength;
+}
+
 export interface BlastHit {
   fighter: Fighter;
   damage: number;
 }
 
 /** Explosão: empurra e machuca inimigos e quem atirou. Aliado não sente nada. */
-export function blast(world: World, at: Point, { radius, push }: Projectile, damage: number, owner: Fighter | undefined, fighters: readonly Fighter[]): BlastHit[] {
+export function blast(world: World, at: Point, projectile: Projectile, damage: number, owner: Fighter | undefined, fighters: readonly Fighter[]): BlastHit[] {
   const hits: BlastHit[] = [];
   for (const fighter of fighters) {
     const { body, combat, id, team } = fighter;
     const self = id === owner?.id;
     if (!body || combat.health <= 0 || (!self && team === owner?.team)) continue;
-    const found = reachOf(world, at, body, radius);
-    if (!found) continue;
-    const { strength, way } = found;
-    shove(body, { ...way, y: way.y + BLAST.lift }, push * (0.4 + 0.6 * strength));
+    const strength = blastPush(world, at, projectile, body);
+    if (strength === null) continue;
     const amount = damage * (BLAST.edge + (1 - BLAST.edge) * strength) * (self ? BLAST.self : 1);
     if (amount >= 1) hits.push({ fighter, damage: amount });
   }
