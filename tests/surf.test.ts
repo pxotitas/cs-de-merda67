@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { rampas } from '../src/map/rampas';
 import { createWorld } from '../src/map/world';
 import { TICK } from '../src/sim/config';
+import { IDLE_INPUT } from '../src/sim/types';
 import { createPlayer, stepPlayer } from '../src/sim/player';
 
 /** Solta gente de vários pontos e mede o quanto a posição anda além do que a velocidade explica. */
@@ -15,7 +16,7 @@ it('surfar nunca dá salto de posição', () => {
       const before = { ...p };
       const right = -side * (Math.sin(i / 50 + run) > -0.6 ? 1 : -1);
       const yaw = Math.sin(i / 37 + run) * 0.35;
-      stepPlayer(p, { forward: 0, right, yaw, jump: false, crouch: false, walk: false, sprint: false }, world, TICK);
+      stepPlayer(p, { ...IDLE_INPUT, right, yaw }, world, TICK);
       const off = (axis: 'x' | 'y' | 'z') => p[axis] - before[axis] - ((before[`v${axis}`] + p[`v${axis}`]) / 2) * TICK;
       const jump = Math.hypot(off('x'), off('y'), off('z'));
       if (jump > worst.jump) worst = { jump, at: `${run}/${i}: ${before.x} ${before.y} ${before.z} -> ${p.x} ${p.y} ${p.z}` };

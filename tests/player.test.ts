@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { MOVE, PLAYER, TICK, SPRINT } from '../src/sim/config';
 import { createPlayer, stepPlayer } from '../src/sim/player';
 import { splitColliders } from '../src/sim/world';
-import type { Collider, PlayerInput, PlayerState } from '../src/sim/types';
+import { IDLE_INPUT, type Collider, type PlayerInput, type PlayerState } from '../src/sim/types';
 
 const ground: Collider = { minX: -50, maxX: 50, minY: -1, maxY: 0, minZ: -50, maxZ: 50 };
-const idle: PlayerInput = { forward: 0, right: 0, yaw: 0, jump: false, crouch: false, walk: false, sprint: false };
+const idle = IDLE_INPUT;
 const block = (minZ: number, maxZ: number, maxY: number, minY = 0): Collider => ({
   minX: -2,
   maxX: 2,

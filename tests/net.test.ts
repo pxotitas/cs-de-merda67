@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { rampas } from '../src/map/rampas';
 import { vila } from '../src/map/vila';
-import { cleanName, packCommand, readCommands, readSnapshot, type CommandMessage, type Snapshot } from '../src/net/protocol';
+import { cleanName, packCommand, quantizeYaw, readCommands, readSnapshot, type CommandMessage, type Snapshot } from '../src/net/protocol';
 import { ClientSession } from '../src/session/clientSession';
 import { HostSession } from '../src/session/hostSession';
-import type { LocalInput } from '../src/session/session';
+import type { LocalInput, SessionHooks } from '../src/session/session';
+import { eyeOf } from '../src/sim/combat';
 import { MOVE, TICK } from '../src/sim/config';
-import type { PlayerInput } from '../src/sim/types';
+import { IDLE_INPUT, type PlayerInput } from '../src/sim/types';
 
-const idle: PlayerInput = { forward: 0, right: 0, yaw: 0, jump: false, crouch: false, walk: false, sprint: false };
+const idle = IDLE_INPUT;
 const keys = (input: Partial<PlayerInput>): LocalInput => ({ read: () => ({ input: { ...idle, ...input }, pitch: 0 }) });
-const quiet = { onRespawn: () => {}, onStep: () => {} };
+const nothing = () => {};
+const quiet: SessionHooks = { onRespawn: nothing, onStep: nothing, onShot: nothing, onHurt: nothing, onHit: nothing, onKill: nothing };
 
 interface Network {
   /** Atraso de ida, em segundos. */
@@ -20,7 +22,7 @@ interface Network {
 }
 
 /** Host e convidado ligados por uma rede de mentira, passando por JSON como na vida real. */
-function connect(map = vila, { delay, jitter = 0, loss = 0 }: Network, guest: LocalInput, onRespawn = (_yaw: number) => {}) {
+function connect(map = vila, { delay, jitter = 0, loss = 0 }: Network, guest: LocalInput, clientHooks: Partial<SessionHooks> = {}) {
   let now = 0;
   let seed = 7;
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -32,18 +34,21 @@ function connect(map = vila, { delay, jitter = 0, loss = 0 }: Network, guest: Lo
   };
 
   const hostKeys: Partial<PlayerInput> = {};
-  const host = new HostSession(map, 1, 'host', { read: () => ({ input: { ...idle, ...hostKeys }, pitch: 0 }) }, quiet, (forMember) => {
-    const snapshot = forMember(member.id);
-    if (snapshot) post(snapshot, (data) => client.receive(readSnapshot(data)!));
+  const host = new HostSession(map, 1, 'host', { read: () => ({ input: { ...idle, ...hostKeys }, pitch: 0 }) }, quiet, {
+    onSnapshot: (forMember) => {
+      const snapshot = forMember(member.id);
+      if (snapshot) post(snapshot, (data) => client.receive(readSnapshot(data)!));
+    },
+    onKill: () => {},
   });
   const member = host.addMember('visita');
   const errors: number[] = [];
-  const client: ClientSession = new ClientSession(map, 1, 0, member.id, host.members, guest, { ...quiet, onRespawn }, (message: CommandMessage) => {
+  const client: ClientSession = new ClientSession(map, 1, 0, member.id, host.members, guest, { ...quiet, ...clientHooks }, (message: CommandMessage) => {
     post(message, (data) => {
       const read = readCommands(data)!;
-      host.receive(member.id, read.commands, read.ping);
+      host.receive(member.id, read.commands, read.ping, read.seen);
     });
-  }, () => now);
+  }, undefined, () => now);
   host.enter();
   client.enter();
 
@@ -73,7 +78,7 @@ describe('previsão e host', () => {
 
   it('quem entra nasce olhando pro lado do spawn do time', () => {
     const yaws: number[] = [];
-    const { run } = connect(vila, { delay: 0.05 }, keys({}), (yaw) => yaws.push(yaw));
+    const { run } = connect(vila, { delay: 0.05 }, keys({}), { onRespawn: (yaw) => yaws.push(yaw) });
     run(1);
     expect(yaws).toEqual([vila.spawns.find((s) => s.team === 'red')!.yaw]);
   });
@@ -107,6 +112,55 @@ describe('previsão e host', () => {
   });
 });
 
+describe('tiro pela rede', () => {
+  it('com 120 ms de ping, acerta quem está andando na mira', () => {
+    const hits: number[] = [];
+    let kills = 0;
+    const aim: { current: () => { yaw: number; pitch: number } } = { current: () => ({ yaw: 0, pitch: 0 }) };
+    const look: LocalInput = {
+      read: () => {
+        const { yaw, pitch } = aim.current();
+        return { pitch, input: { ...idle, yaw, fire: true } };
+      },
+    };
+    const { host, client, member, run, hostKeys } = connect(vila, { delay: 0.06, jitter: 0.01 }, look, { onHit: (hit) => hits.push(hit.damage) });
+    host['output'].onKill = () => kills++;
+    run(0.3);
+    // Frente a frente num gramado aberto, com o host correndo de lado.
+    const guestSeat = host['seats'].get(member.id)!;
+    const hostSeat = host['seats'].get(0)!;
+    Object.assign(hostSeat.state!, { x: -6, y: 0, z: 36 });
+    Object.assign(guestSeat.state!, { x: 0, y: 0, z: 39.5 });
+    hostSeat.history.clear();
+    hostSeat.shieldUntil = 0;
+    hostKeys.right = 1;
+    aim.current = () => {
+      const enemy = client.others()[0];
+      if (!enemy) return { yaw: 0, pitch: 0 };
+      const eye = eyeOf(client.player);
+      const flat = Math.hypot(enemy.x - client.player.x, enemy.z - client.player.z);
+      const { kickPitch, kickYaw } = client.combat;
+      return {
+        yaw: quantizeYaw(Math.atan2(client.player.x - enemy.x, client.player.z - enemy.z) - kickYaw),
+        pitch: Math.atan2(enemy.y + 1.2 - eye, flat) - kickPitch,
+      };
+    };
+    run(2.2);
+    expect(hits.length).toBeGreaterThanOrEqual(3);
+    expect(kills).toBeGreaterThanOrEqual(1);
+    expect(hostSeat.member.deaths).toBe(kills);
+    expect(guestSeat.member.kills).toBe(kills);
+  });
+
+  it('a arma prevista no cliente é igual à do host', () => {
+    const { host, client, member, run } = connect(vila, { delay: 0.05 }, keys({ fire: true }));
+    run(8);
+    const real = host['seats'].get(member.id)!.combat;
+    expect(client.combat.shots).toBeGreaterThan(30);
+    expect(Math.abs(client.combat.shots - real.shots)).toBeLessThanOrEqual(3);
+  });
+});
+
 describe('o host não confia em ninguém', () => {
   it('mandar entradas demais não deixa andar mais rápido', () => {
     const host = new HostSession(vila, 1, 'host', keys({}), quiet);
@@ -114,7 +168,7 @@ describe('o host não confia em ninguém', () => {
     let seq = 0;
     for (let tick = 0; tick < 120; tick++) {
       const commands = Array.from({ length: 10 }, () => ({ seq: seq++, pitch: 0, input: { ...idle, forward: 1 } }));
-      host.receive(id, commands, 0);
+      host.receive(id, commands, 0, 0);
       host.advance(TICK);
     }
     const spawn = vila.spawns.find((s) => s.team === 'red')!;

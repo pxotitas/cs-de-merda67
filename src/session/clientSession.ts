@@ -1,10 +1,14 @@
+import { traceShot, type Target } from '../combat/trace';
 import type { GameMap } from '../map/types';
 import { createWorld } from '../map/world';
 import { Interpolation, type RemoteView } from '../net/interpolation';
-import { packCommand, SNAPSHOT_TICKS, unpackState, type Command, type CommandMessage, type Member, type Snapshot } from '../net/protocol';
-import { TICK } from '../sim/config';
-import { createPlayer, stepPlayer } from '../sim/player';
+import { packCommand, SNAPSHOT_TICKS, unpackSelf, unpackShot, type Command, type CommandMessage, type Member, type Snapshot } from '../net/protocol';
+import { createCombat, type CombatState, type Shot } from '../sim/combat';
+import { PLAYER, TICK } from '../sim/config';
+import { createPlayer } from '../sim/player';
+import { stepSoldier } from '../sim/soldier';
 import type { PlayerState, World } from '../sim/types';
+import { DEFAULT_LOADOUT, WEAPONS, type Loadout } from '../sim/weapons';
 import { TickClock } from './clock';
 import type { LocalInput, Session, SessionHooks } from './session';
 import { pickSpawn } from './spawns';
@@ -27,6 +31,7 @@ export class ClientSession implements Session {
   members: Member[];
   player: PlayerState;
   before: PlayerState;
+  combat: CombatState = createCombat(DEFAULT_LOADOUT);
   ping = 0;
   private readonly clock = new TickClock();
   private readonly interpolation = new Interpolation(DELAY);
@@ -45,6 +50,7 @@ export class ClientSession implements Session {
     private readonly local: LocalInput,
     private readonly hooks: SessionHooks,
     private readonly send: (message: CommandMessage) => void,
+    private readonly sendLoadout: (loadout: Loadout) => void = () => {},
     private readonly now: () => number = () => performance.now() / 1000,
   ) {
     this.members = members;
@@ -63,6 +69,10 @@ export class ClientSession implements Session {
     this.entered = true;
   }
 
+  arm(loadout: Loadout): void {
+    this.sendLoadout(loadout);
+  }
+
   advance(dt: number): void {
     const ease = Math.exp(-EASE * dt);
     this.correction.x *= ease;
@@ -78,12 +88,25 @@ export class ClientSession implements Session {
     // Antes do primeiro snapshot com posição, só avisa que entrou.
     if (this.respawns > 0) {
       this.before = { ...this.player };
-      stepPlayer(this.player, command.input, this.world, TICK);
+      const shot = stepSoldier(this.player, this.combat, command.input, command.pitch, this.world);
       this.hooks.onStep(this.before, this.player);
+      if (shot) this.preview(shot);
     }
     if (this.seq % SNAPSHOT_TICKS === 0) {
-      this.send({ epoch: this.epoch, ping: this.ping, commands: this.pending.slice(-RESEND).map(packCommand) });
+      this.send({ epoch: this.epoch, ping: this.ping, seen: this.interpolation.shownAt(this.now()) / TICK, commands: this.pending.slice(-RESEND).map(packCommand) });
     }
+  }
+
+  /** Mostra o próprio tiro na hora. O dano só vem quando o host confirma. */
+  private preview(shot: Shot): void {
+    const own = this.members.find((m) => m.id === this.selfId)?.team;
+    const targets = this.others().flatMap((view): Target[] => {
+      const enemy = this.members.find((m) => m.id === view.id)?.team !== own;
+      return enemy && !view.dead ? [{ ...view, height: view.crouched ? PLAYER.crouchHeight : PLAYER.height }] : [];
+    });
+    const { range } = WEAPONS[shot.weapon];
+    const ends = shot.rays.map((ray) => traceShot(this.world, ray, range, targets).end);
+    this.hooks.onShot({ shooter: this.selfId, weapon: shot.weapon, ends });
   }
 
   receive(snapshot: Snapshot): void {
@@ -91,6 +114,9 @@ export class ClientSession implements Session {
     this.newestTick = snapshot.tick;
     const now = this.now();
     this.interpolation.push(snapshot.tick * TICK, now, snapshot.others);
+    for (const shot of snapshot.shots) this.hooks.onShot(unpackShot(shot));
+    for (const [victim, damage, head] of snapshot.hits) this.hooks.onHit({ victim, damage, head: head > 0 });
+    for (const [attacker, damage] of snapshot.hurts) this.hooks.onHurt({ attacker, damage });
     if (!snapshot.self) return;
 
     const acked = this.pending.find((command) => command.seq === snapshot.ack);
@@ -98,11 +124,13 @@ export class ClientSession implements Session {
     this.pending = this.pending.filter((command) => command.seq > snapshot.ack);
 
     const predicted = this.player;
-    this.player = unpackState(snapshot.self);
+    const self = unpackSelf(snapshot.self);
+    this.player = self.player;
+    this.combat = self.combat;
     this.before = { ...this.player };
     for (const command of this.pending) {
       this.before = { ...this.player };
-      stepPlayer(this.player, command.input, this.world, TICK);
+      stepSoldier(this.player, this.combat, command.input, command.pitch, this.world);
     }
     const [respawns, yaw] = snapshot.respawn;
     if (respawns !== this.respawns) {

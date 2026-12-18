@@ -1,3 +1,4 @@
+import type { KillEvent } from '../combat/events';
 import { findMap } from '../map';
 import type { GameMap } from '../map/types';
 import { ClientTransport, HostTransport, NetError, type Guest } from '../net/peer';
@@ -7,16 +8,22 @@ import {
   readCommands,
   readHello,
   readSnapshot,
-  type CommandMessage,
+  type ClientEvent,
   type HostEvent,
   type Member,
 } from '../net/protocol';
+import { cleanLoadout } from '../sim/weapons';
 import { ClientSession } from './clientSession';
 import { HostSession } from './hostSession';
 import type { LocalInput, Session, SessionHooks } from './session';
 import { newSeed } from './solo';
 
 const MEMBERS_EVERY_MS = 2000;
+const REFUSALS = {
+  full: 'a sala está cheia.',
+  version: 'a sala usa outra versão do jogo. recarregue a página, vocês dois.',
+  kicked: 'o host te tirou da sala.',
+};
 const SILENCE_MS = 8000;
 const SWITCH_MS = 1000;
 
@@ -34,6 +41,7 @@ export interface Room {
   readonly session: Session;
   changeMap(map: GameMap): void;
   switchTeam(): void;
+  kick(id: number): void;
   close(): void;
 }
 
@@ -74,12 +82,20 @@ class HostRoom implements Room {
   }
 
   private createSession(map: GameMap): HostSession {
-    return new HostSession(map, newSeed(), this.name, this.local, this.hooks, (forMember) => {
-      for (const [guest, { id }] of this.ids) {
-        const snapshot = forMember(id);
-        if (snapshot) guest.send('state', snapshot);
-      }
+    return new HostSession(map, newSeed(), this.name, this.local, this.hooks, {
+      onSnapshot: (forMember) => {
+        for (const [guest, { id }] of this.ids) {
+          const snapshot = forMember(id);
+          if (snapshot) guest.send('state', snapshot);
+        }
+      },
+      onKill: (kill) => this.announce(kill),
     });
+  }
+
+  private announce(kill: KillEvent): void {
+    for (const guest of this.ids.keys()) this.tell(guest, { type: 'kill', ...kill });
+    this.shareMembers();
   }
 
   private tell(guest: Guest, event: HostEvent): void {
@@ -92,8 +108,12 @@ class HostRoom implements Room {
       this.greet(guest, data);
       return;
     }
-    const wantsSwitch = (data as { type?: unknown } | null)?.type === 'team';
-    if (!wantsSwitch || Date.now() - entry.switchedAt < SWITCH_MS) return;
+    const event = data as Partial<Extract<ClientEvent, { type: 'loadout' }>> | { type: 'team' } | null;
+    if (event?.type === 'loadout') {
+      this.session.setLoadout(entry.id, cleanLoadout(event.loadout));
+      return;
+    }
+    if (event?.type !== 'team' || Date.now() - entry.switchedAt < SWITCH_MS) return;
     entry.switchedAt = Date.now();
     this.session.switchTeam(entry.id);
     this.shareMembers();
@@ -120,7 +140,9 @@ class HostRoom implements Room {
     const message = entry && readCommands(data);
     if (!message) return;
     entry.heardAt = Date.now();
-    if (message.epoch === this.session.epoch) this.session.receive(entry.id, message.commands, message.ping);
+    if (message.epoch === this.session.epoch) {
+      this.session.receive(entry.id, message.commands, message.ping, message.seen);
+    }
   }
 
   private drop(guest: Guest): void {
@@ -147,6 +169,14 @@ class HostRoom implements Room {
       }
     }
     this.shareMembers();
+  }
+
+  kick(id: number): void {
+    const guest = [...this.ids].find(([, entry]) => entry.id === id)?.[0];
+    if (!guest) return;
+    this.tell(guest, { type: 'reject', reason: 'kicked' });
+    this.drop(guest);
+    setTimeout(() => guest.close(), 1000);
   }
 
   switchTeam(): void {
@@ -211,10 +241,14 @@ class ClientRoom implements Room {
             welcomed();
             break;
           case 'reject':
-            refused(new NetError(event.reason === 'full' ? 'a sala está cheia.' : 'a sala usa outra versão do jogo. recarregue a página, vocês dois.'));
+            if (this.id < 0) refused(new NetError(REFUSALS[event.reason]));
+            else this.end(REFUSALS[event.reason]);
             break;
           case 'map':
             this.start(event.map, event.seed, event.epoch);
+            break;
+          case 'kill':
+            this.hooks.onKill(event);
             break;
           case 'members':
             this.members = event.members;
@@ -244,8 +278,18 @@ class ClientRoom implements Room {
   }
 
   private start(map: string, seed: number, epoch: number): void {
-    const send = (message: CommandMessage) => this.transport.send('state', message);
-    this.session = new ClientSession(findMap(map), seed, epoch, this.id, this.members, this.local, this.hooks, send);
+    const { members, local, hooks, transport } = this;
+    this.session = new ClientSession(
+      findMap(map),
+      seed,
+      epoch,
+      this.id,
+      members,
+      local,
+      hooks,
+      (message) => transport.send('state', message),
+      (loadout) => transport.send('events', { type: 'loadout', loadout } satisfies ClientEvent),
+    );
     this.events.onSession(this.session);
   }
 
@@ -255,6 +299,8 @@ class ClientRoom implements Room {
   }
 
   changeMap(): void {}
+
+  kick(): void {}
 
   switchTeam(): void {
     this.transport.send('events', { type: 'team' });

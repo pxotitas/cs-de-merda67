@@ -11,6 +11,8 @@ export interface RemoteView {
   speed: number;
   grounded: boolean;
   crouched: boolean;
+  dead: boolean;
+  weapon: number;
 }
 
 interface Sample {
@@ -21,6 +23,7 @@ interface Sample {
   yaw: number;
   pitch: number;
   flags: number;
+  weapon: number;
 }
 
 const KEEP_SECONDS = 1;
@@ -50,19 +53,24 @@ export class Interpolation {
     else this.offset += (measured - this.offset) * (measured > this.offset ? 0.2 : 0.01);
 
     const present = new Set<number>();
-    for (const [id, x, y, z, yaw, pitch, flags] of others) {
+    for (const [id, x, y, z, yaw, pitch, flags, weapon] of others) {
       present.add(id);
       const track = this.tracks.get(id) ?? [];
       this.tracks.set(id, track);
       if (track.length > 0 && track[track.length - 1].time >= hostTime) continue;
-      track.push({ time: hostTime, x, y, z, yaw, pitch, flags });
+      track.push({ time: hostTime, x, y, z, yaw, pitch, flags, weapon });
       while (track.length > 2 && track[0].time < hostTime - KEEP_SECONDS) track.shift();
     }
     for (const id of this.tracks.keys()) if (!present.has(id)) this.tracks.delete(id);
   }
 
+  /** Instante do host que está sendo mostrado agora, em segundos. */
+  shownAt(now: number): number {
+    return now + (this.offset ?? 0) - this.delay;
+  }
+
   views(now: number): RemoteView[] {
-    const time = now + (this.offset ?? 0) - this.delay;
+    const time = this.shownAt(now);
     return [...this.tracks].map(([id, track]) => {
       let next = track.findIndex((sample) => sample.time > time);
       if (next === -1) next = track.length - 1;
@@ -81,6 +89,7 @@ export class Interpolation {
         yaw: mixAngle(a.yaw, b.yaw, t),
         pitch: mix(a.pitch, b.pitch),
         speed: moving ? Math.hypot(b.x - a.x, b.z - a.z) / span : 0,
+        weapon: b.weapon,
         ...unpackFlags(b.flags),
       };
     });

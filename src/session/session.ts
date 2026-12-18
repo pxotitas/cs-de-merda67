@@ -1,7 +1,10 @@
+import type { CombatHooks } from '../combat/events';
 import type { GameMap } from '../map/types';
 import type { RemoteView } from '../net/interpolation';
 import type { Command, Member } from '../net/protocol';
+import type { CombatState } from '../sim/combat';
 import type { PlayerState, World } from '../sim/types';
+import type { Loadout } from '../sim/weapons';
 
 /** De onde vêm as teclas do jogador daqui. */
 export interface LocalInput {
@@ -9,7 +12,7 @@ export interface LocalInput {
 }
 
 /** Avisos pra quem desenha e toca som. */
-export interface SessionHooks {
+export interface SessionHooks extends CombatHooks {
   /** O jogador daqui nasceu em outro lugar, olhando pra yaw. */
   onRespawn(yaw: number): void;
   onStep(before: PlayerState, now: PlayerState): void;
@@ -28,12 +31,15 @@ export interface Session {
   /** Estado do jogador daqui no tick atual e no anterior. */
   readonly player: PlayerState;
   readonly before: PlayerState;
+  readonly combat: CombatState;
   /** Quanto do próximo tick já passou (0 a 1). */
   readonly alpha: number;
   /** Sobra de correção do host, que some aos poucos pra câmera não pular. */
   readonly correction: { x: number; y: number; z: number };
   /** O jogador saiu do menu e entrou no mapa. */
   enter(): void;
+  /** Escolhe as armas. Vale na hora ou no próximo respawn, quem decide é o host. */
+  arm(loadout: Loadout): void;
   advance(dt: number): void;
   others(): RemoteView[];
 }

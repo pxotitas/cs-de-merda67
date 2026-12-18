@@ -8,12 +8,12 @@ import { createWorld } from '../src/map/world';
 import { findFloor, isFree, moveHorizontal } from '../src/sim/collision';
 import { PLAYER, TICK } from '../src/sim/config';
 import { createPlayer, stepPlayer } from '../src/sim/player';
-import type { PlayerInput, PlayerState, World } from '../src/sim/types';
+import { IDLE_INPUT, type PlayerInput, type PlayerState, type World } from '../src/sim/types';
 
 const STEP = 0.5;
 const key = (x: number, y: number, z: number) =>
   `${Math.round(x / STEP)},${Math.round(y / STEP)},${Math.round(z / STEP)}`;
-const idle: PlayerInput = { forward: 0, right: 0, yaw: 0, jump: false, crouch: false, walk: false, sprint: false };
+const idle = IDLE_INPUT;
 
 /** Anda por tudo que dá pra alcançar sem pular, saindo de um ponto. */
 function explore({ solid }: World, x: number, z: number, height: number = PLAYER.height) {
