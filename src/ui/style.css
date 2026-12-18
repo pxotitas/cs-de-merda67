@@ -1333,6 +1333,22 @@ a:hover {
   cursor: pointer;
 }
 
+#sound {
+  grid-column: 1 / -1;
+}
+
+#mix {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 0 32px;
+}
+
+#mix small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+
 input[type='range']::-webkit-slider-runnable-track {
   height: 8px;
   background: var(--line);

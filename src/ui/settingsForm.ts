@@ -2,7 +2,9 @@ import { canFullscreen } from '../browser/fullscreen';
 import { FRAME_LIMITS } from '../loop';
 import { GRAPHICS, type Graphics } from '../render/quality';
 import { RESOLUTIONS } from '../render/resolution';
+import type { GameAudio } from '../audio/audio';
 import { find } from './dom';
+import { bindMix } from './mixForm';
 import { saveSettings, type NumberSetting, type Settings, type ToggleSetting } from './settings';
 
 const TOGGLES: ToggleSetting[] = [
@@ -50,7 +52,7 @@ export interface SettingsForm {
 }
 
 /** Liga os campos da janela de opções às configurações salvas. */
-export function bindSettings(settings: Settings): SettingsForm {
+export function bindSettings(settings: Settings, audio: GameAudio): SettingsForm {
   let listener = () => {};
   const fillers: (() => void)[] = [];
   const fill = () => fillers.forEach((write) => write());
@@ -75,6 +77,7 @@ export function bindSettings(settings: Settings): SettingsForm {
   };
   bindNumber('sensitivity', (value) => value.toFixed(2).replace('.', ','));
   bindNumber('viewDistance', (value) => (value >= 170 ? 'máxima' : `${value} m`));
+  fillers.push(bindMix(settings, audio, () => commit()));
   bindNumber('volume', (value) => `${Math.round(value * 100)}%`);
 
   const bindChoice = <K extends 'resolution' | 'fps' | 'graphics'>(

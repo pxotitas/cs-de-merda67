@@ -509,6 +509,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       }
       controls.sensitivity = settings.sensitivity;
       audio.volume = settings.volume;
+      audio.mix = settings.mix;
       autoScale.reset();
       stage.setResolution(resolution(), settings.crisp);
       stage.setLook(settings);

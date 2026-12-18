@@ -1,4 +1,5 @@
 import { loadText, saveText } from '../browser/storage';
+import { cleanMix, defaultMix, type Mix } from '../audio/mix';
 import { isTouch } from '../browser/device';
 import { FRAME_LIMITS, type FrameLimit } from '../loop';
 import { GRAPHICS, type Graphics } from '../render/quality';
@@ -10,6 +11,8 @@ export interface Settings {
   pirate: boolean;
   sensitivity: number;
   volume: number;
+  /** Volume de cada grupo de som, por cima do geral. */
+  mix: Mix;
   resolution: Resolution;
   /** Metros até a neblina fechar. */
   viewDistance: number;
@@ -33,6 +36,7 @@ const DEFAULTS: Settings = {
   pirate: false,
   sensitivity: 1,
   volume: 0.6,
+  mix: defaultMix(),
   resolution: 'auto',
   viewDistance: 170,
   fps: 'vsync',
@@ -52,7 +56,7 @@ export function loadSettings(): Settings {
   } catch {
     // Sem opções salvas ou arquivo estragado: usa o padrão.
   }
-  const settings = { ...DEFAULTS, ...saved };
+  const settings = { ...DEFAULTS, ...saved, mix: cleanMix(saved.mix) };
   if (!RESOLUTIONS.includes(settings.resolution)) settings.resolution = DEFAULTS.resolution;
   if (!GRAPHICS.includes(settings.graphics)) settings.graphics = DEFAULTS.graphics;
   if (!FRAME_LIMITS.includes(settings.fps)) settings.fps = DEFAULTS.fps;

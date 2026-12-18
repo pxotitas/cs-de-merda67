@@ -1,5 +1,6 @@
 import { cleanCrosshair, DEFAULT_CROSSHAIR, fromCode, toCode } from '../src/ui/crosshair';
 import { describe, expect, it } from 'vitest';
+import { cleanMix, defaultMix, groupOf } from '../src/audio/mix';
 import { ShuffleBag } from '../src/audio/shuffleBag';
 import { cleanBindings, defaultBindings, rebind } from '../src/input/bindings';
 import { nightAt } from '../src/sim/daylight';
@@ -28,6 +29,17 @@ it('sons de sequência não repetem até todos tocarem', () => {
 it('cinco minutos de dia e cinco de noite', () => {
   const at = (minutes: number) => nightAt(minutes * 60_000);
   expect([at(0), at(4), at(5), at(9), at(10)]).toEqual([0, 0, 1, 1, 0]);
+});
+
+describe('volume dos sons', () => {
+  it('cada som cai no grupo certo', () => {
+    expect((['rifle', 'steps', 'kill_4', 'break_glass', 'voice_tie', 'night', 'radio', 'ui_key', 'headshot'] as const).map(groupOf))
+      .toEqual(['tiros', 'passos', 'mortes', 'objetos', 'narrador', 'ambiente', 'radinho', 'menu', 'acertos']);
+  });
+
+  it('lixo salvo vira o padrão, e número fora fica no limite', () => {
+    expect(cleanMix({ tiros: 9, passos: -1, menu: 'alto', nada: 1 })).toEqual({ ...defaultMix(), tiros: 1.5, passos: 0 });
+  });
 });
 
 describe('mira', () => {

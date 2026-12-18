@@ -1,4 +1,5 @@
 import type { ShotSound } from '../sim/weapons';
+import { GROUP_NAMES, groupOf, type Mix, type SoundGroup } from './mix';
 
 const SOUNDS = [
   'click',
@@ -92,6 +93,7 @@ const NIGHT_GAIN = 0.3;
 export class GameAudio {
   private readonly context = new AudioContext();
   private readonly master = this.context.createGain();
+  private readonly groups = Object.fromEntries(GROUP_NAMES.map((group) => [group, this.context.createGain()])) as Record<SoundGroup, GainNode>;
   private readonly buffers = new Map<SoundName, AudioBuffer>();
   private steps: GainNode | null = null;
   private day: AudioParam | null = null;
@@ -99,10 +101,12 @@ export class GameAudio {
   private night = 0;
   private radios: readonly Point[] = [];
   private playing: GainNode[] = [];
+  private trying: GainNode | null = null;
 
   constructor() {
     // Segura a soma de muitos tiros, que sem isso estoura e chia.
     const limiter = new DynamicsCompressorNode(this.context, { threshold: -10, ratio: 8, attack: 0.002, release: 0.12 });
+    for (const group of GROUP_NAMES) this.groups[group].connect(this.master);
     this.master.connect(limiter).connect(this.context.destination);
   }
 
@@ -151,6 +155,21 @@ export class GameAudio {
     this.master.gain.value = value;
   }
 
+  set mix(mix: Mix) {
+    for (const group of GROUP_NAMES) this.groups[group].gain.value = mix[group];
+  }
+
+  /** Um pedaço do som, pra testar o volume nas opções. Os contínuos baixam na primeira vez. */
+  async sample(name: SoundName, ms: number): Promise<void> {
+    this.wake();
+    if (!this.buffers.has(name)) await this.fetchSound(name).catch(() => undefined);
+    if (!this.buffers.has(name)) return;
+    this.trying?.disconnect();
+    const node = this.start(name, { gain: 0.6 }, false);
+    this.trying = node;
+    setTimeout(() => node.disconnect(), ms);
+  }
+
   /** Corta tudo quando a aba fica escondida. */
   setPaused(paused: boolean): void {
     if (this.steps) void (paused ? this.context.suspend() : this.context.resume());
@@ -194,9 +213,9 @@ export class GameAudio {
         positionY: at.y,
         positionZ: at.z,
       });
-      node.connect(panner).connect(this.master);
+      node.connect(panner).connect(this.groups[groupOf(name)]);
     } else {
-      node.connect(this.master);
+      node.connect(this.groups[groupOf(name)]);
     }
     source.start();
     return node;

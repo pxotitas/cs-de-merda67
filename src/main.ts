@@ -34,10 +34,12 @@ import { bindUiSounds } from './ui/uiSounds';
 async function start(): Promise<void> {
   document.body.classList.toggle('touch', isTouch);
   const settings = loadSettings();
-  const form = bindSettings(settings);
+  const audio = new GameAudio();
+  audio.volume = settings.volume;
+  audio.mix = settings.mix;
+  const form = bindSettings(settings, audio);
   const keys = new KeysForm();
   const crosshair = new CrosshairForm();
-  const audio = new GameAudio();
   bindUiSounds(document.body, audio);
   fillCredits();
   let app: App | null = null;
