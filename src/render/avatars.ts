@@ -1,0 +1,104 @@
+import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Vector3, type ShaderMaterial, type Sprite } from 'three';
+import type { Team } from '../map/types';
+import type { RemoteView } from '../net/interpolation';
+import type { Member } from '../net/protocol';
+import { PLAYER } from '../sim/config';
+import { createAvatarGeometry } from './avatarModel';
+import { AvatarRig } from './avatarRig';
+import { createBlockMaterial, setShadowSampling, type Lighting } from './blockMaterial';
+import { createNameTag, disposeNameTag } from './nameTag';
+
+/** Nome de inimigo só aparece com a mira quase em cima dele. */
+const AIM_COSINE = Math.cos(0.05);
+
+interface Avatar {
+  root: Group;
+  body: Mesh;
+  material: ShaderMaterial;
+  shadow: Mesh;
+  rig: AvatarRig;
+  tag: Sprite;
+  /** Muda quando o nome ou o time mudam. */
+  look: string;
+  team: Team;
+  x: number;
+  z: number;
+}
+
+/** Os outros jogadores. Cada um custa um desenho, mais a sombra no chão e o nome. */
+export class Avatars {
+  readonly group = new Group();
+  private readonly avatars = new Map<number, Avatar>();
+  private readonly geometries = { blue: createAvatarGeometry('blue'), red: createAvatarGeometry('red') };
+  private readonly blob = new CircleGeometry(0.36, 10).rotateX(-Math.PI / 2);
+  private readonly blobMaterial = new MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.3, depthWrite: false });
+  private shadows = true;
+
+  constructor(private readonly lighting: Lighting) {}
+
+  setShadows(on: boolean): void {
+    this.shadows = on;
+    for (const { material } of this.avatars.values()) setShadowSampling(material, on);
+  }
+
+  private create(look: string, { name, team }: Member): Avatar {
+    const rig = new AvatarRig();
+    const material = createBlockMaterial(this.lighting, { world: true, bones: rig.matrices });
+    setShadowSampling(material, this.shadows);
+    const body = new Mesh(this.geometries[team], material);
+    const shadow = new Mesh(this.blob, this.blobMaterial);
+    shadow.position.y = 0.02;
+    const tag = createNameTag(name, team);
+    const root = new Group();
+    root.add(body, shadow, tag);
+    this.group.add(root);
+    return { root, body, material, shadow, rig, tag, look, team, x: 0, z: 0 };
+  }
+
+  private remove(id: number): void {
+    const avatar = this.avatars.get(id);
+    if (!avatar) return;
+    this.group.remove(avatar.root);
+    avatar.material.dispose();
+    disposeNameTag(avatar.tag);
+    this.avatars.delete(id);
+  }
+
+  clear(): void {
+    for (const id of [...this.avatars.keys()]) this.remove(id);
+  }
+
+  update(views: readonly RemoteView[], members: readonly Member[], ownTeam: Team, eye: Vector3, forward: Vector3, dt: number): void {
+    const present = new Set(views.map((view) => view.id));
+    for (const id of [...this.avatars.keys()]) if (!present.has(id)) this.remove(id);
+
+    for (const view of views) {
+      const member = members.find((m) => m.id === view.id);
+      if (!member) continue;
+      const look = `${member.team}:${member.name}`;
+      let avatar = this.avatars.get(view.id);
+      if (avatar?.look !== look) {
+        this.remove(view.id);
+        avatar = this.create(look, member);
+        this.avatars.set(view.id, avatar);
+      }
+      const { root, body, rig, tag, shadow } = avatar;
+      const ahead = (avatar.x - view.x) * Math.sin(view.yaw) + (avatar.z - view.z) * Math.cos(view.yaw);
+      const moved = Math.hypot(avatar.x - view.x, avatar.z - view.z);
+      [avatar.x, avatar.z] = [view.x, view.z];
+      rig.update(view, moved > 1e-4 ? ahead / moved : 0, dt);
+
+      root.position.set(view.x, view.y, view.z);
+      body.rotation.y = view.yaw;
+      shadow.visible = view.grounded;
+      tag.position.y = (view.crouched ? PLAYER.crouchHeight : PLAYER.height) + 0.16;
+      const to = new Vector3(view.x, view.y + 1, view.z).sub(eye);
+      tag.visible = member.team === ownTeam || to.normalize().dot(forward) > AIM_COSINE;
+    }
+  }
+
+  /** A neblina já cobriu quem está mais longe que isto. */
+  hideBeyond(eye: Vector3, distance: number): void {
+    for (const { root } of this.avatars.values()) root.visible = root.position.distanceTo(eye) < distance;
+  }
+}

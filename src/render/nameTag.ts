@@ -1,0 +1,38 @@
+import { CanvasTexture, LinearFilter, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
+import type { Team } from '../map/types';
+
+const COLORS: Record<Team, string> = { blue: '#a9cdff', red: '#ffb3a6' };
+const HEIGHT = 48;
+
+/** Nome em cima da cabeça. Some atrás das paredes, pra não entregar ninguém. */
+export function createNameTag(name: string, team: Team): Sprite {
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d')!;
+  const font = "500 34px 'Pixelify Sans Variable', monospace";
+  context.font = font;
+  canvas.width = Math.ceil(context.measureText(name).width) + 20;
+  canvas.height = HEIGHT;
+  context.font = font;
+  context.textBaseline = 'middle';
+  context.lineWidth = 7;
+  context.lineJoin = 'round';
+  context.strokeStyle = 'rgb(0 0 0 / 0.75)';
+  context.strokeText(name, 10, HEIGHT / 2);
+  context.fillStyle = COLORS[team];
+  context.fillText(name, 10, HEIGHT / 2);
+
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.minFilter = LinearFilter;
+  map.generateMipmaps = false;
+  const sprite = new Sprite(new SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, sizeAttenuation: false }));
+  const size = 0.045;
+  sprite.scale.set((size * canvas.width) / HEIGHT, size, 1);
+  sprite.center.set(0.5, 0);
+  return sprite;
+}
+
+export function disposeNameTag({ material }: Sprite): void {
+  material.map?.dispose();
+  material.dispose();
+}

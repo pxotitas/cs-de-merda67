@@ -8,6 +8,8 @@ export interface PartStyle {
   tint: number;
   /** Altura da base pra escurecer perto do chão, ou null pra tom único. */
   shadeFrom: number | null;
+  /** Osso que move a peça. Com ele a luz sai da normal, porque a peça gira. */
+  bone?: number;
 }
 
 export interface MesherOptions {
@@ -35,15 +37,17 @@ class ChunkBuilder {
   readonly lights: number[] = [];
   readonly layers: number[] = [];
   readonly indices: number[] = [];
+  readonly normals: number[] = [];
+  readonly bones: number[] = [];
   private readonly seen = new Map<string, number>();
 
   constructor(readonly center: Vec) {}
 
-  vertex(p: Vec, u: number, v: number, light: Vec, layer: number): void {
+  vertex(p: Vec, u: number, v: number, light: Vec, layer: number, normal: Vec, bone?: number): void {
     const x = p[0] - this.center[0];
     const y = p[1] - this.center[1];
     const z = p[2] - this.center[2];
-    const key = `${Math.round(x * 512)},${Math.round(y * 512)},${Math.round(z * 512)},${Math.round(u * 256)},${Math.round(v * 256)},${light[0]},${light[1]},${light[2]},${layer}`;
+    const key = `${Math.round(x * 512)},${Math.round(y * 512)},${Math.round(z * 512)},${Math.round(u * 256)},${Math.round(v * 256)},${light[0]},${light[1]},${light[2]},${layer}${bone === undefined ? '' : `,${bone},${normal.map((n) => Math.round(n * 127))}`}`;
     let index = this.seen.get(key);
     if (index === undefined) {
       index = this.layers.length;
@@ -52,6 +56,10 @@ class ChunkBuilder {
       this.uvs.push(u, v);
       this.lights.push(light[0], light[1], light[2]);
       this.layers.push(layer);
+      if (bone !== undefined) {
+        this.normals.push(...normal.map((n) => Math.round(n * 127)));
+        this.bones.push(bone);
+      }
     }
     this.indices.push(index);
   }
@@ -62,6 +70,10 @@ class ChunkBuilder {
     geometry.setAttribute('uv', new BufferAttribute(new Float32Array(this.uvs), 2));
     geometry.setAttribute('light', new BufferAttribute(new Uint8Array(this.lights), 3, true));
     geometry.setAttribute('layer', new BufferAttribute(new Uint8Array(this.layers), 1));
+    if (this.bones.length > 0) {
+      geometry.setAttribute('normal', new BufferAttribute(new Int8Array(this.normals), 3, true));
+      geometry.setAttribute('bone', new BufferAttribute(new Uint8Array(this.bones), 1));
+    }
     geometry.setIndex(this.indices);
     geometry.computeBoundingSphere();
     return geometry;
@@ -76,7 +88,7 @@ export class Mesher {
 
   constructor(private readonly options: MesherOptions) {}
 
-  add({ geometry, material }: Part, { tint, shadeFrom }: PartStyle): void {
+  add({ geometry, material }: Part, { tint, shadeFrom, bone }: PartStyle): void {
     const layer = layerOf(material)! + (isGlowing(material) ? GLOW : 0);
     const position = geometry.getAttribute('position');
     const normals = geometry.getAttribute('normal');
@@ -106,6 +118,8 @@ export class Mesher {
           uv.getY(i + k) - v0,
           [byte(tint * (0.68 + 0.32 * rise)), byte(ny * 0.5 + 0.5), byte(nx * sun.x + ny * sun.y + nz * sun.z)],
           layer,
+          [nx, ny, nz],
+          bone,
         );
       });
     }

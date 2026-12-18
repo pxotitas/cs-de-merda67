@@ -1,5 +1,6 @@
-import { Color, DoubleSide, FrontSide, Matrix4, ShaderMaterial, type DataArrayTexture, type Texture } from 'three';
+import { Color, DoubleSide, FrontSide, Matrix4, ShaderMaterial, type DataArrayTexture, type Texture, type Vector3 } from 'three';
 import type { Atmosphere } from '../map/types';
+import { SUN_DIRECTION } from './sun';
 
 /** Valores de luz compartilhados por tudo que usa textura de bloco. */
 export interface Lighting {
@@ -7,6 +8,7 @@ export interface Lighting {
   sky: { value: Color };
   bounce: { value: Color };
   sun: { value: Color };
+  sunDirection: { value: Vector3 };
   fogColor: { value: Color };
   fogRange: { value: [number, number] };
   shadowMap: { value: Texture | null };
@@ -21,6 +23,7 @@ export function createLighting(blocks: DataArrayTexture): Lighting {
     sky: { value: new Color() },
     bounce: { value: new Color() },
     sun: { value: new Color() },
+    sunDirection: { value: SUN_DIRECTION },
     fogColor: { value: new Color() },
     fogRange: { value: [1, 2] },
     shadowMap: { value: null },
@@ -57,15 +60,29 @@ const VERTEX = `
     varying vec3 vShadow;
   #endif
 
+  #ifdef BONES
+    attribute float bone;
+    uniform mat4 bones[BONES];
+    uniform vec3 sunDirection;
+  #endif
+
   void main() {
-    vec4 world = modelMatrix * vec4(position, 1.0);
+    #ifdef BONES
+      mat4 model = modelMatrix * bones[int(bone)];
+      vec3 facing = normalize(mat3(model) * normal);
+      vec3 shine = vec3(light.x, facing.y * 0.5 + 0.5, max(0.0, dot(facing, sunDirection)));
+    #else
+      mat4 model = modelMatrix;
+      vec3 shine = light;
+    #endif
+    vec4 world = model * vec4(position, 1.0);
     vec4 view = viewMatrix * world;
     gl_Position = projectionMatrix * view;
     vUv = uv;
     bool glows = layer >= 128.0;
     vLayer = glows ? layer - 128.0 : layer;
-    vAmbient = glows ? vec3(1.0) : mix(bounce, sky, light.y) * light.x;
-    vSun = glows ? vec3(0.0) : sun * light.z * light.x;
+    vAmbient = glows ? vec3(1.0) : mix(bounce, sky, shine.y) * shine.x;
+    vSun = glows ? vec3(0.0) : sun * shine.z * shine.x;
     #ifdef WORLD
       vFog = smoothstep(fogRange.x, fogRange.y, length(view.xyz));
       vShadow = (shadowMatrix * world).xyz;
@@ -107,6 +124,8 @@ export interface BlockMaterialOptions {
   cutout?: boolean;
   /** Com neblina e sombra. Os braços não usam. */
   world?: boolean;
+  /** Matrizes que movem cada parte de um boneco. */
+  bones?: Matrix4[];
 }
 
 /** Neblina até a distância de visão escolhida, ou a do próprio mapa quando ela for menor. */
@@ -114,12 +133,13 @@ export function fogFor({ fog: [near, far] }: Atmosphere, viewDistance: number): 
   return viewDistance >= far ? [near, far] : [viewDistance * 0.45, viewDistance];
 }
 
-export function createBlockMaterial(lighting: Lighting, { cutout, world }: BlockMaterialOptions): ShaderMaterial {
+export function createBlockMaterial(lighting: Lighting, { cutout, world, bones }: BlockMaterialOptions): ShaderMaterial {
   const defines: Record<string, string> = {};
   if (cutout) defines.CUTOUT = '';
   if (world) defines.WORLD = '';
+  if (bones) defines.BONES = String(bones.length);
   return new ShaderMaterial({
-    uniforms: lighting as unknown as Record<string, { value: unknown }>,
+    uniforms: { ...lighting, ...(bones && { bones: { value: bones } }) },
     defines,
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,

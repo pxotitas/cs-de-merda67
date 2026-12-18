@@ -2,6 +2,7 @@ import { Fog, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import type { GameMap } from '../map/types';
 import { Arms } from './arms';
 import type { Assets } from './assets';
+import { Avatars } from './avatars';
 import { Backdrop } from './backdrop';
 import { applyAtmosphere, createBlockMaterial, createLighting, fogFor, setShadowSampling } from './blockMaterial';
 import { createMapMesh, disposeMapMesh, type MapMesh } from './mapMesh';
@@ -18,6 +19,7 @@ export class Stage {
   readonly camera = new PerspectiveCamera(FOV, 1, 0.05, 230);
   readonly renderer: WebGLRenderer;
   readonly arms: Arms;
+  readonly avatars: Avatars;
   viewport: Viewport;
   private readonly scene = new Scene();
   private readonly lighting;
@@ -49,7 +51,8 @@ export class Stage {
       cutout: createBlockMaterial(this.lighting, { world: true, cutout: true }),
     };
     this.arms = new Arms(createBlockMaterial(this.lighting, {}));
-    this.scene.add(this.backdrop.mesh);
+    this.avatars = new Avatars(this.lighting);
+    this.scene.add(this.backdrop.mesh, this.avatars.group);
     this.scene.fog = this.fog;
     this.viewport = this.resize();
   }
@@ -108,6 +111,7 @@ export class Stage {
 
   setShadows(on: boolean): void {
     for (const material of Object.values(this.materials)) setShadowSampling(material, on);
+    this.avatars.setShadows(on);
   }
 
   setResolution(resolution: ResolutionOptions, crisp: boolean): void {
@@ -149,6 +153,7 @@ export class Stage {
     const { renderer } = this;
     const gl = renderer.getContext();
     this.cullByDistance();
+    this.avatars.hideBeyond(this.camera.position, this.lighting.fogRange.value[1]);
     renderer.info.reset();
     renderer.clear();
     if (withArms) {
