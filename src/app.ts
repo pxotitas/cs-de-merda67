@@ -5,7 +5,7 @@ import { lockMouse } from './browser/mouse';
 import { keepAwake } from './browser/wakeLock';
 import { traceShot } from './combat/trace';
 import { CombatPresenter } from './combatPresenter';
-import type { Bindings } from './input/bindings';
+import { keyName, type Bindings } from './input/bindings';
 import { Controls } from './input/controls';
 import { FrameLoop } from './loop';
 import type { GameMap } from './map/types';
@@ -20,12 +20,13 @@ import { placeCamera, VIEWPOINTS, type Viewpoint } from './render/viewpoint';
 import { setScreenPlaying } from './render/screen';
 import { Stage } from './render/stage';
 import type { Gate, Room, RoomEvents } from './session/room';
-import { respawnsIn, type MatchRules } from './session/match';
+import { MODES, respawnsIn, type MatchRules } from './session/match';
 import type { Session, SessionHooks } from './session/session';
 import { currentWeapon, spreadOf } from './sim/combat';
 import { PLAYER } from './sim/config';
 import { createSolo } from './session/solo';
 import { SkyWrath } from './skyWrath';
+import { ObjectivePresenter, type Holder } from './objectivePresenter';
 import { lookThrough, Spectator } from './spectator';
 import { playStepSounds } from './stepSounds';
 import { Arsenal } from './ui/arsenal';
@@ -38,6 +39,7 @@ import { DebugPanel } from './ui/debug';
 import { find } from './ui/dom';
 import { Hud } from './ui/hud';
 import type { Menu } from './ui/menu';
+import { showUseKey } from './ui/objectiveHud';
 import { Radar } from './ui/radar';
 import { Scoreboard } from './ui/scoreboard';
 import type { Settings } from './ui/settings';
@@ -46,6 +48,9 @@ const SCREEN_RANGE = 24;
 /** Com a câmera mais colada que isto, o próprio boneco só atrapalha. */
 const BODY_ROOM = 0.7;
 const AIM_REACH = 90;
+/** Alvo colado entortaria demais o tiro. */
+const AIM_NEAREST = 4;
+const STRAIGHT = { yaw: 0, pitch: 0 };
 /** Sem quadro por este tempo (aba escondida, janela coberta), o relógio de fundo assume. */
 const STALLED = 0.05;
 /** A parte de rede só baixa quando alguém abre uma sala. */
@@ -95,6 +100,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const radar = new Radar();
   const chat = new Chat();
   const spectator = new Spectator();
+  const objective = new ObjectivePresenter(stage, audio);
   const antialiasAtStart = settings.antialias;
 
   let session: Session;
@@ -160,11 +166,15 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     controls.selfie = shown === 'segunda';
     stage.viewModel.visible = shown === 'primeira';
     const behind = placeCamera(camera, shown, session.world);
-    hud.point(watched || shown === 'primeira' ? null : shown === 'segunda' ? 'hidden' : aimOnScreen(eye, forward));
-    const bodies = shown === 'primeira' || (!watched && behind < BODY_ROOM) ? others : [...others, ownBody()];
+    hud.blind(shown === 'segunda');
+    controls.aim = shown === 'terceira' && !watched ? aimUnderCrosshair(eye) : STRAIGHT;
+    const cramped = behind < BODY_ROOM;
+    const seen = watched && cramped ? others.filter(({ id }) => id !== watched.id) : others;
+    const bodies = shown === 'primeira' || (!watched && cramped) ? seen : [...seen, ownBody()];
     stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt);
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
+    objective.update(session, ownTeam(), holderOf, dt);
     stage.blasts.update(dt);
     wrath.update(session.loose.wrath, placeOf, dt);
     blindness.update(dt, stage.blasts.thickness(camera.position));
@@ -173,18 +183,26 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     stage.render(true);
   }
 
-  /** Fora dos olhos, o centro da tela não é onde a bala vai: acha o alvo de verdade e devolve em pixels a partir do centro. */
-  function aimOnScreen(eye: Vector3, way: Vector3): { x: number; y: number } {
-    const ray = { x: eye.x, y: eye.y, z: eye.z, dx: way.x, dy: way.y, dz: way.z };
+  /**
+   * Fora dos olhos a câmera vê de outro lugar. A cruz fica parada no meio, e o tiro é que entorta
+   * pra acertar o que está debaixo dela.
+   */
+  function aimUnderCrosshair(eye: Vector3): { yaw: number; pitch: number } {
+    const { camera } = stage;
+    const way = camera.getWorldDirection(new Vector3());
+    // Começa na altura do jogador: o que está entre a câmera e ele não é alvo.
+    const start = camera.position.clone().addScaledVector(way, Math.max(0, eye.clone().sub(camera.position).dot(way)));
     const bodies = others.filter((other) => !other.dead).map((other) => ({ ...other, height: other.crouched ? PLAYER.crouchHeight : PLAYER.height }));
-    const { end } = traceShot(session.world, ray, AIM_REACH, bodies);
-    stage.camera.updateMatrixWorld();
-    const spot = new Vector3(end.x, end.y, end.z).project(stage.camera);
-    return { x: (spot.x * stage.viewport.cssWidth) / 2, y: (-spot.y * stage.viewport.cssHeight) / 2 };
+    const { distance } = traceShot(session.world, { x: start.x, y: start.y, z: start.z, dx: way.x, dy: way.y, dz: way.z }, AIM_REACH, bodies);
+    const to = start.addScaledVector(way, Math.max(AIM_NEAREST, distance)).sub(eye).normalize();
+    const turn = Math.atan2(-to.x, -to.z) - Math.atan2(-way.x, -way.z);
+    return { yaw: Math.atan2(Math.sin(turn), Math.cos(turn)), pitch: Math.asin(to.y) - Math.asin(way.y) };
   }
 
   /** Neste modo quem morre só volta no próximo round. */
   const waitsRound = () => session.match !== null && !respawnsIn(session.match[1]);
+
+  const holderOf = (id: number): Holder | null => (id === session.selfId ? { ...session.player, yaw: controls.look.yaw } : (others.find((other) => other.id === id) ?? null));
 
   const placeOf = (id: number) => (id === session.selfId ? session.player : (others.find((other) => other.id === id) ?? null));
 
@@ -233,6 +251,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     if (combat.health <= 0) dead.add(session.selfId);
     scoreboard.update(controls.scoreboard, session.members, session.selfId, {
       map: session.map.name,
+      mode: session.match ? MODES[session.match[1]] : 'treino',
       room: room?.code ?? null,
       seconds: (performance.now() - matchStart) / 1000,
       dead,
@@ -240,7 +259,8 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     if (settings.radar) {
       const team = ownTeam();
       const allies = new Set(session.members.filter((member) => member.team === team).map((member) => member.id));
-      radar.update(player, controls.look.yaw, others.filter((other) => allies.has(other.id) && !other.dead));
+      const friends = others.filter((other) => allies.has(other.id) && !other.dead).map(({ x, z }) => ({ x, z, kind: 'ally' as const }));
+      radar.update(player, controls.look.yaw, [...friends, ...objective.marks(session)]);
     }
     screenClock -= dt;
     if (screenClock <= 0) {
@@ -251,7 +271,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     if (settings.resolution === 'auto' && autoScale.track(dt * 1000)) stage.setResolution(resolution(), settings.crisp);
     drawFrame(dt);
     presenter.update(combat, spectator.watching ? stage.camera.rotation.y : controls.look.yaw, waitsRound(), spectator.watching);
-    matchHud.update(session.match, ownTeam());
+    matchHud.update(session.match, ownTeam(), session.bomb);
     debug.update(dt, performance.now() - begin, player, stage, self()?.ping ?? 0);
     if (settings.fps !== 'vsync') stage.markFrame();
   }, () => stage.gpuReady());
@@ -421,7 +441,10 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     },
     switchTeam: () => room?.switchTeam(),
     kick: (id) => room?.kick(id),
-    setBindings: (bindings) => controls.bind(bindings),
+    setBindings(bindings) {
+      controls.bind(bindings);
+      showUseKey(keyName(bindings.use[0] ?? 'KeyE'));
+    },
     applySettings() {
       if (settings.antialias !== antialiasAtStart) {
         location.reload();

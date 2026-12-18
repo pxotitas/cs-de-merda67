@@ -2,6 +2,8 @@ import type { Team } from '../map/types';
 import type { HitEvent, HurtEvent, KillEvent, ShotEvent, Surface } from '../combat/events';
 import type { CombatState } from '../sim/combat';
 import type { PlayerInput, PlayerState } from '../sim/types';
+import { BOMB_LENGTH, type BombView } from '../combat/bomb';
+import { FLAGS_LENGTH, type FlagsView } from '../combat/flags';
 import { DROPS } from '../combat/drops';
 import { MATCH_LENGTH, type MatchView } from '../session/match';
 import { WRATH_LENGTH, type WrathView } from '../combat/wrath';
@@ -10,7 +12,7 @@ import { cleanCharacter } from '../sim/characters';
 import { SLOTS, WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 15;
+export const PROTOCOL_VERSION = 16;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 export const SNAPSHOT_TICKS = 2;
@@ -88,14 +90,17 @@ export interface Snapshot {
   drops: Placed[];
   match: MatchView | null;
   wrath: WrathView | null;
+  bomb: BombView | null;
+  flags: FlagsView | null;
 }
 
 /** id, tipo e posição. */
 export type Placed = [id: number, kind: number, x: number, y: number, z: number];
 
 const KEYS = { forward: 1, back: 2, left: 4, right: 8, jump: 16, crouch: 32, walk: 64, sprint: 128, fire: 256, alt: 512, reload: 1024 };
-/** A arma pedida ocupa os três bits depois das teclas. */
+/** A arma pedida ocupa os três bits depois destas teclas, e usar vem depois dela. */
 const SLOT_SHIFT = 11;
+const USE = 1 << 14;
 const FULL_TURN = Math.PI * 2;
 
 /** Arredonda a mira igual nos dois lados, pra previsão e host usarem o mesmo número. */
@@ -120,6 +125,7 @@ export function packCommand({ seq, input, pitch }: Command): PackedCommand {
     (input.fire ? KEYS.fire : 0) |
     (input.alt ? KEYS.alt : 0) |
     (input.reload ? KEYS.reload : 0) |
+    (input.use ? USE : 0) |
     (input.slot << SLOT_SHIFT);
   return [seq, keys, input.yaw, pitch];
 }
@@ -140,6 +146,7 @@ function unpackCommand([seq, keys, yaw, pitch]: PackedCommand): Command {
       fire: (keys & KEYS.fire) > 0,
       alt: (keys & KEYS.alt) > 0,
       reload: (keys & KEYS.reload) > 0,
+      use: (keys & USE) > 0,
       slot: (keys >> SLOT_SHIFT) & 7,
     },
   };
@@ -337,6 +344,8 @@ export function readSnapshot(data: unknown): Snapshot | null {
   if (!Number.isInteger(data.snacks) || !Array.isArray(data.broken) || !data.broken.every(Number.isInteger)) return null;
   if (!isPlaced(data.flying, WEAPONS.length) || !isPlaced(data.blasts, WEAPONS.length) || !isPlaced(data.drops, DROPS.length)) return null;
   if (!(data.wrath === null || (isNumbers(data.wrath, WRATH_LENGTH) && SKY_BODIES[data.wrath[1]] !== undefined))) return null;
+  if (!(data.bomb === null || isNumbers(data.bomb, BOMB_LENGTH))) return null;
+  if (!(data.flags === null || isNumbers(data.flags, FLAGS_LENGTH))) return null;
   if (!(data.match === null || isNumbers(data.match, MATCH_LENGTH))) return null;
   if (!isNumbers(data.respawn, 2) || !(data.self === null || isNumbers(data.self, SELF_LENGTH))) return null;
   if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 8) && WEAPONS[o[7]] !== undefined)) return null;

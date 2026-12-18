@@ -8,6 +8,7 @@ const REFRESH_MS = 250;
 
 export interface MatchInfo {
   map: string;
+  mode: string;
   /** Código da sala, ou null jogando sozinho. */
   room: string | null;
   seconds: number;
@@ -39,13 +40,13 @@ export class Scoreboard {
     );
   }
 
-  private header({ map, room, seconds }: MatchInfo, players: number): HTMLElement {
+  private header({ map, mode, room, seconds }: MatchInfo, players: number): HTMLElement {
     const header = document.createElement('header');
     const clock = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-    const where = room ? `sala ${room}` : 'treino';
+    const where = room ? `sala ${room}` : 'sozinho';
     header.append(
       Object.assign(document.createElement('h2'), { textContent: map }),
-      Object.assign(document.createElement('p'), { textContent: `mata-mata, ${where}, ${players} em jogo, ${clock}` }),
+      Object.assign(document.createElement('p'), { textContent: `${mode}, ${where}, ${players} em jogo, ${clock}` }),
     );
     return header;
   }

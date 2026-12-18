@@ -131,8 +131,11 @@ function spent(c: CombatState, slot: Slot): boolean {
   return slot >= FIRST_CONSUMABLE && c.ammo[slot] + c.reserve[slot] === 0;
 }
 
+/** Na escadinha os lugares vagos repetem uma arma que já está em outro. */
+export const isVacant = ({ loadout }: CombatState, slot: number) => loadout.indexOf(loadout[slot]) !== slot;
+
 function select(c: CombatState, slot: Slot): void {
-  if (slot === c.slot || spent(c, slot)) return;
+  if (slot === c.slot || isVacant(c, slot) || spent(c, slot)) return;
   // O descanso do golpe vale mesmo trocando de arma, senão trocar e voltar batia mais rápido.
   const tired = currentWeapon(c).kind === 'faca' ? c.wait : 0;
   c.slot = slot;

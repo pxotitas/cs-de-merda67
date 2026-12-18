@@ -121,10 +121,15 @@ export class Arena {
     return false;
   }
 
-  private explode(at: Point, weapon: number, owner: number, tick: number, fighters: readonly Fighter[], outcome: Outcome): void {
-    const { damage, projectile } = WEAPONS[weapon];
+  /** Mostra uma explosão que outra parte do jogo já julgou. */
+  announce(at: Point, weapon: number, tick: number): void {
     this.blasts.push({ id: this.nextId++, weapon, x: at.x, y: at.y, z: at.z, until: tick + REPEAT });
     this.onBlast(weapon, { x: at.x, y: at.y, z: at.z });
+  }
+
+  private explode(at: Point, weapon: number, owner: number, tick: number, fighters: readonly Fighter[], outcome: Outcome): void {
+    const { damage, projectile } = WEAPONS[weapon];
+    this.announce(at, weapon, tick);
     if (projectile!.effect === 'arrow') {
       this.damageAt(at, 0.12, damage, owner, tick);
       return;

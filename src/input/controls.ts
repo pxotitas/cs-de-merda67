@@ -9,6 +9,7 @@ const RADIANS_PER_PIXEL = 0.0022;
 const SETTLE_MS = 120;
 /** Apertar o pulo um pouco antes de cair ainda vale (em ticks). */
 const JUMP_BUFFER = 7;
+const AIM_TICKS = 4;
 const SLOTS: readonly Action[] = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5'];
 /** Atalhos do navegador na busca rápida do Firefox: o jogo engole mesmo sem usar. */
 const SWALLOWED = new Set(['Slash', 'Quote']);
@@ -21,6 +22,9 @@ export class Controls implements LocalInput {
   zoom = 1;
   /** Câmera de frente pro rosto: subir a mira baixa a câmera, então o mouse troca de sentido. */
   selfie = false;
+  /** Quanto o tiro entorta em terceira pessoa, pra bater onde a cruz está. Só vale atirando. */
+  aim: { yaw: number; pitch: number } = { yaw: 0, pitch: 0 };
+  private firedTicks = 0;
   /** Corrida ligada. Desliga sozinha ao parar de andar ou ficar sem fôlego. */
   sprint = false;
   onArsenal = () => {};
@@ -145,12 +149,15 @@ export class Controls implements LocalInput {
     const fire = held('fire');
     const walk = this.holds('walk');
     if (!this.holds('forward') || walk || fire) this.sprint = false;
+    // O arco sai ao soltar o botão, então o desvio dura um pouco mais que o clique.
+    this.firedTicks = fire ? AIM_TICKS : Math.max(0, this.firedTicks - 1);
+    const bend = this.firedTicks > 0 ? this.aim : { yaw: 0, pitch: 0 };
     const command = {
-      pitch: quantizeAngle(this.look.pitch),
+      pitch: quantizeAngle(this.look.pitch + bend.pitch),
       input: {
         forward: axis('forward', 'back'),
         right: axis('right', 'left'),
-        yaw: quantizeYaw(this.look.yaw),
+        yaw: quantizeYaw(this.look.yaw + bend.yaw),
         jump,
         crouch: this.holds('crouch'),
         walk,
@@ -158,6 +165,7 @@ export class Controls implements LocalInput {
         fire,
         alt: held('aim'),
         reload: this.pressed.has('reload'),
+        use: held('use'),
         slot: this.takeSlot(),
       },
     };

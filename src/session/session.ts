@@ -40,6 +40,10 @@ export interface Session {
   readonly loose: LooseThings;
   /** Rounds e tempo, ou null no treino. */
   readonly match: Snapshot['match'];
+  /** A bombona do modo casual, como o time daqui pode ver. */
+  readonly bomb: Snapshot['bomb'];
+  /** As duas do rouba-bandeira. */
+  readonly flags: Snapshot['flags'];
   /** Quanto do próximo tick já passou (0 a 1). */
   readonly alpha: number;
   /** Sobra de correção do host, que some aos poucos pra câmera não pular. */

@@ -1,5 +1,7 @@
 import type { HitEvent, HurtEvent, KillEvent, ShotEvent } from '../combat/events';
 import { Arena } from '../combat/arena';
+import type { Point } from '../combat/blast';
+import type { Handler } from '../combat/bomb';
 import { History } from '../combat/history';
 import { Wrath } from '../combat/wrath';
 import { Referee, type Fighter, type Verdict } from '../combat/referee';
@@ -24,10 +26,11 @@ import { createPlayer } from '../sim/player';
 import { SnackShelf } from '../sim/snacks';
 import { stepSoldier } from '../sim/soldier';
 import type { PlayerState, World } from '../sim/types';
-import { DEFAULT_LOADOUT, WEAPONS, type Loadout } from '../sim/weapons';
+import { DEFAULT_LOADOUT, weaponIndex, WEAPONS, type Loadout } from '../sim/weapons';
 import { TickClock } from './clock';
 import { Match, type MatchRules } from './match';
 import type { LocalInput, LooseThings, Session, SessionHooks } from './session';
+import { bombDamage, Objective } from './objective';
 import { pickSpawn } from './spawns';
 
 /** Folga de entradas por cliente: aceita rajada da rede, mas ninguém anda mais rápido que o relógio. */
@@ -35,6 +38,7 @@ const MAX_BUDGET = 12;
 const MAX_STEPS_PER_TICK = 4;
 const MAX_QUEUE = 40;
 const HOST_DELAY = 0.06;
+const BOMB_WEAPON = weaponIndex('bombona');
 
 /** Decide as teclas de um boneco de treino. */
 export type Brain = (tick: number) => Omit<Command, 'seq'>;
@@ -58,6 +62,8 @@ interface Seat {
   budget: number;
   respawns: number;
   spawnYaw: number;
+  /** Segurando a tecla de usar. */
+  using: boolean;
 }
 
 /** O que aconteceu desde o último snapshot. */
@@ -88,6 +94,8 @@ export class HostSession implements Session {
   private readonly arena: Arena;
   private readonly wrath: Wrath;
   private rounds: Match | null;
+  private readonly objective: Objective | null;
+  private roundStart = 0;
   private frame: Frame = { shots: [], hits: [] };
   private tickCount = 0;
   private nextId = 1;
@@ -110,6 +118,7 @@ export class HostSession implements Session {
     this.wrath = new Wrath(map, this.referee);
     this.arena.onBlast = (weapon, at) => hooks.onBlast({ weapon, ...at });
     this.rounds = rules && new Match(rules);
+    this.objective = rules && new Objective(rules.mode, map, this.world, this.rounds!.attackers);
     this.seats.set(0, this.createSeat(0, self.name, self.character));
     const spawn = pickSpawn(map, 'blue', []);
     this.before = createPlayer(spawn.x, spawn.y, spawn.z);
@@ -141,6 +150,14 @@ export class HostSession implements Session {
     return this.rounds?.view(this.tickCount) ?? null;
   }
 
+  get bomb(): Snapshot['bomb'] {
+    return this.objective?.viewFor(this.seats.get(0)!.member.team, this.tickCount) ?? null;
+  }
+
+  get flags(): Snapshot['flags'] {
+    return this.objective?.flagsView(this.tickCount) ?? null;
+  }
+
   get members(): Member[] {
     return [...this.seats.values()].map((seat) => seat.member);
   }
@@ -169,6 +186,7 @@ export class HostSession implements Session {
       budget: MAX_BUDGET,
       respawns: 0,
       spawnYaw: 0,
+      using: false,
     };
   }
 
@@ -209,7 +227,7 @@ export class HostSession implements Session {
     const seat = this.seats.get(id);
     if (!seat) return;
     seat.member.team = seat.member.team === 'blue' ? 'red' : 'blue';
-    if (seat.state) this.spawn(seat);
+    if (seat.state) this.join(seat);
   }
 
   arm(loadout: Loadout): void {
@@ -229,6 +247,7 @@ export class HostSession implements Session {
     const seat = this.seats.get(id);
     if (!seat) return;
     seat.loadout = loadout;
+    if (this.objective?.loadoutOf(id)) return;
     const inTime = this.practice || this.tickCount - seat.spawnedAt < COMBAT.armoryTime * TICK_RATE;
     if (!seat.state || seat.combat.health <= 0 || !inTime) return;
     const { health, shots } = seat.combat;
@@ -244,12 +263,23 @@ export class HostSession implements Session {
       const newest = seat.queue.at(-1)?.seq ?? seat.lastSeq;
       if (command.seq > newest && seat.queue.length < MAX_QUEUE) seat.queue.push(command);
     }
-    if (!seat.state && seat.queue.length > 0) this.spawn(seat);
+    if (!seat.state && seat.queue.length > 0) this.join(seat);
   }
 
   enter(): void {
     const seat = this.seats.get(0)!;
     if (!seat.state) this.spawn(seat);
+  }
+
+  /** Entrou ou trocou de time com o round já andando: no modo sem respawn, assiste até o próximo. */
+  private join(seat: Seat): void {
+    const inPlay = (team: Team) => [...this.seats.values()].some((other) => other !== seat && other.state && other.member.team === team);
+    const late = this.rounds !== null && !this.rounds.respawns && this.rounds.playing && this.tickCount - this.roundStart > COMBAT.armoryTime * TICK_RATE;
+    const bench = late && inPlay('blue') && inPlay('red');
+    this.spawn(seat);
+    if (!bench) return;
+    seat.combat.health = 0;
+    seat.respawnAt = Infinity;
   }
 
   private spawn(seat: Seat): void {
@@ -260,7 +290,7 @@ export class HostSession implements Session {
     seat.state = createPlayer(spawn.x, spawn.y, spawn.z);
     seat.yaw = seat.spawnYaw = spawn.yaw;
     seat.respawns++;
-    seat.combat = { ...createCombat(seat.loadout), shots: seat.combat.shots };
+    seat.combat = { ...createCombat(this.objective?.loadoutOf(seat.member.id) ?? seat.loadout), shots: seat.combat.shots };
     seat.history.clear();
     seat.spawnedAt = this.tickCount;
     seat.shieldUntil = this.tickCount + COMBAT.spawnShield * TICK_RATE;
@@ -309,8 +339,12 @@ export class HostSession implements Session {
 
   private stepMatch(): void {
     if (!this.rounds) return;
-    const entrants = [...this.seats.values()].flatMap(({ state, member, combat }) => (state ? [{ team: member.team, alive: combat.health > 0 }] : []));
-    const event = this.rounds.step(this.tickCount, entrants);
+    const players = [...this.seats.values()].flatMap(({ state, member, combat, using }): Handler[] =>
+      state ? [{ id: member.id, team: member.team, alive: combat.health > 0, using, body: state }] : [],
+    );
+    const blown = this.rounds.playing ? this.objective!.step(this.tickCount, players, this.rounds) : null;
+    if (blown) this.blowBomb(blown);
+    const event = this.rounds.step(this.tickCount, players, this.objective!.call(players));
     if (!event) return;
     if (event === 'finish') {
       if (this.rules!.changeMap && this.output.onMatchOver) {
@@ -319,13 +353,28 @@ export class HostSession implements Session {
       this.rounds = new Match(this.rules!, this.tickCount);
       for (const { member } of this.seats.values()) Object.assign(member, { kills: 0, deaths: 0 });
     }
+    this.roundStart = this.tickCount;
+    this.objective!.restart(this.rounds.attackers);
     for (const seat of this.seats.values()) if (seat.state) this.spawn(seat);
+  }
+
+  /** Ninguém leva a culpa: pra contagem, cada um morre sozinho. */
+  private blowBomb(at: Point): void {
+    this.arena.announce(at, BOMB_WEAPON, this.tickCount);
+    const outcome: Pick<Verdict, 'hits' | 'kills'> = { hits: [], kills: [] };
+    for (const fighter of this.fighters()) {
+      const { x, y, z } = fighter.body!;
+      const damage = bombDamage(Math.hypot(x - at.x, y - at.y, z - at.z));
+      if (damage >= 1) this.referee.hurt(outcome, fighter.id, fighter, damage, BOMB_WEAPON, false, this.tickCount);
+    }
+    this.settle(outcome);
   }
 
   private stepLocal(seat: Seat, state: PlayerState): void {
     const { input, pitch } = this.local.read();
     seat.yaw = input.yaw;
     seat.pitch = pitch;
+    seat.using = input.use;
     seat.seen = this.tickCount - HOST_DELAY * TICK_RATE;
     this.before = { ...state };
     const shot = stepSoldier(state, seat.combat, input, pitch, this.world);
@@ -342,6 +391,7 @@ export class HostSession implements Session {
       seat.lastSeq = command.seq;
       seat.yaw = command.input.yaw;
       seat.pitch = command.pitch;
+      seat.using = command.input.use;
       const shot = stepSoldier(state, seat.combat, command.input, command.pitch, this.world);
       if (shot) this.resolve(seat, shot);
     }
@@ -387,13 +437,21 @@ export class HostSession implements Session {
       const killer = this.seats.get(kill.killer);
       if (killer && killer !== victim) {
         killer.member.kills++;
-        this.rounds?.count(killer.member.team);
+        if (this.rounds && this.objective!.killed(killer.member, kill.weapon, this.rounds)) this.rearm(killer);
       }
       victim.member.deaths++;
       victim.respawnAt = this.rounds && !this.rounds.respawns ? Infinity : this.tickCount + COMBAT.respawnTime * TICK_RATE;
       this.hooks.onKill(kill);
       this.output.onKill(kill);
     }
+  }
+
+  /** Subiu de degrau: troca a arma na hora, sem perder a vida que tinha. */
+  private rearm(seat: Seat): void {
+    const loadout = this.objective!.loadoutOf(seat.member.id);
+    if (!loadout || seat.combat.health <= 0) return;
+    const { health, shots } = seat.combat;
+    seat.combat = { ...createCombat(loadout), health, shots };
   }
 
   private packOthers(except: number): Snapshot['others'] {
@@ -418,6 +476,8 @@ export class HostSession implements Session {
       ...this.arena.pack(),
       wrath: this.wrath.view,
       match: this.match,
+      flags: this.flags,
+      bomb: this.objective?.viewFor(seat.member.team, this.tickCount) ?? null,
       others: this.packOthers(id),
       shots: this.frame.shots.filter((shot) => shot.shooter !== id).map(packShot),
       hits: this.frame.hits.filter((hit) => hit.attacker === id && hit.victim !== id).map(packHit),

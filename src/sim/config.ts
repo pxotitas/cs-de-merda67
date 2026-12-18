@@ -110,6 +110,32 @@ export const WRATH = {
   forgiving: 0.9,
 };
 
+/** Modo casual. Distâncias em metros, tempos em ticks. */
+export const BOMB = {
+  siteRadius: 2.6,
+  pickReach: 1.2,
+  defuseReach: 1.7,
+  plantTicks: 3 * TICK_RATE,
+  defuseTicks: 6 * TICK_RATE,
+  fuseTicks: 40 * TICK_RATE,
+  /** Andando mais rápido que isto o trabalho para. */
+  stillSpeed: 0.8,
+  dropReach: 30,
+  /** A explosão atravessa parede: até killRadius mata, e some em radius. */
+  killRadius: 7,
+  radius: 16,
+  damage: 260,
+};
+
+/** Rouba-bandeira. */
+export const FLAGS = {
+  reach: 1.3,
+  /** Quem fizer isto primeiro leva o round na hora. */
+  goal: 3,
+  backTicks: 25 * TICK_RATE,
+  dropReach: 30,
+};
+
 /** Vida do que quebra sem explodir. */
 export const FRAGILE = { caixote: 60, vidro: 1 };
 

@@ -15,6 +15,7 @@ export const ACTIONS = {
   fire: ['atirar', ['mouse0']],
   aim: ['mirar', ['mouse2']],
   reload: ['recarregar', ['KeyR']],
+  use: ['plantar, desarmar e chamar peixe', ['KeyE']],
   slot1: ['arma principal', ['Digit1']],
   slot2: ['arma secundária', ['Digit2']],
   slot3: ['corpo a corpo', ['Digit3']],

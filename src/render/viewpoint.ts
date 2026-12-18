@@ -7,7 +7,7 @@ export type Viewpoint = (typeof VIEWPOINTS)[number];
 
 /** Pra trás, pra esquerda e pra cima dos olhos. Com a câmera na esquerda o boneco fica na direita e não tapa a mira. */
 const OFFSET: Record<Exclude<Viewpoint, 'primeira'>, readonly [back: number, left: number, up: number]> = {
-  terceira: [2.7, 1.1, 0.15],
+  terceira: [2.7, 0.95, 0.15],
   segunda: [2.3, 0.6, -0.25],
 };
 /** Folga da parede, pra câmera não mostrar o lado de dentro dela. */

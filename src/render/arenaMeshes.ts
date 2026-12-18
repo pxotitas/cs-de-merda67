@@ -35,7 +35,7 @@ const TUMBLING = 'pasteleira';
 /** Quanto do caminho até a posição nova anda por segundo. */
 const CHASE = 26;
 
-function merge(parts: readonly Part[]): BufferGeometry {
+export function mergeParts(parts: readonly Part[]): BufferGeometry {
   const mesher = new Mesher({ sun: SUN_DIRECTION });
   for (const part of parts) mesher.add(part, { tint: 1, shadeFrom: null });
   return mesher.build()[0].geometry;
@@ -44,7 +44,7 @@ function merge(parts: readonly Part[]): BufferGeometry {
 /** O que se mexe no mapa: o que ainda não quebrou, projéteis no ar e o que caiu no chão. */
 export class ArenaMeshes {
   readonly group = new Group();
-  private readonly dropGeometry = DROPS.map((kind) => merge(DROP_PARTS[kind]()));
+  private readonly dropGeometry = DROPS.map((kind) => mergeParts(DROP_PARTS[kind]()));
   private readonly whole: Mesh;
   private readonly glass: Mesh;
   private readonly moving = new Map<number, Mesh>();
@@ -74,7 +74,7 @@ export class ArenaMeshes {
     const fill = (mesh: Mesh, list: readonly Part[]) => {
       mesh.geometry.dispose();
       mesh.visible = list.length > 0;
-      if (list.length > 0) mesh.geometry = merge(list);
+      if (list.length > 0) mesh.geometry = mergeParts(list);
     };
     fill(this.whole, parts.filter(({ material }) => !isCutout(material)));
     fill(this.glass, parts.filter(({ material }) => isCutout(material)));

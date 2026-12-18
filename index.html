@@ -47,6 +47,7 @@
       <div id="omen" role="status" hidden></div>
       <div id="pull" aria-hidden="true"><i></i></div>
       <div id="round-banner" hidden><strong></strong><p></p></div>
+      <div id="objective" hidden><p></p><span class="meter"><i></i></span></div>
       <div id="chat">
         <ol aria-label="conversa" aria-live="polite"></ol>
         <form hidden>
@@ -122,10 +123,12 @@
               <p id="visibility-hint"></p>
               <details id="rules">
                 <summary></summary>
-                <div class="row"><label for="rule-mode">modo</label><select id="rule-mode"><option value="mata-mata">mata-mata: renasce na hora</option><option value="eliminação">eliminação: morreu, espera</option></select></div>
+                <div class="row"><label for="rule-mode">modo</label><select id="rule-mode"><option>mata-mata</option><option>eliminação</option><option>casual</option><option>rouba-bandeira</option><option>escadinha</option></select></div>
                 <div class="row"><label for="rule-rounds">rounds</label><select id="rule-rounds"><option>1</option><option>3</option><option>5</option><option>7</option><option>10</option><option>15</option></select></div>
                 <div class="row"><label for="rule-minutes">minutos por round</label><select id="rule-minutes"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option><option>20</option></select></div>
+                <p id="rule-about"></p>
                 <label class="check">trocar de mapa no fim <input id="rule-change-map" type="checkbox" /></label>
+                <fieldset id="rule-maps" aria-label="mapas que entram na troca"></fieldset>
               </details>
               <button id="create-room" type="button" class="solid">criar uma sala</button>
               <div class="field join">

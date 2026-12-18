@@ -2,9 +2,9 @@ import type { Team } from '../map/types';
 import { TICK_RATE } from '../sim/config';
 
 /** A posição na lista é o número que viaja pela rede. */
-export const MODES = ['mata-mata', 'eliminação'] as const;
+export const MODES = ['mata-mata', 'eliminação', 'casual', 'rouba-bandeira', 'escadinha'] as const;
 export type MatchMode = (typeof MODES)[number];
-const RESPAWNS: Record<MatchMode, boolean> = { 'mata-mata': true, eliminação: false };
+const RESPAWNS: Record<MatchMode, boolean> = { 'mata-mata': true, eliminação: false, casual: false, 'rouba-bandeira': true, escadinha: true };
 export const respawnsIn = (mode: number) => RESPAWNS[MODES[mode] ?? 'mata-mata'];
 
 export interface MatchRules {
@@ -13,9 +13,12 @@ export interface MatchRules {
   minutes: number;
   /** Troca de mapa quando a partida acaba. */
   changeMap: boolean;
+  /** Ids dos mapas que entram na troca. Vazio: todos. */
+  maps: readonly string[];
 }
 
-export const DEFAULT_RULES: MatchRules = { mode: 'mata-mata', rounds: 3, minutes: 5, changeMap: true };
+export const DEFAULT_RULES: MatchRules = { mode: 'mata-mata', rounds: 3, minutes: 5, changeMap: true, maps: [] };
+const MAX_MAPS = 40;
 const LIMITS = { rounds: [1, 15], minutes: [1, 20] } as const;
 
 export function cleanRules(data: unknown): MatchRules {
@@ -25,10 +28,11 @@ export function cleanRules(data: unknown): MatchRules {
     return Number.isFinite(value) && value > 0 ? Math.min(LIMITS[key][1], Math.max(LIMITS[key][0], value)) : DEFAULT_RULES[key];
   };
   return {
-    mode: saved.mode === 'eliminação' ? 'eliminação' : 'mata-mata',
+    mode: MODES.find((mode) => mode === saved.mode) ?? DEFAULT_RULES.mode,
     rounds: limit('rounds'),
     minutes: limit('minutes'),
     changeMap: saved.changeMap !== false,
+    maps: Array.isArray(saved.maps) ? saved.maps.filter((id) => typeof id === 'string').slice(0, MAX_MAPS) : [],
   };
 }
 
@@ -45,6 +49,12 @@ const OVER = 9 * TICK_RATE;
 export interface Entrant {
   team: Team;
   alive: boolean;
+}
+
+/** O que o objetivo do modo acha do round. onTime: quem leva se o tempo acabar; null deixa o tempo correr sem acabar o round. */
+export interface Call {
+  winner: Team | null;
+  onTime: Team | null;
 }
 
 /** restart: todo mundo renasce. finish: acabou a partida, hora de trocar de mapa ou zerar. */
@@ -67,17 +77,34 @@ export class Match {
     return this.rules.minutes * 60 * TICK_RATE;
   }
 
-  /** No modo eliminação quem morre espera o próximo round. */
+  /** Se não, quem morre espera o próximo round. */
   get respawns(): boolean {
-    return this.rules.mode === 'mata-mata';
+    return RESPAWNS[this.rules.mode];
   }
 
   count(team: Team): void {
     if (this.phase === PHASE.playing) this.points[team]++;
   }
 
-  step(tick: number, entrants: readonly Entrant[]): MatchEvent {
+  get playing(): boolean {
+    return this.phase === PHASE.playing;
+  }
+
+  /** No casual os papéis trocam na metade da partida. */
+  get attackers(): Team {
+    return this.round <= Math.ceil(this.rules.rounds / 2) ? 'red' : 'blue';
+  }
+
+  /** Na escadinha os pontos são o degrau mais alto do time, e no rouba-bandeira, as bandeiras. */
+  reach(team: Team, step: number): void {
+    if (this.playing) this.points[team] = Math.max(this.points[team], step);
+  }
+
+  step(tick: number, entrants: readonly Entrant[], call?: Call): MatchEvent {
     if (this.phase === PHASE.playing) {
+      const winner = call && (call.winner ?? (tick >= this.endsAt ? call.onTime : null));
+      if (winner) this.finishRound(winner === 'blue' ? -1 : 1, tick);
+      if (call) return null;
       const alive = (team: Team) => entrants.filter((one) => one.team === team && one.alive).length;
       const both = (['blue', 'red'] as const).every((team) => entrants.some((one) => one.team === team));
       const wiped = !this.respawns && both && (alive('blue') === 0 || alive('red') === 0);
@@ -113,6 +140,6 @@ export class Match {
   view(tick: number): MatchView {
     const seconds = Math.max(0, Math.ceil((this.endsAt - tick) / TICK_RATE));
     const { blue, red } = this.wins;
-    return [this.phase, this.respawns ? 0 : 1, this.round, this.rules.rounds, seconds, blue, red, this.points.blue, this.points.red, this.winner];
+    return [this.phase, MODES.indexOf(this.rules.mode), this.round, this.rules.rounds, seconds, blue, red, this.points.blue, this.points.red, this.winner];
   }
 }

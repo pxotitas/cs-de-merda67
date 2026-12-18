@@ -1,10 +1,20 @@
 import type { GameAudio } from '../audio/audio';
+import { BOMB_STATE, type BombView } from '../combat/bomb';
 import type { Team } from '../map/types';
-import { PHASE, WINNERS, type MatchView } from '../session/match';
+import { LADDER } from '../session/ladder';
+import { MODES, PHASE, WINNERS, type MatchMode, type MatchView } from '../session/match';
+import { FLAGS } from '../sim/config';
 import { find } from './dom';
 import { Silly } from './silly';
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+/** O que aparece embaixo dos rounds de cada time. */
+function captionOf(mode: MatchMode, points: number): string {
+  if (mode === 'mata-mata') return `${points} no round`;
+  if (mode === 'rouba-bandeira') return `${points} de ${FLAGS.goal} bandeiras`;
+  return mode === 'escadinha' ? `degrau ${points} de ${LADDER.length}` : '';
+}
+
 const TEAM_OF: readonly (Team | null)[] = [null, 'blue', 'red'];
 
 /** Tempo, round e placar dos times no alto da tela, e o aviso grande quando um round acaba. */
@@ -25,25 +35,26 @@ export class MatchHud {
     this.round = 0;
   }
 
-  update(match: MatchView | null, team: Team): void {
+  update(match: MatchView | null, team: Team, bomb: BombView | null): void {
     this.bar.hidden = match === null;
     if (!match) {
       this.banner.hidden = true;
       return;
     }
-    const key = match.join();
+    const armed = bomb?.[0] === BOMB_STATE.armed;
+    const key = `${match.join()}${armed ? bomb[6] : ''}`;
     if (key === this.shown) return;
     this.shown = key;
     const [phase, mode, round, rounds, seconds, blueWins, redWins, bluePoints, redPoints, winner] = match;
     const side = (className: string, wins: number, points: number) => {
       const element = Object.assign(document.createElement('span'), { className });
-      element.append(Object.assign(document.createElement('b'), { textContent: String(wins) }), mode === 0 ? `${points} no round` : '');
+      element.append(Object.assign(document.createElement('b'), { textContent: String(wins) }), captionOf(MODES[mode], points));
       return element;
     };
     const middle = document.createElement('span');
-    middle.append(Object.assign(document.createElement('time'), { textContent: phase === PHASE.playing ? clock(seconds) : 'intervalo' }), `round ${round} de ${rounds}`);
+    middle.append(Object.assign(document.createElement('time'), { textContent: phase !== PHASE.playing ? 'intervalo' : armed ? `estoura em ${bomb[6]}` : clock(seconds) }), `round ${round} de ${rounds}`);
     this.bar.replaceChildren(side('blue-name', blueWins, bluePoints), middle, side('red-name', redWins, redPoints));
-    this.bar.classList.toggle('ending', phase === PHASE.playing && seconds <= 10);
+    this.bar.classList.toggle('ending', phase === PHASE.playing && (armed || seconds <= 10));
     this.changePhase(phase, round, rounds, winner, team, seconds);
   }
 

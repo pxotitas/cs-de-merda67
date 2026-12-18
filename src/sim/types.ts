@@ -23,6 +23,8 @@ export interface PlayerInput {
   /** Mirar, ou golpe forte da faca. */
   alt: boolean;
   reload: boolean;
+  /** Plantar, desarmar e chamar peixe. */
+  use: boolean;
   /** Arma pedida neste tick: 1 a 5, ou 0 pra nenhuma. */
   slot: number;
 }
@@ -38,6 +40,7 @@ export const IDLE_INPUT: PlayerInput = {
   fire: false,
   alt: false,
   reload: false,
+  use: false,
   slot: 0,
 };
 

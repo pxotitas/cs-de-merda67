@@ -138,7 +138,9 @@ class HostRoom implements Room {
   }
 
   private nextMap(): GameMap {
-    const others = MAPS.filter(({ id }) => id !== this.session.map.id);
+    const { maps } = this.rules;
+    const others = MAPS.filter(({ id }) => id !== this.session.map.id && (maps.length === 0 || maps.includes(id)));
+    if (others.length === 0) return this.session.map;
     return others[Math.floor(Math.random() * others.length)];
   }
 
