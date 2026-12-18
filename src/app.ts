@@ -2,6 +2,7 @@ import type { GameAudio } from './audio/audio';
 import { isFullscreen, setFullscreen } from './browser/fullscreen';
 import { lockMouse } from './browser/mouse';
 import { keepAwake } from './browser/wakeLock';
+import { CombatPresenter } from './combatPresenter';
 import { Controls } from './input/controls';
 import { FrameLoop } from './loop';
 import type { GameMap } from './map/types';
@@ -15,13 +16,17 @@ import { setScreenPlaying } from './render/screen';
 import { Stage } from './render/stage';
 import type { Room, RoomEvents } from './session/room';
 import type { Session, SessionHooks } from './session/session';
+import { currentWeapon, spreadOf } from './sim/combat';
 import { createSolo } from './session/solo';
 import { playStepSounds } from './stepSounds';
+import { Arsenal } from './ui/arsenal';
+import { CombatFeedback } from './ui/combatFeedback';
 import { DebugPanel } from './ui/debug';
 import { find } from './ui/dom';
 import { Hud } from './ui/hud';
 import type { Menu } from './ui/menu';
 import { Radar } from './ui/radar';
+import { Scoreboard } from './ui/scoreboard';
 import type { Settings } from './ui/settings';
 
 const SCREEN_RANGE = 24;
@@ -47,6 +52,7 @@ export interface App {
   joinRoom(code: string, name: string): Promise<void>;
   leaveRoom(): void;
   switchTeam(): void;
+  kick(id: number): void;
   applySettings(): void;
 }
 
@@ -59,7 +65,11 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const controls = new Controls(canvas);
   const playerCamera = new PlayerCamera();
   const debug = new DebugPanel();
-  const hud = new Hud();
+  const icons = stage.drawWeaponIcons();
+  const hud = new Hud(icons);
+  const arsenal = new Arsenal(icons);
+  const scoreboard = new Scoreboard();
+  const feedback = new CombatFeedback(icons);
   const radar = new Radar();
   const antialiasAtStart = settings.antialias;
 
@@ -69,6 +79,14 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   let backToFullscreen = false;
   let screenClock = 0;
   let advancedAt = performance.now();
+  let openArsenal = false;
+  let others: readonly RemoteView[] = [];
+
+  const presenter = new CombatPresenter(stage, audio, feedback, () => ({
+    selfId: session.selfId,
+    members: session.members,
+    others,
+  }));
 
   const hooks: SessionHooks = {
     onRespawn(yaw) {
@@ -76,6 +94,10 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       playerCamera.reset();
     },
     onStep: (before, now) => playStepSounds(audio, before, now),
+    onShot: (event) => presenter.onShot(event),
+    onHurt: (event) => presenter.onHurt(event),
+    onHit: (event) => presenter.onHit(event),
+    onKill: (event) => presenter.onKill(event),
   };
 
   function advance(): void {
@@ -84,11 +106,24 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     advancedAt = now;
   }
 
-  function drawFrame(dt: number, others: readonly RemoteView[]): void {
+  /** Metade da abertura da mira em pixels da tela, pra cruz mostrar a verdade. */
+  function spreadInPixels(): number {
+    const half = Math.tan((stage.camera.fov * Math.PI) / 360);
+    return (Math.tan(spreadOf(session.combat, session.player)) / half) * (stage.viewport.cssHeight / 2);
+  }
+
+  function drawFrame(dt: number): void {
     const { camera } = stage;
-    playerCamera.update(camera, session.before, session.player, session.alpha, session.correction, controls.look, dt);
+    const { combat, player } = session;
+    const look = { yaw: controls.look.yaw + combat.kickYaw, pitch: controls.look.pitch + combat.kickPitch };
+    playerCamera.update(camera, session.before, player, session.alpha, session.correction, look, combat.health <= 0, dt);
+    const zoom = combat.zoom > 0 ? currentWeapon(combat).zoom[combat.zoom - 1] : 1;
+    controls.zoom = zoom;
+    stage.setZoom(zoom);
+    stage.viewModel.update(player, combat, controls.look, dt);
     const forward = camera.getWorldDirection(camera.position.clone());
     stage.avatars.update(others, session.members, ownTeam(), camera.position, forward, dt);
+    stage.effects.update(dt);
     stage.render(true);
   }
 
@@ -98,22 +133,24 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const loop = new FrameLoop((dt) => {
     const begin = performance.now();
     advance();
-    const others = session.others();
-    const { player } = session;
-    stage.arms.update(player, controls.look, dt);
+    others = session.others();
+    const { player, combat } = session;
     if (player.winded) controls.sprint = false;
-    hud.update(player, dt);
+    controls.holding(combat.slot);
+    hud.update(player, combat, spreadInPixels(), dt);
+    scoreboard.update(controls.scoreboard, session.members, session.selfId);
     if (settings.radar) {
       const team = ownTeam();
       const allies = new Set(session.members.filter((member) => member.team === team).map((member) => member.id));
-      radar.update(player, controls.look.yaw, others.filter((other) => allies.has(other.id)));
+      radar.update(player, controls.look.yaw, others.filter((other) => allies.has(other.id) && !other.dead));
     }
     screenClock -= dt;
     if (screenClock <= 0) {
       screenClock = 0.3;
       setScreenPlaying(stage.nearestScreen() < SCREEN_RANGE);
     }
-    drawFrame(dt, others);
+    drawFrame(dt);
+    presenter.update(combat, controls.look.yaw);
     debug.update(dt, performance.now() - begin, player, stage, self()?.ping ?? 0);
     if (settings.resolution === 'auto' && autoScale.track(dt * 1000)) stage.setResolution(resolution(), settings.crisp);
     if (settings.fps !== 'vsync') stage.markFrame();
@@ -138,7 +175,11 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const changed = session?.map !== next.map || session?.seed !== next.seed;
     session = next;
     advancedAt = performance.now();
+    others = [];
     stage.avatars.clear();
+    stage.effects.clear();
+    feedback.clear();
+    next.arm(arsenal.loadout);
     if (changed) stage.setMap(next.map, next.seed);
     radar.setWorld(next.world, next.map.halfSize);
     playerCamera.reset();
@@ -194,12 +235,14 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     }
     refreshLoop();
     if (started) menu.setState(playing ? 'closed' : 'paused');
+    if (openArsenal && !playing) menu.openPage('arsenal');
+    openArsenal = false;
     void keepAwake(playing);
   });
   addEventListener('resize', () => {
     autoScale.reset();
     stage.setResolution(resolution(), settings.crisp);
-    if (started && !controls.locked) drawFrame(0, session.others());
+    if (started && !controls.locked) drawFrame(0);
   });
   document.addEventListener('visibilitychange', () => audio.setPaused(document.hidden));
   addEventListener('beforeunload', (e) => {
@@ -208,31 +251,43 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   });
   addEventListener('pagehide', () => room?.close());
 
+  async function play(): Promise<void> {
+    audio.unlock();
+    audio.play('click', { gain: 0.5 });
+    menu.say('');
+    const wantsFullscreen = settings.fullscreen || backToFullscreen || isFullscreen();
+    if (!(await lockMouse(canvas))) {
+      menu.say('o navegador não liberou o mouse. clique de novo.');
+      return;
+    }
+    backToFullscreen = wantsFullscreen;
+    if (!wantsFullscreen || isFullscreen()) return;
+    await setFullscreen(true).catch(() => undefined);
+    // Alguns sistemas soltam o mouse na troca de tela.
+    if (!controls.locked && !(await lockMouse(canvas))) menu.say('clique pra voltar ao jogo.');
+  }
+
+  arsenal.onChange = (loadout) => session.arm(loadout);
+  controls.onArsenal = () => {
+    openArsenal = true;
+    document.exitPointerLock();
+  };
+  addEventListener('keydown', (e) => {
+    if (e.code === 'KeyB' && !e.repeat && started && !controls.locked && menu.page === 'arsenal') void play();
+  });
+
   return {
     loadMap(map) {
       if (room) room.changeMap(map);
       else useSession(createSolo(map, controls, hooks));
     },
-    async play() {
-      audio.unlock();
-      audio.play('click', 0.5);
-      menu.say('');
-      const wantsFullscreen = settings.fullscreen || backToFullscreen || isFullscreen();
-      if (!(await lockMouse(canvas))) {
-        menu.say('o navegador não liberou o mouse. clique de novo.');
-        return;
-      }
-      backToFullscreen = wantsFullscreen;
-      if (!wantsFullscreen || isFullscreen()) return;
-      await setFullscreen(true).catch(() => undefined);
-      // Alguns sistemas soltam o mouse na troca de tela.
-      if (!controls.locked && !(await lockMouse(canvas))) menu.say('clique pra voltar ao jogo.');
-    },
+    play,
     leave: goHome,
     createRoom: async (map, name) => enterRoom((await network()).hostRoom(map, name, controls, hooks, roomEvents)),
     joinRoom: async (code, name) => enterRoom((await network()).joinRoom(code, name, controls, hooks, roomEvents)),
     leaveRoom: closeRoom,
     switchTeam: () => room?.switchTeam(),
+    kick: (id) => room?.kick(id),
     applySettings() {
       if (settings.antialias !== antialiasAtStart) {
         location.reload();
@@ -246,7 +301,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       stage.setViewDistance(settings.viewDistance >= 170 ? Infinity : settings.viewDistance);
       loop.setLimit(settings.fps);
       hud.apply(settings);
-      if (started && !controls.locked) drawFrame(0, session.others());
+      if (started && !controls.locked) drawFrame(0);
     },
   };
 }

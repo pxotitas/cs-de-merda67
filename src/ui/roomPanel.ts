@@ -10,6 +10,7 @@ export interface RoomActions {
   join(code: string, name: string): Promise<void>;
   leave(): void;
   switchTeam(): void;
+  kick(id: number): void;
   copyInvite(): Promise<string>;
 }
 
@@ -22,7 +23,7 @@ export class RoomPanel {
   private readonly status = find<HTMLElement>('#room-status');
   private readonly teams = { blue: find<HTMLElement>('#team-blue'), red: find<HTMLElement>('#team-red') };
 
-  constructor(actions: RoomActions) {
+  constructor(private readonly actions: RoomActions) {
     this.name.value = loadText(NAME_KEY) ?? '';
     this.outside.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -69,9 +70,12 @@ export class RoomPanel {
     (this.name.value ? find<HTMLElement>('#join-room') : this.name).focus();
   }
 
+  private isHost = false;
+
   setRoom(room: { code: string; isHost: boolean } | null): void {
     this.outside.hidden = room !== null;
     this.inside.hidden = room === null;
+    this.isHost = room?.isHost ?? false;
     if (!room) return;
     find('#room-name').textContent = room.code;
     find('#room-hint').textContent = room.isHost
@@ -87,6 +91,11 @@ export class RoomPanel {
         const detail = !playing ? 'no menu' : id === 0 ? 'host' : `${ping} ms`;
         for (const text of [id === selfId ? `${name} (você)` : name, detail]) {
           row.append(Object.assign(document.createElement('span'), { textContent: text }));
+        }
+        if (this.isHost && id !== selfId) {
+          const kick = Object.assign(document.createElement('button'), { type: 'button', textContent: '×', ariaLabel: `tirar ${name} da sala`, title: 'tirar da sala' });
+          kick.addEventListener('click', () => this.actions.kick(id));
+          row.append(kick);
         }
         return row;
       });

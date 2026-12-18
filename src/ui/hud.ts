@@ -1,38 +1,101 @@
-import { RUN_SPEED, UNITS_PER_METER } from '../sim/config';
+import { currentWeapon, type CombatState } from '../sim/combat';
+import { UNITS_PER_METER } from '../sim/config';
 import type { PlayerState } from '../sim/types';
 import { find } from './dom';
 import type { Settings } from './settings';
 
+const LOW_HEALTH = 30;
+const LOW_AMMO = 0.25;
+
+/** Escreve só quando muda: mexer no DOM todo quadro custa caro. */
+function text(element: Element, value: string): void {
+  if (element.textContent !== value) element.textContent = value;
+}
+
 export class Hud {
+  private readonly root = find<HTMLElement>('#hud');
   private readonly crosshair = find<SVGElement>('#crosshair');
+  private readonly scope = find<HTMLElement>('#scope');
   private readonly speed = find<HTMLElement>('#speed');
   private readonly radar = find<HTMLElement>('#radar');
   private readonly stamina = find<HTMLElement>('#stamina');
   private readonly breath = find<HTMLElement>('#stamina i');
-  private shownStamina = 1;
+  private readonly health = find<HTMLElement>('#health');
+  private readonly healthNumber = find<HTMLElement>('#health strong');
+  private readonly healthBar = find<HTMLElement>('#health i');
+  private readonly weaponName = find<HTMLElement>('#weapon-name');
+  private readonly ammo = find<HTMLElement>('#ammo');
+  private readonly loaded = find<HTMLElement>('#ammo strong');
+  private readonly reserve = find<HTMLElement>('#ammo span');
+  private readonly slots = [...document.querySelectorAll<HTMLLIElement>('#slots li')];
+  private readonly vitals = find<HTMLElement>('#vitals');
   private gap = 0;
   private shownGap = -1;
+  private shownStamina = 1;
+  private shownHealth = -1;
+  private shownLoadout = '';
+
+  constructor(private readonly icons: readonly string[]) {}
 
   apply({ radar, speedometer }: Settings): void {
     this.radar.hidden = !radar;
     this.speed.hidden = !speedometer;
   }
 
-  update(player: PlayerState, dt: number): void {
-    const speed = Math.hypot(player.vx, player.vz);
-    const target = Math.min(1, speed / RUN_SPEED) * 6 + (player.grounded ? 0 : 6) - (player.crouched ? 1.5 : 0);
-    this.gap += (target - this.gap) * (1 - Math.exp(-16 * dt));
+  /** spread: abertura da mira em pixels da tela. */
+  update(player: PlayerState, combat: CombatState, spread: number, dt: number): void {
+    this.aim(combat, spread, dt);
+    this.vitals.hidden = combat.health <= 0;
+    this.updateHealth(combat.health);
+    this.updateWeapon(combat);
+    this.updateStamina(player);
+    text(this.speed, String(Math.round(Math.hypot(player.vx, player.vz) * UNITS_PER_METER)));
+  }
+
+  private aim(combat: CombatState, spread: number, dt: number): void {
+    const { kind } = currentWeapon(combat);
+    const scoped = combat.zoom > 0;
+    this.scope.hidden = !scoped;
+    // Sniper sem luneta não tem mira, senão ninguém usaria a luneta.
+    this.root.classList.toggle('scoped', scoped || kind === 'sniper' || combat.health <= 0);
+    this.gap += (Math.min(60, spread * 0.6) - this.gap) * (1 - Math.exp(-22 * dt));
     const gap = Math.round(this.gap * 2) / 2;
     if (gap !== this.shownGap) this.crosshair.style.setProperty('--gap', `${gap}px`);
     this.shownGap = gap;
-    if (player.stamina !== this.shownStamina) {
-      this.shownStamina = player.stamina;
-      this.breath.style.transform = `scaleX(${player.stamina})`;
-      this.stamina.ariaValueNow = String(Math.round(player.stamina * 100));
-      this.stamina.classList.toggle('on', player.stamina < 1);
-      this.stamina.classList.toggle('winded', player.winded);
-    }
-    const text = String(Math.round(speed * UNITS_PER_METER));
-    if (this.speed.textContent !== text) this.speed.textContent = text;
+  }
+
+  private updateHealth(value: number): void {
+    if (value === this.shownHealth) return;
+    this.shownHealth = value;
+    text(this.healthNumber, String(value));
+    this.healthBar.style.transform = `scaleX(${value / 100})`;
+    this.health.classList.toggle('low', value <= LOW_HEALTH);
+  }
+
+  private updateWeapon(combat: CombatState): void {
+    const weapon = currentWeapon(combat);
+    const melee = weapon.slot === 2;
+    text(this.weaponName, combat.reload > 0 ? 'recarregando' : weapon.name);
+    this.ammo.hidden = melee;
+    text(this.loaded, String(combat.ammo[combat.slot]));
+    text(this.reserve, String(combat.reserve[combat.slot]));
+    this.ammo.classList.toggle('low', combat.ammo[combat.slot] <= weapon.mag * LOW_AMMO);
+
+    const loadout = `${combat.loadout.join()}:${combat.slot}`;
+    if (loadout === this.shownLoadout) return;
+    this.shownLoadout = loadout;
+    this.slots.forEach((slot, i) => {
+      slot.classList.toggle('on', i === combat.slot);
+      slot.replaceChildren(Object.assign(new Image(), { src: this.icons[combat.loadout[i]], alt: '' }));
+    });
+  }
+
+  private updateStamina({ stamina, winded }: PlayerState): void {
+    if (stamina === this.shownStamina) return;
+    this.shownStamina = stamina;
+    this.breath.style.transform = `scaleX(${stamina})`;
+    this.stamina.ariaValueNow = String(Math.round(stamina * 100));
+    this.stamina.classList.toggle('on', stamina < 1);
+    this.stamina.classList.toggle('winded', winded);
   }
 }

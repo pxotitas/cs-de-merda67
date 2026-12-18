@@ -70,14 +70,13 @@ async function start(): Promise<void> {
     },
     leave: () => app?.leaveRoom(),
     switchTeam: () => app?.switchTeam(),
+    kick: (id) => app?.kick(id),
     copyInvite: shareLink,
   });
   let markReady = () => {};
   const ready = new Promise<void>((resolve) => (markReady = resolve));
   const invited = cleanCode(roomFromLink());
-  if (invited) {
-    panel.invite(invited);
-  }
+  if (invited) panel.invite(invited);
 
   const { createApp } = await import('./app');
   app = await createApp(settings, menu, new GameAudio(), {

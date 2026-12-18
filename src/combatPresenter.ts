@@ -1,0 +1,121 @@
+import { Vector3 } from 'three';
+import type { GameAudio } from './audio/audio';
+import type { CombatHooks, HitEvent, HurtEvent, KillEvent, ShotEvent } from './combat/events';
+import type { RemoteView } from './net/interpolation';
+import type { Member } from './net/protocol';
+import type { Stage } from './render/stage';
+import { currentWeapon, type CombatState } from './sim/combat';
+import { MOVE } from './sim/config';
+import { WEAPONS, type ShotSound } from './sim/weapons';
+import type { CombatFeedback } from './ui/combatFeedback';
+
+/** Volume de perto, e a distância em que cai pela metade. */
+const LOUDNESS: Record<ShotSound, [gain: number, reach: number]> = {
+  pistol: [0.6, 11],
+  silenced: [0.45, 2.5],
+  heavy: [0.8, 14],
+  smg: [0.5, 11],
+  rifle: [0.65, 15],
+  shotgun: [0.85, 14],
+  sniper: [0.9, 22],
+  knife: [0.5, 2],
+};
+const STEP_LENGTH = 2.1;
+const RELOAD_SOUND_LENGTH = 0.75;
+
+export interface PresenterView {
+  selfId: number;
+  members: readonly Member[];
+  others: readonly RemoteView[];
+}
+
+/** Transforma o que aconteceu na partida em som, clarão, marca na parede e aviso na tela. */
+export class CombatPresenter implements CombatHooks {
+  private readonly walked = new Map<number, { x: number; z: number; distance: number }>();
+  private slot = 0;
+  private reloading = false;
+  private clicked = false;
+
+  constructor(
+    private readonly stage: Stage,
+    private readonly audio: GameAudio,
+    private readonly feedback: CombatFeedback,
+    private readonly view: () => PresenterView,
+  ) {}
+
+  onShot({ shooter, weapon, ends }: ShotEvent): void {
+    const own = shooter === this.view().selfId;
+    const { slot, sound, pitch } = WEAPONS[weapon];
+    const [gain, reach] = LOUDNESS[sound];
+    const from = own ? this.ownMuzzle() : this.stage.avatars.fire(shooter);
+    if (own) this.stage.viewModel.fire(weapon);
+    if (!from) return;
+    this.audio.play(sound, { gain, pitch: pitch * (0.97 + Math.random() * 0.06), reach, at: own ? undefined : from });
+    this.stage.effects.shot(from, ends, slot === 2);
+    const wall = ends.find((end) => end.surface === 'wall');
+    if (wall) this.audio.play('impact', { gain: 0.5, at: wall, reach: 2.5 });
+  }
+
+  /** Um pouco à frente, à direita e abaixo dos olhos. */
+  private ownMuzzle(): Vector3 {
+    return new Vector3(0.12, -0.11, -0.7).applyMatrix4(this.stage.camera.matrixWorld);
+  }
+
+  onHit({ head }: HitEvent): void {
+    this.feedback.hit(head ? 'head' : 'body');
+    this.audio.play(head ? 'headshot' : 'hitmark', { gain: head ? 0.6 : 0.4 });
+  }
+
+  onHurt({ attacker, damage }: HurtEvent): void {
+    const { camera } = this.stage;
+    const from = this.view().others.find((other) => other.id === attacker);
+    const angle = from
+      ? -(Math.atan2(camera.position.x - from.x, camera.position.z - from.z) - camera.rotation.y)
+      : null;
+    this.feedback.hurt(damage, angle);
+    this.audio.play('hit', { gain: 0.6 });
+  }
+
+  onKill(kill: KillEvent): void {
+    const { members, selfId, others } = this.view();
+    this.feedback.kill(kill, members, selfId);
+    if (kill.killer === selfId) this.feedback.hit('kill');
+    const at = others.find((other) => other.id === kill.victim);
+    if (at || kill.victim === selfId) this.audio.play('death', { gain: 0.6, at, reach: 5 });
+  }
+
+  update(combat: CombatState, yaw: number): void {
+    this.audio.listen(this.stage.camera.position, yaw);
+    this.feedback.update(combat.health <= 0);
+    this.ownWeaponSounds(combat);
+    this.footsteps();
+  }
+
+  private ownWeaponSounds(combat: CombatState): void {
+    const weapon = currentWeapon(combat);
+    if (combat.slot !== this.slot) this.audio.play('weapon_change', { gain: 0.45 });
+    this.slot = combat.slot;
+    const reloading = combat.reload > 0;
+    if (reloading && !this.reloading) this.audio.play('reload', { gain: 0.5, pitch: (RELOAD_SOUND_LENGTH / weapon.reload) ** 0.5 });
+    this.reloading = reloading;
+    const clicking = combat.fireHeld && weapon.slot !== 2 && combat.ammo[combat.slot] === 0 && combat.reserve[combat.slot] === 0;
+    if (clicking && !this.clicked) this.audio.play('empty', { gain: 0.5 });
+    this.clicked = clicking;
+  }
+
+  /** Passos dos outros. Agachado ou andando devagar não faz barulho. */
+  private footsteps(): void {
+    const { others } = this.view();
+    for (const other of others) {
+      const last = this.walked.get(other.id) ?? { x: other.x, z: other.z, distance: 0 };
+      const moved = Math.hypot(other.x - last.x, other.z - last.z);
+      const loud = other.grounded && !other.crouched && !other.dead && other.speed > MOVE.walkSpeed + 0.4;
+      let distance = loud ? last.distance + moved : 0;
+      if (distance > STEP_LENGTH) {
+        distance = 0;
+        this.audio.play('step', { gain: 0.7, pitch: 0.9 + Math.random() * 0.2, at: other, reach: 3 });
+      }
+      this.walked.set(other.id, { x: other.x, z: other.z, distance });
+    }
+  }
+}

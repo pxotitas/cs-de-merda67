@@ -421,7 +421,20 @@ ul {
   white-space: nowrap;
 }
 
-.team li span:last-child,
+.team li button {
+  min-width: 28px;
+  color: var(--muted);
+}
+
+.team li button:hover {
+  color: var(--red);
+}
+
+.team li span:last-of-type {
+  margin-left: auto;
+}
+
+.team li span:last-of-type,
 .team .empty {
   flex: none;
   color: var(--muted);
@@ -485,6 +498,141 @@ ul {
   justify-self: center;
   background: var(--panel);
   clip-path: var(--notch);
+}
+
+/* arsenal */
+
+#arsenal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+  padding: 24px 32px 32px;
+}
+
+#weapons {
+  display: grid;
+  gap: 16px;
+  padding: 20px 24px 24px;
+}
+
+#weapons fieldset {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#weapons legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#weapons label {
+  display: grid;
+  padding: 6px 10px;
+  background: var(--raised);
+  clip-path: var(--notch);
+  cursor: pointer;
+}
+
+#weapons label:hover {
+  background: var(--raised-hover);
+}
+
+#weapons label:has(:checked) {
+  background: var(--accent);
+  color: var(--ground);
+}
+
+#weapons label:has(:checked) img {
+  filter: none;
+}
+
+#weapons label:has(:focus-visible) {
+  outline: 3px solid var(--text);
+  outline-offset: -4px;
+}
+
+#weapons input {
+  position: absolute;
+  opacity: 0;
+}
+
+#weapons img {
+  width: 100%;
+  height: 52px;
+  filter: brightness(1.45);
+  object-fit: contain;
+}
+
+#weapons span {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#weapon-card {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 8px;
+  padding: 20px;
+}
+
+#weapon-card img {
+  width: 100%;
+  filter: brightness(1.45);
+  aspect-ratio: 5 / 2;
+}
+
+#weapon-card p {
+  color: var(--muted);
+}
+
+#weapon-card dl {
+  margin: 4px 0;
+}
+
+#weapon-card dl div {
+  min-height: 30px;
+}
+
+#weapon-card dt {
+  flex: none;
+  width: 96px;
+}
+
+#weapon-card dd {
+  flex: 1;
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+#menu[data-state='home'] #resume {
+  display: none;
+}
+
+#arsenal-hint {
+  font-size: 15px;
+}
+
+.meter {
+  display: block;
+  width: 100%;
+  height: 8px;
+  background: var(--line);
+}
+
+.meter i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: 0 50%;
 }
 
 /* opções e controles */
@@ -657,6 +805,15 @@ kbd {
     grid-column: 1;
   }
 
+  #arsenal {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+
+  #weapons fieldset {
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  }
+
   .sheet {
     grid-template-columns: minmax(0, 1fr);
     width: auto;
@@ -801,6 +958,282 @@ body:not(.playing) #hud {
   text-shadow: 2px 2px 0 rgb(0 0 0 / 0.6);
 }
 
+#vitals {
+  position: absolute;
+  inset: auto 24px 24px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  font-family: var(--display);
+  text-shadow: 2px 2px 0 rgb(0 0 0 / 0.6);
+}
+
+#vitals strong {
+  font-size: 56px;
+  font-weight: 400;
+  line-height: 0.8;
+}
+
+#health {
+  display: grid;
+  gap: 10px;
+  width: 170px;
+}
+
+#health .meter {
+  height: 10px;
+  background: rgb(28 25 23 / 0.8);
+}
+
+#health .meter i {
+  background: var(--text);
+}
+
+#health.low strong {
+  color: var(--red);
+}
+
+#health.low .meter i {
+  background: var(--red);
+}
+
+#weapon {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+
+#weapon-name {
+  font-size: 26px;
+  line-height: 1;
+}
+
+#ammo {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+#ammo span {
+  color: var(--muted);
+  font-size: 30px;
+  line-height: 0.8;
+}
+
+#ammo.low strong {
+  color: var(--red);
+}
+
+#slots {
+  position: absolute;
+  right: 24px;
+  bottom: 124px;
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#slots li {
+  width: 92px;
+  height: 34px;
+  padding: 2px 6px;
+  background: rgb(28 25 23 / 0.55);
+  opacity: 0.6;
+}
+
+#slots li.on {
+  background: rgb(28 25 23 / 0.88);
+  box-shadow: inset -4px 0 0 var(--accent);
+  opacity: 1;
+}
+
+#slots img,
+#feed img,
+#death img {
+  filter: brightness(0) invert(0.92);
+}
+
+#slots img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+#feed {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#feed li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 12px;
+  background: rgb(28 25 23 / 0.8);
+  font-weight: 600;
+}
+
+#feed li.mine {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+#feed img,
+#death img {
+  height: 24px;
+}
+
+#feed b {
+  color: var(--accent);
+  font: 400 20px/1 var(--display);
+}
+
+.blue-name {
+  color: var(--blue);
+}
+
+.red-name {
+  color: var(--red);
+}
+
+#hitmarker {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  translate: -50% -50%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  opacity: 0;
+}
+
+#hitmarker.head {
+  stroke: var(--accent);
+}
+
+#hitmarker.kill {
+  stroke: #ff4f3d;
+}
+
+#hurt {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  box-shadow: inset 0 0 120px 30px rgb(170 20 16 / 0.6);
+}
+
+#hurt i {
+  position: absolute;
+  top: calc(50% - 150px);
+  left: calc(50% - 40px);
+  width: 80px;
+  height: 14px;
+  background: #ff4f3d;
+  clip-path: polygon(0 100%, 12% 0, 88% 0, 100% 100%, 80% 60%, 20% 60%);
+  transform-origin: 50% 150px;
+}
+
+#scope {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#000 0 0) 50% / 2px 100% no-repeat,
+    linear-gradient(#000 0 0) 50% / 100% 2px no-repeat,
+    radial-gradient(circle at center, transparent 43vh, #000 43.3vh);
+}
+
+#hud.scoped #crosshair {
+  display: none;
+}
+
+#death {
+  position: absolute;
+  inset: 24% 0 auto;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+}
+
+#death strong {
+  font: 400 72px/0.9 var(--display);
+  text-shadow: 3px 3px 0 rgb(0 0 0 / 0.6);
+}
+
+#death p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px;
+  background: rgb(28 25 23 / 0.85);
+  font-size: 18px;
+}
+
+#scoreboard {
+  position: fixed;
+  top: 14%;
+  left: 50%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  width: min(860px, 100% - 48px);
+  padding: 24px 28px 28px;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+#scoreboard table {
+  width: 100%;
+  align-self: start;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+#scoreboard caption {
+  padding-bottom: 8px;
+  border-bottom: 4px solid currentcolor;
+  font: 400 30px/1 var(--display);
+  text-align: left;
+}
+
+#scoreboard th {
+  padding: 8px 0 4px;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+#scoreboard :is(th, td) {
+  width: 15%;
+  text-align: right;
+}
+
+#scoreboard :is(th, td):first-child {
+  width: auto;
+  text-align: left;
+}
+
+#scoreboard td {
+  padding: 5px 0;
+}
+
+#scoreboard .self td {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 #stamina {
   width: 200px;
   height: 12px;
@@ -827,8 +1260,8 @@ body:not(.playing) #hud {
 
 #debug {
   position: fixed;
-  top: 12px;
-  right: 12px;
+  top: 184px;
+  left: 16px;
   margin: 0;
   padding: 10px 12px;
   background: rgb(28 25 23 / 0.85);

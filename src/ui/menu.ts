@@ -2,7 +2,7 @@ import { find } from './dom';
 
 /** home: tela inicial. paused: por cima do jogo parado. closed: jogando. */
 export type MenuState = 'home' | 'paused' | 'closed';
-export type Page = 'play-page' | 'options' | 'keys';
+export type Page = 'play-page' | 'arsenal' | 'options' | 'keys';
 
 export class Menu {
   private readonly root = find<HTMLElement>('#menu');
@@ -17,6 +17,7 @@ export class Menu {
     for (const tab of this.tabs) tab.addEventListener('click', () => this.openPage(tab.dataset.page as Page));
     this.openPage('play-page');
     this.play.addEventListener('click', onPlay);
+    find('#resume').addEventListener('click', onPlay);
     find('#home').addEventListener('click', onHome);
   }
 
@@ -43,6 +44,10 @@ export class Menu {
 
   say(message: string): void {
     this.status.textContent = message;
+  }
+
+  get page(): Page {
+    return this.root.dataset.page as Page;
   }
 
   openPage(page: Page): void {

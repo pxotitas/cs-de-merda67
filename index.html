@@ -26,11 +26,31 @@
         <rect x="-13" y="-1" width="9" height="2" class="left" />
         <rect x="4" y="-1" width="9" height="2" class="right" />
       </svg>
+      <div id="scope" hidden></div>
+      <svg id="hitmarker" viewBox="-16 -16 32 32" aria-hidden="true">
+        <path d="M-12-12-5-5M12-12 5-5M-12 12-5 5M12 12 5 5" />
+      </svg>
+      <div id="hurt" aria-hidden="true"><i></i></div>
+      <ol id="feed" aria-label="mortes"></ol>
+      <div id="vitals">
+        <div id="health"><strong>100</strong><span class="meter"><i></i></span></div>
+        <div id="weapon">
+          <span id="weapon-name"></span>
+          <div id="ammo"><strong></strong><span></span></div>
+        </div>
+      </div>
+      <ol id="slots" aria-hidden="true"><li></li><li></li><li></li></ol>
+      <div id="death" hidden>
+        <strong></strong>
+        <p><span></span><img alt="" /></p>
+      </div>
       <div id="motion">
         <div id="stamina" role="meter" aria-label="fôlego" aria-valuemin="0" aria-valuemax="100"><i></i></div>
         <div id="speed">0</div>
       </div>
     </div>
+
+    <section id="scoreboard" class="panel" aria-label="placar" hidden></section>
 
     <pre id="debug" hidden></pre>
 
@@ -41,6 +61,7 @@
         <h1>shitty <em>counter strike</em></h1>
         <nav aria-label="menu">
           <button type="button" data-page="play-page" aria-current="page">jogar</button>
+          <button type="button" data-page="arsenal">arsenal</button>
           <button type="button" data-page="options">opções</button>
           <button type="button" data-page="keys">controles</button>
         </nav>
@@ -96,6 +117,18 @@
         </div>
       </section>
 
+      <section id="arsenal" class="page" aria-label="arsenal" hidden>
+        <div id="weapons" class="panel"></div>
+        <aside id="weapon-card" class="panel">
+          <img alt="" />
+          <h2></h2>
+          <p></p>
+          <dl></dl>
+          <button id="resume" type="button" class="solid">voltar pro jogo</button>
+          <p id="arsenal-hint">dá pra trocar na hora até 15 segundos depois de nascer. passou disso, vale no próximo respawn.</p>
+        </aside>
+      </section>
+
       <section id="options" class="page panel sheet" aria-label="opções" hidden>
         <div>
           <h2>vídeo</h2>
@@ -142,6 +175,13 @@
             <div><dt>andar</dt><dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dd></div>
             <div><dt>correr (liga e desliga)</dt><dd><kbd>ctrl</kbd><kbd>X</kbd></dd></div>
             <div><dt>andar em silêncio</dt><dd><kbd>shift</kbd></dd></div>
+            <div><dt>atirar</dt><dd><kbd>clique</kbd></dd></div>
+            <div><dt>luneta, ou golpe forte da faca</dt><dd><kbd>botão direito</kbd></dd></div>
+            <div><dt>recarregar</dt><dd><kbd>R</kbd></dd></div>
+            <div><dt>principal, pistola e faca</dt><dd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></dd></div>
+            <div><dt>arma anterior</dt><dd><kbd>Q</kbd></dd></div>
+            <div><dt>arsenal</dt><dd><kbd>B</kbd></dd></div>
+            <div><dt>placar</dt><dd><kbd>tab</kbd></dd></div>
             <div><dt>pular</dt><dd><kbd>espaço</kbd><kbd>roda</kbd></dd></div>
             <div><dt>agachar</dt><dd><kbd>C</kbd></dd></div>
             <div><dt>menu</dt><dd><kbd>esc</kbd></dd></div>
@@ -151,6 +191,8 @@
           <p>em janela, prefira o X pra correr: no navegador, ctrl+W fecha a aba. em tela cheia no Chrome o ctrl é seguro.</p>
         </div>
         <div>
+          <h2>tiro</h2>
+          <p>parado ou agachado a mira fecha. correndo e pulando ela abre, e a cruz mostra o quanto. tiro na cabeça vale quatro vezes mais, e na perna vale menos.</p>
           <h2>movimento</h2>
           <h3>bhop</h3>
           <p>segure W e espaço. cada pulo emendado sai mais rápido, e a mira faz a curva.</p>
