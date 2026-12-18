@@ -4,6 +4,8 @@ Joguinho de tiro 3D que roda no navegador, feito pra jogar com os amigos. Visual
 
 ![Praça central do mapa vila](docs/vila.jpg)
 
+**Jogar:** https://cs-de-merda67.vercel.app
+
 **Estado atual:** fase 1 pronta. Dá pra andar, pular, agachar e explorar o mapa sozinho. Ainda não tem multiplayer nem tiro. O que falta está em [docs/TODO.md](docs/TODO.md).
 
 ## Rodar no seu PC
@@ -61,15 +63,11 @@ O que ajuda o Claude a acertar:
 
 Nunca cole senha, token ou chave na conversa nem no código.
 
-## Publicar na Vercel
+## Publicação na Vercel
 
-O jogo é um site estático, então não precisa de configuração extra.
+Já está configurada. Todo push na `main` atualiza https://cs-de-merda67.vercel.app sozinho, então rode `npm run check` antes.
 
-1. Na Vercel, crie um projeto novo e importe `pxotitas/cs-de-merda67`.
-2. Confira se o framework detectado é **Vite** (build `npm run build`, saída `dist`).
-3. Publique.
-
-Depois disso, todo push na `main` atualiza o site. Pull requests ganham um link de prévia, bom pra testar com o grupo antes de juntar.
+O jogo é um site estático (framework Vite, build `npm run build`, saída `dist`) e não usa variáveis de ambiente.
 
 ## Documentação
 

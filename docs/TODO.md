@@ -10,7 +10,7 @@ Pra pegar uma tarefa, escreva seu nome no fim da linha, assim: `(fulano)`. Marqu
 - [x] Colisão com caixas, rampas e degraus, com testes
 - [x] Mapa `vila`, texturas e sons
 - [x] Menu, opções salvas e painel do F3
-- [ ] Publicar na Vercel
+- [x] Publicar na Vercel: https://cs-de-merda67.vercel.app
 - [ ] Medir o fps num PC fraco de verdade e anotar aqui
 
 ## Fase 2: multiplayer
