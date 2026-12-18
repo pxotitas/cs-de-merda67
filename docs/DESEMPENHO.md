@@ -11,29 +11,35 @@ Referência: MacBook Air 2017 (Intel HD 6000) em 1440×900. Meta: 60 fps no modo
 | Faces escondidas fora da malha | `hiddenFaces.ts` | Tira o que está tampado por outra peça ou enterrado |
 | Faces que ninguém alcança | `facesAway` em `mapMesh.ts` | Tira o lado de fora dos muros. Elas só entram no cálculo da sombra |
 | Vértices repetidos unidos | `mesher.ts` | Menos memória e menos conta |
-| Mapa em pedaços de 12 m | `mapMesh.ts` | Some o que está atrás da câmera, e o perto é desenhado primeiro |
+| Mapa em pedaços de 14 m | `mapMesh.ts` | Some o que está atrás da câmera, e o perto é desenhado primeiro |
 | Sombra calculada uma vez | `sun.ts` | Custo zero de geometria durante o jogo |
 | Céu e morros em imagem | `backdrop.ts` | Seis imagens no lugar de centenas de triângulos |
 | Árvores de fora em PNG | `treeSprites.ts` | Dois triângulos cada |
 | Caixa e barril com desenho na textura | `crate.ts`, `barrel.ts` | Moldura e aros eram geometria |
-| Nada é desenhado com o menu aberto | `app.ts` | O menu usa imagem pronta, e a pausa congela o quadro |
+| Pedaços além da neblina somem | `cullByDistance` em `stage.ts` | É o que a distância de visão economiza |
+| Boneco com ossos no shader | `avatarRig.ts`, `blockMaterial.ts` | Um desenho por jogador, em vez de um por parte do corpo |
+| Nada é desenhado na tela inicial nem na pausa sozinho | `app.ts` | O menu usa imagem pronta. Numa sala, a pausa continua desenhando |
+| Rede baixa só quando alguém abre uma sala | `app.ts` | Uns 26 KB a menos pra quem joga sozinho |
 | Telão só toca de perto | `app.ts` | Cada quadro de vídeo custa um envio pra placa |
 
 ## Opções do jogador
 
 - **Resolução automática:** começa igual à janela e baixa de 10 em 10% se passar dois segundos abaixo de uns 52 fps. Volta ao máximo quando a janela muda de tamanho.
 - **Sem vsync:** o jogo desenha mais quadros do que o monitor mostra, o que diminui o atraso do mouse. O navegador ainda controla a hora de exibir, então não é igual a desligar o vsync num jogo instalado. Gasta mais bateria e esquenta mais.
+- **Distância de visão:** de 25 m até o mapa inteiro. A neblina fecha no limite. É a opção que mais ajuda quando o gargalo são os triângulos.
 - **Suavizar bordas:** vem desligado. É a opção mais cara em placa integrada.
 
 ## Medidas
 
-Triângulos desenhados olhando do spawn:
+Triângulos desenhados nas vistas mais cheias, com os mapas do tamanho atual:
 
-| Mapa | Antes | Depois |
+| Mapa | Distância máxima | Distância curta |
 |---|---|---|
-| vila | 72 mil | 26 mil |
-| deserto | 65 mil | 18 mil |
-| rampas | 16 mil | 9 mil |
+| vila | 53 mil | 19 mil (25 m) |
+| deserto | 44 mil | 25 mil (40 m) |
+| rampas | 17 mil | 6 mil (60 m) |
+
+Oito bonecos na tela somam uns 7 mil triângulos.
 
 Falta medir fps em placa de vídeo de verdade. Anote aqui o que o F3 mostrar, com PC, navegador e resolução.
 

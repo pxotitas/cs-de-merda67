@@ -1,7 +1,5 @@
 # Multiplayer P2P
 
-**Nada daqui está implementado.** É o plano da fase 2. Se a prática mostrar outro caminho, mude este arquivo junto com o código.
-
 ## Desenho
 
 Um jogador cria a sala e vira o **host**. Os outros se conectam só a ele, em estrela.
@@ -14,48 +12,64 @@ cliente C ─┘
 
 O PeerJS usa um servidor público só pra apresentar os navegadores. Depois os dados vão direto por WebRTC, ou por um servidor intermediário (TURN) quando a rede não deixa.
 
+## Onde está cada coisa
+
+| Arquivo | Papel |
+|---|---|
+| `src/net/protocol.ts` | Formato das mensagens, versão e validação do que chega |
+| `src/net/peer.ts` | Único arquivo que conhece o PeerJS |
+| `src/net/interpolation.ts` | Suaviza os outros jogadores |
+| `src/net/ticker.ts` | Relógio que não congela com a aba escondida |
+| `src/session/hostSession.ts` | A partida de verdade. Jogar sozinho usa ela também |
+| `src/session/clientSession.ts` | A partida vista por um convidado, com previsão |
+| `src/session/room.ts` | Liga sessão e rede: entrada, saída, troca de mapa e de time |
+| `src/render/avatar*.ts` | Boneco, esqueleto e nome |
+
+`src/session/hostSession.ts` e `clientSession.ts` não sabem nada de rede: recebem uma função que envia. É isso que deixa testar com rede de mentira.
+
 ## Entrar na sala
 
 1. O host gera um código curto, como `K7QF`, e registra o peer `csdc-K7QF`.
 2. O convite é o link do site com `#K7QF` no final.
-3. Quem abre o link escolhe um nome e conecta.
-4. O host confere a versão do protocolo e responde com id, time e estado atual. Versão diferente recebe um aviso pra recarregar a página.
+3. Quem entra manda `hello` com a versão do protocolo e o nome.
+4. O host responde `welcome` (id, mapa, semente dos quadros e lista) ou `reject` (sala cheia ou versão diferente).
 
 ## Dois canais por jogador
 
 | Canal | Opção no PeerJS | Uso |
 |---|---|---|
-| `events` | `reliable: true` | Entrar, sair, morte, placar, fim de round |
-| `state` | `reliable: false` | Entradas e posições, muitas vezes por segundo |
+| `events` | `reliable: true` | `hello`, `team`, `welcome`, `reject`, `members`, `map` |
+| `state` | `reliable: false` | Entradas e posições, 30 vezes por segundo |
 
-No PeerJS 1.5, `reliable: false` desliga a **ordem**, mas ainda reenvia pacotes perdidos. Por isso toda mensagem de `state` leva o número do tick, e as antigas são ignoradas.
+No PeerJS 1.5, `reliable: false` desliga a **ordem**, mas ainda reenvia pacotes perdidos. Por isso toda mensagem de `state` leva um número, e as antigas são ignoradas.
 
-## Mensagens
+`epoch` sobe a cada troca de mapa. Mensagem com `epoch` diferente é da partida anterior e vai pro lixo.
 
-| Mensagem | Direção | Conteúdo | Frequência |
-|---|---|---|---|
-| `input` | cliente → host | As últimas entradas ainda não confirmadas, com número | 30/s |
-| `snapshot` | host → clientes | Tick, posição de todos e a última entrada processada de cada um | 20/s |
-| `event` | host → clientes | Algo que aconteceu uma vez | Quando acontece |
+## Como fica fluido
 
-## Como ficar fluido
-
-- **Seu jogador:** anda na hora, com `stepPlayer`. Quando chega um snapshot, volte pra posição do host e reaplique as entradas que ele ainda não viu.
-- **Os outros:** desenhe uns 100 ms no passado, interpolando entre dois snapshots.
-- **Tiro (fase 3):** o host volta os alvos pro instante que o atirador estava vendo, com limite de 200 ms.
+- **Seu jogador** anda na hora, com `stepPlayer`. Quando chega um snapshot, ele volta pra posição do host e refaz as entradas que o host ainda não viu. A diferença que sobrar some aos poucos em `correction`, só na câmera.
+- **Os outros** aparecem 100 ms no passado, entre dois snapshots.
+- Cada pacote repete as últimas 12 entradas, então perder alguns não atrapalha.
+- A mira é arredondada por `quantizeYaw` **antes** da previsão. Se cada lado usar um número diferente, a previsão erra sempre.
+- **Tiro (fase 3):** o host deve voltar os alvos pro instante que o atirador estava vendo, com limite de 200 ms.
 
 ## Cuidados
 
-- **Aba do host em segundo plano:** o navegador quase congela timers e quadros. Dispare o loop do host por um Web Worker e avise o host pra não minimizar.
-- **Nunca confie no cliente:** valide tipo, tamanho e limites de tudo que chega, e limite as entradas aceitas por segundo.
-- **Pausa:** no multiplayer, abrir o menu não pode pausar a partida. Hoje `app.ts` só avança o jogo com o mouse travado.
-- **Mapa e quadros:** o host manda o `id` do mapa e a semente dos quadros (`createMapMesh`), senão cada um vê as imagens em paredes diferentes. Hoje a semente vem do relógio, em `app.ts`.
-- **Queda no mapa rampas:** o respawn de quem passa de `voidY` está em `game.ts`, e precisa passar pro host.
+- **Mudou mensagem, mapa ou física?** Aumente `PROTOCOL_VERSION`. Sem isso, quem está com a página antiga aberta entra na sala e fica tremendo.
+- **Nunca confie no cliente.** `readCommands` e `readHello` descartam o que vier torto, e o `budget` em `hostSession.ts` impede mandar entradas a mais pra correr mais rápido.
+- **Janela coberta ou minimizada:** o navegador para de desenhar. O `BackgroundTicker` assume depois de 50 ms sem quadro.
+- **Pausa:** numa sala, o menu não para a partida. Sozinho, para.
 - **Redes difíceis:** CGNAT e redes de escola podem bloquear a conexão direta. O PeerJS traz servidores TURN públicos por padrão, sem garantia. Se alguém do grupo não conectar, teste outro TURN antes de mexer no resto.
 - **Chave de TURN não vai pro repo.** Tudo que o site usa fica visível pra quem abre.
 
 ## Como testar
 
-1. Duas janelas lado a lado no mesmo PC. Duas abas não servem, porque a de trás congela.
+`npm test` roda host e convidado com atraso, variação e perda simulados.
+
+No navegador:
+
+1. Duas janelas lado a lado no mesmo PC.
 2. Dois PCs na mesma casa.
 3. Dois PCs em internets diferentes. **Só este teste prova que funciona.**
+
+Pra usar um servidor de salas próprio, rode `npx peer --port 9000` e faça o build com `VITE_PEER_SERVER=http://localhost:9000/`.

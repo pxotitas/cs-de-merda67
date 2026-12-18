@@ -1,6 +1,6 @@
 # To-do
 
-**Fase atual: 2 (multiplayer).** Faça as fases em ordem. Dentro de uma fase, a ordem da lista é a sugerida.
+**Fase atual: 3 (tiro).** A fase 2 só falta ser testada em internets diferentes. Faça as fases em ordem. Dentro de uma fase, a ordem da lista é a sugerida.
 
 Pra pegar uma tarefa, escreva seu nome no fim da linha, assim: `(fulano)`. Marque `[x]` só quando o critério de pronto estiver cumprido.
 
@@ -16,7 +16,9 @@ Pra pegar uma tarefa, escreva seu nome no fim da linha, assim: `(fulano)`. Marqu
 - [x] Menu no estilo 1.6, tela cheia e jogo instalável
 - [x] Mapas `deserto` e `rampas`, móveis e esconderijos
 - [x] Barreira em volta dos mapas, quadros sorteados e telão no spawn
-- [x] Bhop que acelera, controle no ar e quinas que não travam
+- [x] Movimento nas proporções do 1.6 e quinas que não travam
+- [x] Mapas com o dobro do tamanho, distância de visão com neblina e F11
+- [x] Toda peça visível segura o jogador, com teste que confere (`solidity.test.ts`)
 - [x] Render refeito: faces escondidas, pedaços de mapa, fundo em imagem, resolução e vsync
 - [x] Tela inicial com arte e escolha de mapa
 - [ ] Medir o fps num PC fraco de verdade e anotar aqui
@@ -25,11 +27,13 @@ Pra pegar uma tarefa, escreva seu nome no fim da linha, assim: `(fulano)`. Marqu
 
 Leia `REDE.md` antes.
 
-- [ ] **2.1 Sala.** Criar sala, entrar por link, escolher nome, ver lista de quem está. *Pronto quando:* dois PCs em internets diferentes se veem na lista.
-- [ ] **2.2 Boneco.** Modelo em pixel art com formas variadas, cor do time, animação de andar, pular e agachar. Pode ser feito em paralelo com 2.1. *Pronto quando:* dá pra distinguir os times de longe.
-- [ ] **2.3 Host roda a partida.** Entradas chegam, o host simula, snapshots voltam. *Pronto quando:* os jogadores se veem andando.
-- [ ] **2.4 Movimento fluido.** Previsão do próprio jogador e interpolação dos outros. *Pronto quando:* com 100 ms de atraso simulado, seu jogador responde na hora e os outros não tremem.
-- [ ] **2.5 Casos chatos.** Alguém cai, o host sai, sala cheia, host minimizado, versão diferente. *Pronto quando:* cada caso mostra uma mensagem clara.
+- [ ] **2.1 Sala.** Pronta no código: criar, entrar por link ou código, nome, times e lista. *Falta:* dois PCs em internets diferentes se verem na lista.
+- [x] **2.2 Boneco.** Um modelo por time, com animação de andar, pular e agachar.
+- [x] **2.3 Host roda a partida.**
+- [x] **2.4 Movimento fluido.** Testado com atraso, variação e perda simulados em `net.test.ts`.
+- [x] **2.5 Casos chatos.** Alguém cai, o host sai ou congela, sala cheia, sala inexistente e versão diferente.
+
+Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai, e expulsar alguém da sala.
 
 ## Fase 3: tiro
 

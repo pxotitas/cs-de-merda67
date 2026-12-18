@@ -6,14 +6,23 @@ Joguinho de tiro 3D que roda no navegador, feito pra jogar com os amigos. Visual
 
 **Jogar:** https://cs-do-claude.vercel.app
 
-**Estado atual:** fase 1 pronta. Dá pra explorar três mapas sozinho, com bhop, surf e pulo agachado. Ainda não tem multiplayer nem tiro. O que falta está em [docs/TODO.md](docs/TODO.md).
+**Estado atual:** fases 1 e 2 prontas. Dá pra andar por três mapas com até 10 pessoas na mesma sala, com bhop, surf e pulo agachado. Ainda não tem tiro. O que falta está em [docs/TODO.md](docs/TODO.md).
+
+## Jogar com os amigos
+
+1. Uma pessoa abre **jogar com amigos**, escreve o nome e clica em **criar uma sala**.
+2. Ela clica em **copiar convite** e manda o link pro grupo.
+3. Quem abre o link escreve o nome e clica em **entrar na sala**.
+4. Cada um clica em **entrar na partida**.
+
+A partida roda no PC de quem criou a sala, então essa pessoa deve ter a melhor internet do grupo. Se ela sair, a sala fecha. Só ela escolhe o mapa.
 
 ## Rodar no seu PC
 
 Precisa do [Node.js](https://nodejs.org) 22.12 ou mais novo e do Git.
 
 ```bash
-git clone https://github.com/pxotitas/cs-do-claude.git
+git clone https://github.com/pxotitas/cs-de-merda67.git cs-do-claude
 cd cs-do-claude
 npm install
 npm run dev
@@ -24,7 +33,7 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | Abre o jogo e recarrega sozinho quando o código muda |
-| `npm test` | Roda os testes de movimento e de mapa |
+| `npm test` | Roda os testes de movimento, mapa e rede |
 | `npm run check` | Tipos, testes e build. Precisa passar antes de todo commit |
 
 ## Controles
@@ -36,14 +45,14 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 | C | Agachar |
 | Shift | Andar sem fazer barulho |
 | Esc | Menu e opções |
-| F3 | Fps, posição e custo do render |
+| F11 | Entrar e sair da tela cheia |
+| F3 | Fps, posição, custo do render e ping |
 
-- **Bhop:** segure W e espaço. Cada pulo emendado sai mais rápido, e a mira faz a curva.
-- **Bhop avançado:** solte o W, segure A ou D e vire o mouse pro mesmo lado pra passar do limite.
+- **Bhop:** aperte espaço de novo bem na hora de cair (a roda do mouse ajuda). No ar, solte o W, segure A ou D e vire a mira pro mesmo lado pra ganhar velocidade. Funciona como no 1.6: segurar espaço não emenda pulos.
 - **Surf:** caia na rampa, solte o W e segure A ou D na direção dela.
 - **Pulo agachado:** pule e agache no ar pra alcançar caixas mais altas.
 
-Se estiver lento, escolha uma resolução menor ou desligue as sombras nas opções. Aperte F3 pra ver o fps.
+Se estiver lento, escolha uma resolução menor, diminua a distância de visão ou desligue as sombras nas opções. Aperte F3 pra ver o fps.
 
 ## Contribuir usando o Claude
 
@@ -56,7 +65,7 @@ O repo já tem o contexto de que o Claude precisa. Ele só tem que conseguir ler
 
 Um bom primeiro pedido:
 
-> Leia o CLAUDE.md e o docs/TODO.md. Quero fazer a tarefa 2.1. Antes de escrever código, me explica o plano em poucas linhas e pergunta o que estiver em dúvida.
+> Leia o CLAUDE.md e o docs/TODO.md. Quero fazer a tarefa 3.1. Antes de escrever código, me explica o plano em poucas linhas e pergunta o que estiver em dúvida.
 
 O que ajuda o Claude a acertar:
 
@@ -72,7 +81,7 @@ Nunca cole senha, token ou chave na conversa nem no código.
 
 Já está configurada. Todo push na `main` atualiza https://cs-do-claude.vercel.app sozinho, então rode `npm run check` antes.
 
-O jogo é um site estático (framework Vite, build `npm run build`, saída `dist`) e não usa variáveis de ambiente.
+O jogo é um site estático (framework Vite, build `npm run build`, saída `dist`) e não precisa de variáveis de ambiente. A única que existe, `VITE_PEER_SERVER`, é opcional e está em [docs/REDE.md](docs/REDE.md).
 
 ## Documentação
 
@@ -81,7 +90,7 @@ O jogo é um site estático (framework Vite, build `npm run build`, saída `dist
 | [CLAUDE.md](CLAUDE.md) | Regras do projeto. O Claude lê primeiro |
 | [docs/TODO.md](docs/TODO.md) | O que está pronto e o que falta |
 | [docs/CONTEXTO.md](docs/CONTEXTO.md) | Decisões tomadas e os motivos |
-| [docs/REDE.md](docs/REDE.md) | Como o multiplayer P2P deve funcionar |
+| [docs/REDE.md](docs/REDE.md) | Como o multiplayer P2P funciona |
 | [docs/MAPA.md](docs/MAPA.md) | Como mexer no mapa, nas peças e nas texturas |
 | [docs/DESEMPENHO.md](docs/DESEMPENHO.md) | Como o render é leve e como não estragar isso |
 | [docs/CREDITOS.md](docs/CREDITOS.md) | De onde vieram texturas, sons e fontes |

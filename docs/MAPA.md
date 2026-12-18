@@ -12,8 +12,8 @@
 
 | Mapa | Arquivo | Ideia |
 |---|---|---|
-| vila | `src/map/vila.ts` | Praça murada, casas e becos |
-| deserto | `src/map/deserto.ts` | Três caminhos, galpão e plataforma |
+| vila | `src/map/vila.ts` | Praça murada com fazenda, feira, igreja, moinho e cemitério |
+| deserto | `src/map/deserto.ts` | Três caminhos, pátio de contêineres, ruínas e bazar |
 | rampas | `src/map/rampas.ts` | Ilhas no céu, com percurso de surf e de bhop até a arena |
 
 Você edita só a metade azul (z positivo). `bothHalves` gera a vermelha girando tudo 180° e troca azul por vermelho. O que fica exatamente no meio vai em `center`.
@@ -39,11 +39,13 @@ Medidas úteis:
 | Degrau que sobe andando | 0,55 m |
 | Altura do pulo | cerca de 1,2 m |
 | Altura do pulo agachado | cerca de 1,7 m |
-| Distância do pulo correndo, no plano | cerca de 4 m |
+| Distância do pulo correndo, no plano | cerca de 3,3 m |
 | Inclinação que vira surf (altura / comprimento) | mais de 1,05 |
 | Vão pra passar em pé | 1,8 m |
 | Vão pra passar agachado | 1,3 m |
 | Corredor confortável | 2 m ou mais |
+
+Casas prontas, com telhado, janelas e móveis, saem de `house` e `twoStoryHouse`, em `src/map/buildings.ts`.
 
 `npm test` confere spawns, barreira, quadros, caminhos e esconderijos, e faz um robô descer o mapa rampas surfando e no bhop.
 
@@ -55,9 +57,9 @@ O telão toca `public/video/baldi.mp4`, sem som e só durante o jogo.
 
 ## Peças
 
-- **Construção:** `block`, `floor`, `island`, `opening` (arco, porta ou janela), `ramp` (surf), `roof`, `stairs` (com `smooth` vira rampa), `tower`
+- **Construção:** `awning`, `block`, `column`, `floor`, `island`, `opening` (arco, porta ou janela), `ramp` (surf), `roof`, `stairs` (com `smooth` vira rampa), `tower`
 - **Natureza:** `bush`, `hedge`, `hill`, `palm`, `plants`, `rock`, `tree`
-- **Móveis e objetos:** `barrel`, `bed`, `cart`, `crate`, `fence`, `fountain`, `lamp`, `picture`, `pot`, `rug`, `sandbags`, `shelf`, `stall`, `table`, `well`
+- **Móveis e objetos:** `barrel`, `bed`, `bench`, `cart`, `container`, `crate`, `fence`, `fountain`, `lamp`, `picture`, `pot`, `rug`, `sandbags`, `shelf`, `stall`, `table`, `tank`, `tomb`, `well`, `windmill`
 - **Esconderijos:** `hay` (entra agachado), `wardrobe` (a cortina não segura ninguém), `hedge` (dá pra sumir dentro)
 
 Moita, cerca viva, mato, tapete e caminho no chão não têm colisão.
@@ -66,6 +68,7 @@ Moita, cerca viva, mato, tapete e caminho no chão não têm colisão.
 
 1. Copie um arquivo simples de `src/pieces/`, como `barrel.ts`.
 2. Escreva `colliders` (as caixas que seguram o jogador) e `build` (as formas visíveis), com origem no centro da base.
+   Tudo que aparece e não é planta tem que segurar o jogador: `solidity.test.ts` falha se a câmera conseguir entrar na peça.
 3. Registre em `src/pieces/index.ts`: no tipo `Piece` e na lista `KINDS`.
 4. Se ela for um bloco cheio e sem frestas, coloque em `FILLED`, em `src/render/hiddenFaces.ts`, pra esconder as faces que tampa.
 

@@ -29,12 +29,12 @@ src/game.ts     loop de ticks fixos, respawn e sons do jogador local
 src/sim/        regras do jogo: movimento, colisão e surf
 src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
 src/map/        um arquivo por mapa, lista em index.ts e barreira em world.ts
-src/render/     Three.js: cena, céu, materiais, câmera, braços e telão
+src/render/     Three.js: cena, céu, materiais, câmera, braços, bonecos e telão
 src/browser/    tela cheia, mouse, tela sempre acesa e link
 src/input/      teclado e mouse
 src/audio/      sons
-src/ui/         menu, opções, HUD, radar e painel do F3
-tests/          testes de sim e mapa
+src/ui/         menu, sala, opções, HUD, radar e painel do F3
+tests/          testes de sim, mapa, peças e rede
 public/         texturas e sons
 ```
 
@@ -59,7 +59,9 @@ public/         texturas e sons
 
 ## Armadilhas conhecidas
 
-- Agachar é no C porque Ctrl+W fecha a aba. O Ctrl só vale com "usar Esc e Ctrl dentro do jogo" ligado, em tela cheia. Vem desligado porque no Wayland isso também corta volume e atalhos do sistema.
+- Agachar é no C porque Ctrl+W fecha a aba. Nunca use `navigator.keyboard.lock()`: no Wayland ele corta volume, brilho e atalhos do sistema.
+- Mudou mensagem de rede, mapa ou física? Aumente `PROTOCOL_VERSION` em `src/net/protocol.ts`.
+- O menu não pode parar a partida numa sala. Sozinho ele pausa.
 - Peça a trava do mouse **antes** da tela cheia. Entrar em tela cheia gasta a permissão que o clique deu.
 - `renderer.setPixelRatio` é sempre 1: o tamanho real vem de `src/render/resolution.ts`.
 - Rampa com inclinação acima de `MOVE.surfSlope` vira surf: ninguém para em pé nela. Pra rampa de andar, fique abaixo disso.
