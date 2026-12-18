@@ -17,7 +17,8 @@ O PeerJS usa um servidor público só pra apresentar os navegadores. Depois os d
 | Arquivo | Papel |
 |---|---|
 | `src/net/protocol.ts` | Formato das mensagens, versão e validação do que chega |
-| `src/net/peer.ts` | Único arquivo que conhece o PeerJS |
+| `src/net/peer.ts` e `link.ts` | Únicos arquivos que conhecem o PeerJS. `link.ts` abre o canal de estado e mede o ping |
+| `src/net/codec.ts` | Estado em binário. Campo novo no snapshot entra em `FIELDS` |
 | `src/net/interpolation.ts` | Suaviza os outros jogadores |
 | `src/net/ticker.ts` | Relógio que não congela com a aba escondida |
 | `src/session/hostSession.ts` | A partida de verdade. Jogar sozinho usa ela também |
@@ -41,19 +42,19 @@ Sala privada não fala com o Supabase. Salas pra amigos e públicas aparecem na 
 
 ## Dois canais por jogador
 
-| Canal | Opção no PeerJS | Uso |
+| Canal | Como é aberto | Uso |
 |---|---|---|
-| `events` | `reliable: true` | `hello`, `team`, `loadout`, `welcome`, `reject`, `members`, `map`, `kill`, `chat` |
-| `state` | `reliable: false` | Entradas e posições, 30 vezes por segundo |
+| `events` | o do próprio PeerJS, que sempre chega | `hello`, `team`, `loadout`, `welcome`, `reject`, `members`, `map`, `kill`, `chat` |
+| `state` | `openStateChannel`, na mesma conexão, sem ordem e sem reenvio | Entradas e posições, em binário. O convidado manda 60 vezes por segundo. O host também, ou 30 com mais de 4 convidados |
 
-No PeerJS 1.5, `reliable: false` desliga a **ordem**, mas ainda reenvia pacotes perdidos. Por isso toda mensagem de `state` leva um número, e as antigas são ignoradas.
+O PeerJS não sabe abrir canal sem reenvio: com `reliable: false` ele só desliga a ordem, e um pacote perdido segurava os outros. Toda mensagem de `state` leva um número, e as antigas são ignoradas. O que acontece uma vez só (tiro, acerto, dano) vai em `news`, repetido por 8 ticks.
 
 `epoch` sobe a cada troca de mapa. Mensagem com `epoch` diferente é da partida anterior e vai pro lixo.
 
 ## Como fica fluido
 
 - **Seu jogador** anda na hora, com `stepPlayer`. Quando chega um snapshot, ele volta pra posição do host e refaz as entradas que o host ainda não viu. A diferença que sobrar some aos poucos em `correction`, só na câmera.
-- **Os outros** aparecem 100 ms no passado, entre dois snapshots.
+- **Os outros** aparecem um pouco no passado, entre dois snapshots. O tanto acompanha a rede: uns 45 ms numa boa, até 200 ms numa ruim (`Interpolation`).
 - Cada pacote repete as últimas 12 entradas, então perder alguns não atrapalha.
 - A mira é arredondada por `quantizeYaw` **antes** da previsão. Se cada lado usar um número diferente, a previsão erra sempre.
 
@@ -62,9 +63,9 @@ No PeerJS 1.5, `reliable: false` desliga a **ordem**, mas ainda reenvia pacotes 
 1. O cliente manda só teclas, mira e `seen`: o tick do host em que ele está vendo os outros.
 2. Ele já mostra o próprio tiro na hora (som, rastro, recuo), porque `stepCombat` dá o mesmo resultado dos dois lados.
 3. O host refaz o tiro. `Referee` põe cada alvo onde ele estava em `seen`, até 350 ms atrás (`COMBAT.maxRewind`), e decide o dano.
-4. O resultado volta no snapshot: `shots` dos outros, `hits` de quem acertou e `hurts` de quem levou. Morte vai em `kill`, pelo canal `events`.
+4. O resultado volta no snapshot: em `news`: tiros dos outros, quem você acertou e quem acertou você. Morte vai em `kill`, pelo canal `events`.
 
-O limite de 350 ms cobre 100 ms da interpolação mais uns 250 ms de ping. Quem estiver pior que isso precisa mirar na frente do alvo.
+O limite de 350 ms cobre a interpolação mais uns 250 ms de ping. Quem estiver pior que isso precisa mirar na frente do alvo.
 
 ## O que voa e o que quebra
 
@@ -89,10 +90,11 @@ O chat passa pelo host, que limpa o texto, limita a 5 mensagens a cada 6 segundo
 ## Cuidados
 
 - **Mudou mensagem, mapa ou física?** Aumente `PROTOCOL_VERSION`. Sem isso, quem está com a página antiga aberta entra na sala e fica tremendo.
-- **Nunca confie no cliente.** `readCommands` e `readHello` descartam o que vier torto, o host aceita até 90 mensagens por segundo de cada um, e o `budget` em `hostSession.ts` impede mandar entradas a mais pra correr mais rápido.
+- **Nunca confie no cliente.** `readCommands` e `readHello` descartam o que vier torto, o host aceita até 150 mensagens por segundo de cada um, e o `budget` em `hostSession.ts` impede mandar entradas a mais pra correr mais rápido.
 - **O convidado também não confia no host.** `readHostEvent` e `readSnapshot` conferem tudo antes de usar.
 - **Janela coberta ou minimizada:** o navegador para de desenhar. O `BackgroundTicker` assume depois de 50 ms sem quadro.
 - **Pausa:** numa sala, o menu não para a partida. Sozinho, para.
+- **Ping alto:** o F3 mostra o ping da rede, a resposta (que soma os quadros dos dois lados) e se a conexão passa por servidor intermediário. Os do PeerJS ficam nos EUA e na Europa, então pra quem está no Brasil isso soma uns 200 ms. Host com fps baixo também atrasa todo mundo.
 - **Redes difíceis:** CGNAT e redes de escola podem bloquear a conexão direta. O PeerJS traz servidores TURN públicos por padrão, sem garantia. Se alguém do grupo não conectar, teste outro TURN antes de mexer no resto.
 - **Chave de TURN não vai pro repo.** Tudo que o site usa fica visível pra quem abre.
 

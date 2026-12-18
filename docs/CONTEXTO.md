@@ -40,6 +40,8 @@ Começou inspirado no Counter-Strike, mas a ideia **não é ser um CS**: é um j
 | Quem defende não recebe a posição da bombona | Nem olhando a rede dá pra saber, até plantarem. Na bandeira todo mundo vê as duas, pra partida não travar |
 | No casual e na eliminação, quem entra ou troca de time no meio do round assiste | Senão bastava trocar de time pra ressuscitar |
 | Caixa pequena quebra, caixa grande não | Dá pra saber só de olhar: o caixote é de ripa |
+| Tiro para no desenho da peça, e quem anda continua nas caixas | Caixa invisível segurava bala do lado do pinheiro e da pedra. Andar no triângulo exato travaria em cada quina |
+| Estado da partida sem reenvio e em binário | Pacote perdido segurava os seguintes, e isso aparecia como ping |
 | Só quebra o que não segura nada em cima | Senão a comida da mesa ficaria flutuando |
 | Toque ou mouse é decidido pelo ponteiro principal do aparelho | Notebook com tela de toque continua no mouse. Fica em `src/browser/device.ts` |
 | No toque, a mira anda mais devagar em cima do inimigo | Compensa o dedo contra o mouse sem mirar sozinha. Não funciona através de parede e dá pra desligar |

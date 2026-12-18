@@ -87,6 +87,8 @@ Todo mapa novo precisa dos dois lugares de plantar e da base da bandeira em `src
 
 Moita, cerca viva, mato, tapete e caminho no chão não têm colisão.
 
+**Quem anda usa as caixas (`colliders`), e tiro, olhar e câmera usam o desenho (`build`).** `src/map/skin.ts` junta os triângulos do mapa e `src/sim/shell.ts` procura neles. Então não precisa acertar a caixa pra bala: o que aparece segura, e o vão deixa passar. Peça sem `colliders` não segura nada. Parte que aparece mas não deve segurar (cortina, rede, folha) leva `soft: true`.
+
 ### Modelos prontos e prédios
 
 - `prop` põe qualquer modelo de `src/pieces/kit.json` no mapa, com colisão calculada: `{ kind: 'prop', model: 'sofa', at: [0, 0, 0] }`. Pra trazer outro do Kenney, acrescente uma linha em `MODELS`, no `scripts/build_kit.py`, e rode o script.

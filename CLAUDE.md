@@ -91,6 +91,7 @@ public/         texturas e sons
 - A lista `WEAPONS` viaja pela rede pela posição: arma nova entra no fim, e precisa de modelo em `src/render/weaponModels.ts` ou `oddModels.ts`. Bicho novo também entra no fim, em `CHARACTERS`, com o modelo em `src/render/flock.ts`.
 - Recuo e espalhamento saem de `stepCombat`, igual no host e no cliente. Nunca use `Math.random()` ali, senão o rastro mostra um tiro e o host julga outro.
 - Pra saber se a pessoa está jogando use `controls.playing`, nunca `pointerLockElement`: no toque não existe trava de mouse. Botão novo de toque entra em `src/input/touchLayout.ts`.
+- `traceWorld` usa o desenho do mapa, e `stepPlayer` usa as caixas. Campo novo no snapshot precisa entrar em `FIELDS`, em `src/net/codec.ts`.
 - Tecla nova de jogo entra em `src/input/bindings.ts`, nunca com código fixo em outro lugar.
 - Modelo sem textura usa o material `palette`: cor com nome em `src/render/palette.ts`, modelo pronto em `src/pieces/kit.json` e `kitMesh.json`. O kit não se edita à mão, sai de `scripts/build_kit.py`. A paleta cabe 256 cores.
 - O banco muda por arquivo novo em `supabase/migrations/`. Toda tabela nova precisa de RLS.

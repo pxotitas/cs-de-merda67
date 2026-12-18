@@ -84,6 +84,11 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] **5.5 Vaso, cadeira, mesa, banco, boneco de neve, abóbora, presente e privada quebram,** cada material com seu som
 - [x] **5.6 Criar partida** numa página só, com cartão de modo. O host troca modo e mapa sem desfazer a sala
 - [x] **5.7 Editor de mira,** e o botão direito olha pela alça da arma
+- [x] **5.8 Tiro no formato real** de todas as peças, e pedra, pinheiro e boneco de neve com colisão mais justa
+- [x] **5.9 Ping:** canal sem reenvio, binário, 60 envios por segundo e atraso que acompanha a rede
+- [x] **5.10 Volume por grupo de som** nas opções
+- [ ] **Servidor intermediário (TURN) no Brasil.** Quem não conecta direto passa pelos EUA ou Europa. Precisa de conta num serviço e de uma função no Supabase que entregue a senha temporária
+- [ ] **Medir o ping com amigos** em internets diferentes, antes e depois
 - [ ] Ouvir os sons de quebrar e acertar o volume
 - [x] **Chat de texto,** pra todos (Enter ou T) ou só pro time (Y)
 - [x] **Casual:** plantar a bombona no curral ou na horta, e desarmar
