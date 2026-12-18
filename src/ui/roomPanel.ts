@@ -1,0 +1,101 @@
+import type { Member } from '../net/protocol';
+import { find } from './dom';
+
+const NAME_KEY = 'cs-do-claude:name';
+
+export interface RoomActions {
+  create(name: string): Promise<void>;
+  join(code: string, name: string): Promise<void>;
+  leave(): void;
+  switchTeam(): void;
+  copyInvite(): Promise<string>;
+}
+
+/** Janela "jogar com amigos": criar, entrar e ver quem está na sala. */
+export class RoomPanel {
+  private readonly outside = find<HTMLFormElement>('#room-out');
+  private readonly inside = find<HTMLElement>('#room-in');
+  private readonly name = find<HTMLInputElement>('#player-name');
+  private readonly code = find<HTMLInputElement>('#room-code');
+  private readonly status = find<HTMLElement>('#room-status');
+  private readonly teams = { blue: find<HTMLElement>('#team-blue'), red: find<HTMLElement>('#team-red') };
+
+  constructor(actions: RoomActions) {
+    try {
+      this.name.value = localStorage.getItem(NAME_KEY) ?? '';
+    } catch {
+      // Sem armazenamento, o nome só vale até recarregar.
+    }
+    this.outside.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!this.code.value.trim()) {
+        this.say('escreva o código da sala, ou crie uma.');
+        this.code.focus();
+        return;
+      }
+      this.attempt('entrando na sala', (name) => actions.join(this.code.value, name));
+    });
+    find('#create-room').addEventListener('click', () => this.attempt('criando a sala', (name) => actions.create(name)));
+    find('#leave-room').addEventListener('click', () => actions.leave());
+    find('#switch-team').addEventListener('click', () => actions.switchTeam());
+    find('#copy-invite').addEventListener('click', async () => this.say(await actions.copyInvite()));
+  }
+
+  private attempt(progress: string, action: (name: string) => Promise<void>): void {
+    const name = this.name.value.trim();
+    if (!name) {
+      this.say('escreva seu nome primeiro.');
+      this.name.focus();
+      return;
+    }
+    try {
+      localStorage.setItem(NAME_KEY, name);
+    } catch {
+      // Mesmo caso de cima.
+    }
+    this.setBusy(true);
+    this.say(progress);
+    action(name)
+      .then(() => this.say(''))
+      .catch((error: Error) => this.say(error.message))
+      .finally(() => this.setBusy(false));
+  }
+
+  private setBusy(busy: boolean): void {
+    for (const control of this.outside.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button')) control.disabled = busy;
+  }
+
+  say(message: string): void {
+    this.status.textContent = message;
+  }
+
+  /** Quem abriu um convite só precisa dizer o nome. */
+  invite(code: string): void {
+    this.code.value = code;
+    (this.name.value ? find<HTMLElement>('#join-room') : this.name).focus();
+  }
+
+  setRoom(room: { code: string; isHost: boolean } | null): void {
+    this.outside.hidden = room !== null;
+    this.inside.hidden = room === null;
+    if (!room) return;
+    find('#room-name').textContent = room.code;
+    find('#room-hint').textContent = room.isHost
+      ? 'mande o convite, escolha o mapa no início e entre quando quiser. a partida roda no seu PC, então deixe o jogo aberto.'
+      : 'quem criou a sala escolhe o mapa.';
+  }
+
+  setMembers(members: readonly Member[], selfId: number): void {
+    for (const team of ['blue', 'red'] as const) {
+      this.teams[team].replaceChildren(
+        ...members.filter((m) => m.team === team).map(({ id, name, playing, ping }) => {
+          const item = document.createElement('li');
+          const label = Object.assign(document.createElement('span'), { textContent: id === selfId ? `${name} (você)` : name });
+          const detail = !playing ? 'no menu' : id === 0 ? 'host' : `${ping} ms`;
+          item.append(label, Object.assign(document.createElement('span'), { textContent: detail }));
+          return item;
+        }),
+      );
+    }
+  }
+}

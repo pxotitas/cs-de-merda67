@@ -1,5 +1,6 @@
 import { isMouseLocked } from '../browser/mouse';
-import type { PlayerInput } from '../sim/types';
+import { quantizeYaw } from '../net/protocol';
+import type { LocalInput } from '../session/session';
 
 const MAX_PITCH = Math.PI / 2 - 0.02;
 const RADIANS_PER_PIXEL = 0.0022;
@@ -11,7 +12,7 @@ const JUMP_BUFFER = 5;
 const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'Space', 'ShiftLeft', 'Tab', 'Slash', 'Quote']);
 
 /** Teclado e mouse. Agachar não usa Ctrl porque Ctrl+W fecha a aba. */
-export class Controls {
+export class Controls implements LocalInput {
   readonly look = { yaw: 0, pitch: 0 };
   sensitivity = 1;
   private readonly keys = new Set<string>();
@@ -49,18 +50,21 @@ export class Controls {
     return isMouseLocked(this.canvas);
   }
 
-  read(): PlayerInput {
+  read(): ReturnType<LocalInput['read']> {
     const axis = (positive: string, negative: string) =>
       Number(this.keys.has(positive)) - Number(this.keys.has(negative));
     const jump = this.jumpTicks > 0;
     this.jumpTicks = Math.max(0, this.jumpTicks - 1);
     return {
-      forward: axis('KeyW', 'KeyS'),
-      right: axis('KeyD', 'KeyA'),
-      yaw: this.look.yaw,
-      jump,
-      crouch: this.keys.has('KeyC'),
-      walk: this.keys.has('ShiftLeft'),
+      pitch: this.look.pitch,
+      input: {
+        forward: axis('KeyW', 'KeyS'),
+        right: axis('KeyD', 'KeyA'),
+        yaw: quantizeYaw(this.look.yaw),
+        jump,
+        crouch: this.keys.has('KeyC'),
+        walk: this.keys.has('ShiftLeft'),
+      },
     };
   }
 }

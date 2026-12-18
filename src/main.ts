@@ -3,12 +3,14 @@ import './ui/style.css';
 import type { App } from './app';
 import { GameAudio } from './audio/audio';
 import { canFullscreen, isFullscreen, setFullscreen } from './browser/fullscreen';
-import { mapFromLink, rememberMap, shareLink } from './browser/link';
+import { mapFromLink, rememberMap, rememberRoom, roomFromLink, shareLink } from './browser/link';
 import { findMap, MAPS } from './map';
+import { cleanCode } from './net/code';
 import { find } from './ui/dom';
 import { showFailure } from './ui/failure';
 import { bindMapPicker } from './ui/mapPicker';
 import { Menu } from './ui/menu';
+import { RoomPanel } from './ui/roomPanel';
 import { loadSettings } from './ui/settings';
 import { bindSettings } from './ui/settingsForm';
 
@@ -34,7 +36,7 @@ async function start(): Promise<void> {
       menu.setBusy(false);
     }, 60);
   };
-  bindMapPicker(MAPS, wanted, (map) => {
+  const maps = bindMapPicker(MAPS, wanted, (map) => {
     wanted = map;
     rememberMap(map.id);
     if (app) prepare();
@@ -56,11 +58,52 @@ async function start(): Promise<void> {
   });
   find('#share').addEventListener('click', async () => menu.say(await shareLink()));
 
+  const panel = new RoomPanel({
+    create: async (name) => {
+      await ready;
+      await app!.createRoom(wanted, name);
+    },
+    join: async (code, name) => {
+      await ready;
+      await app!.joinRoom(cleanCode(code), name);
+    },
+    leave: () => app?.leaveRoom(),
+    switchTeam: () => app?.switchTeam(),
+    copyInvite: shareLink,
+  });
+  let markReady = () => {};
+  const ready = new Promise<void>((resolve) => (markReady = resolve));
+  const invited = cleanCode(roomFromLink());
+  if (invited) {
+    menu.openWindow('room');
+    panel.invite(invited);
+  }
+
   const { createApp } = await import('./app');
-  app = await createApp(settings, menu, new GameAudio());
+  app = await createApp(settings, menu, new GameAudio(), {
+    onRoom(room) {
+      panel.setRoom(room);
+      menu.setRoom(room !== null);
+      maps.setEnabled(!room || room.isHost);
+      rememberRoom(room?.code ?? null);
+      if (room) menu.openWindow('room');
+    },
+    onMembers: (members, selfId) => panel.setMembers(members, selfId),
+    onMap(map) {
+      wanted = map;
+      maps.show(map);
+      rememberMap(map.id);
+    },
+    onRoomEnd(reason) {
+      menu.openWindow('room');
+      panel.say(reason);
+    },
+  });
   app.applySettings();
   form.onChange(() => app!.applySettings());
-  prepare();
+  app.loadMap(wanted);
+  menu.setBusy(false);
+  markReady();
 }
 
 if (document.createElement('canvas').getContext('webgl2')) {

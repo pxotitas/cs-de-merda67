@@ -9,6 +9,7 @@ const WALL = 1.2;
 export class Radar {
   private readonly element = find<HTMLElement>('#radar');
   private readonly plan = find<HTMLCanvasElement>('#radar canvas');
+  private readonly dots: HTMLElement[] = [];
   private half: readonly [number, number] = [0, 0];
 
   setWorld(world: World, half: readonly [number, number]): void {
@@ -29,11 +30,29 @@ export class Radar {
     }
   }
 
-  update(player: PlayerState, yaw: number): void {
+  update(player: PlayerState, yaw: number, allies: readonly { x: number; z: number }[]): void {
     const middle = this.element.clientWidth / 2;
     const zoom = middle / (RANGE * SCALE);
     const x = (this.half[0] + player.x) * SCALE;
     const z = (this.half[1] + player.z) * SCALE;
     this.plan.style.transform = `translate(${middle}px, ${middle}px) rotate(${yaw}rad) scale(${zoom}) translate(${-x}px, ${-z}px)`;
+
+    while (this.dots.length < allies.length) {
+      const dot = document.createElement('i');
+      this.element.append(dot);
+      this.dots.push(dot);
+    }
+    this.dots.forEach((dot, i) => {
+      const ally = allies[i];
+      dot.hidden = !ally;
+      if (!ally) return;
+      const dx = (ally.x - player.x) * SCALE * zoom;
+      const dz = (ally.z - player.z) * SCALE * zoom;
+      // Aliado fora do alcance fica na borda, mostrando a direção.
+      const squeeze = Math.min(1, (middle - 7) / Math.max(1, Math.hypot(dx, dz)));
+      const px = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) * squeeze;
+      const pz = (dx * Math.sin(yaw) + dz * Math.cos(yaw)) * squeeze;
+      dot.style.transform = `translate(${middle + px}px, ${middle + pz}px)`;
+    });
   }
 }

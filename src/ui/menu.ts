@@ -10,6 +10,7 @@ export class Menu {
   private readonly openers = [...document.querySelectorAll<HTMLButtonElement>('[data-window]')];
   private state: MenuState = 'home';
   private busy = true;
+  private inRoom = false;
 
   constructor(onPlay: () => void, onHome: () => void) {
     for (const opener of this.openers) {
@@ -37,6 +38,11 @@ export class Menu {
     this.refresh();
   }
 
+  setRoom(inRoom: boolean): void {
+    this.inRoom = inRoom;
+    this.refresh();
+  }
+
   setState(state: MenuState): void {
     if (state !== this.state) this.openWindow(null);
     this.state = state;
@@ -54,15 +60,16 @@ export class Menu {
 
   private refresh(): void {
     this.play.disabled = this.busy;
-    this.play.textContent = this.busy ? 'carregando' : this.state === 'paused' ? 'continuar' : 'jogar';
+    this.play.textContent = this.busy ? 'carregando' : this.state === 'paused' ? 'continuar' : this.inRoom ? 'entrar na partida' : 'jogar sozinho';
   }
 
-  private openWindow(id: string | null): void {
+  openWindow(id: string | null): void {
     for (const opener of this.openers) {
       const open = opener.dataset.window === id;
       opener.setAttribute('aria-expanded', String(open));
       find<HTMLElement>(`#${opener.dataset.window}`).hidden = !open;
     }
     this.root.classList.toggle('has-window', id !== null);
+    if (id) find(`#${id}`).scrollIntoView({ block: 'nearest' });
   }
 }

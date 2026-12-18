@@ -1,0 +1,39 @@
+import type { GameMap } from '../map/types';
+import type { RemoteView } from '../net/interpolation';
+import type { Command, Member } from '../net/protocol';
+import type { PlayerState, World } from '../sim/types';
+
+/** De onde vêm as teclas do jogador daqui. */
+export interface LocalInput {
+  read(): Omit<Command, 'seq'>;
+}
+
+/** Avisos pra quem desenha e toca som. */
+export interface SessionHooks {
+  /** O jogador daqui nasceu em outro lugar, olhando pra yaw. */
+  onRespawn(yaw: number): void;
+  onStep(before: PlayerState, now: PlayerState): void;
+}
+
+/**
+ * Uma partida em andamento, vista deste computador. Jogar sozinho é ser host
+ * de uma sala vazia, então só existem dois tipos: HostSession e ClientSession.
+ */
+export interface Session {
+  readonly map: GameMap;
+  readonly world: World;
+  readonly seed: number;
+  readonly selfId: number;
+  readonly members: readonly Member[];
+  /** Estado do jogador daqui no tick atual e no anterior. */
+  readonly player: PlayerState;
+  readonly before: PlayerState;
+  /** Quanto do próximo tick já passou (0 a 1). */
+  readonly alpha: number;
+  /** Sobra de correção do host, que some aos poucos pra câmera não pular. */
+  readonly correction: { x: number; y: number; z: number };
+  /** O jogador saiu do menu e entrou no mapa. */
+  enter(): void;
+  advance(dt: number): void;
+  others(): RemoteView[];
+}

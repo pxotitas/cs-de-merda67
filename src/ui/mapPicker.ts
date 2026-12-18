@@ -1,9 +1,15 @@
 import type { GameMap } from '../map/types';
 import { find } from './dom';
 
+export interface MapPicker {
+  show(map: GameMap): void;
+  /** Numa sala, só o host escolhe. */
+  setEnabled(enabled: boolean): void;
+}
+
 /** Faixa de mapas do início. Escolher um troca também a imagem de fundo. */
-export function bindMapPicker(maps: readonly GameMap[], selected: GameMap, onPick: (map: GameMap) => void): void {
-  const list = find<HTMLElement>('#maps');
+export function bindMapPicker(maps: readonly GameMap[], selected: GameMap, onPick: (map: GameMap) => void): MapPicker {
+  const list = find<HTMLFieldSetElement>('#maps');
   const art = find<HTMLElement>('#art');
   const show = (map: GameMap) => {
     for (const image of art.querySelectorAll('img')) image.classList.toggle('on', image.dataset.map === map.id);
@@ -31,4 +37,13 @@ export function bindMapPicker(maps: readonly GameMap[], selected: GameMap, onPic
     list.append(label);
   }
   show(selected);
+  return {
+    show(map) {
+      show(map);
+      list.querySelector<HTMLInputElement>(`input[value="${map.id}"]`)!.checked = true;
+    },
+    setEnabled(enabled) {
+      list.disabled = !enabled;
+    },
+  };
 }

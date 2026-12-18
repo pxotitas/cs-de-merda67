@@ -38,6 +38,7 @@
 
       <nav>
         <button id="play" type="button" disabled>carregando</button>
+        <button type="button" data-window="room" aria-expanded="false">jogar com amigos</button>
         <button id="home" type="button">voltar pro início</button>
         <button type="button" data-window="options" aria-expanded="false">opções</button>
         <button type="button" data-window="keys" aria-expanded="false">controles</button>
@@ -47,6 +48,42 @@
       </nav>
 
       <fieldset id="maps" aria-label="escolher mapa"></fieldset>
+
+      <section id="room" class="window" aria-label="jogar com amigos" hidden>
+        <header><h2>jogar com amigos</h2><button type="button" class="close" aria-label="fechar"></button></header>
+        <form id="room-out" class="rows">
+          <div class="row">
+            <label for="player-name">seu nome</label>
+            <input id="player-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" />
+          </div>
+          <div class="row">
+            <label for="room-code">código da sala</label>
+            <input id="room-code" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          </div>
+          <div class="actions">
+            <button id="join-room" type="submit">entrar na sala</button>
+            <button id="create-room" type="button">criar uma sala</button>
+          </div>
+          <p>quem cria a sala roda a partida. se essa pessoa sair, a sala fecha.</p>
+        </form>
+        <div id="room-in" class="rows" hidden>
+          <div class="code">
+            <span>sala</span>
+            <strong id="room-name"></strong>
+            <button id="copy-invite" type="button">copiar convite</button>
+          </div>
+          <div class="teams">
+            <div><h3>azul</h3><ul id="team-blue"></ul></div>
+            <div><h3>vermelho</h3><ul id="team-red"></ul></div>
+          </div>
+          <p id="room-hint"></p>
+          <div class="actions">
+            <button id="switch-team" type="button">trocar de time</button>
+            <button id="leave-room" type="button">sair da sala</button>
+          </div>
+        </div>
+        <p id="room-status" role="status"></p>
+      </section>
 
       <section id="options" class="window" aria-label="opções" hidden>
         <header><h2>opções</h2><button type="button" class="close" aria-label="fechar"></button></header>

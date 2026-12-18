@@ -2,15 +2,21 @@ import type { GameAudio } from './audio/audio';
 import { isFullscreen, setFullscreen } from './browser/fullscreen';
 import { lockMouse } from './browser/mouse';
 import { keepAwake } from './browser/wakeLock';
-import { Game } from './game';
 import { Controls } from './input/controls';
 import { FrameLoop } from './loop';
 import type { GameMap } from './map/types';
+import type { RemoteView } from './net/interpolation';
+import type { Member } from './net/protocol';
+import { BackgroundTicker } from './net/ticker';
 import { loadAssets } from './render/assets';
 import { PlayerCamera } from './render/playerCamera';
 import { AutoScale } from './render/resolution';
 import { setScreenPlaying } from './render/screen';
 import { Stage } from './render/stage';
+import type { Room, RoomEvents } from './session/room';
+import type { Session, SessionHooks } from './session/session';
+import { createSolo } from './session/solo';
+import { playStepSounds } from './stepSounds';
 import { DebugPanel } from './ui/debug';
 import { find } from './ui/dom';
 import { Hud } from './ui/hud';
@@ -19,15 +25,32 @@ import { Radar } from './ui/radar';
 import type { Settings } from './ui/settings';
 
 const SCREEN_RANGE = 24;
+/** Sem quadro por este tempo (aba escondida, janela coberta), o relógio de fundo assume. */
+const STALLED = 0.05;
+/** A parte de rede só baixa quando alguém abre uma sala. */
+const network = () => import('./session/room');
+
+export interface AppEvents {
+  onRoom(room: Room | null): void;
+  onMembers(members: readonly Member[], selfId: number): void;
+  onMap(map: GameMap): void;
+  /** A sala acabou sem o jogador pedir. */
+  onRoomEnd(reason: string): void;
+}
 
 export interface App {
+  /** Sozinho troca de mapa na hora; numa sala, leva todo mundo junto. */
   loadMap(map: GameMap): void;
   play(): Promise<void>;
   leave(): void;
+  createRoom(map: GameMap, name: string): Promise<void>;
+  joinRoom(code: string, name: string): Promise<void>;
+  leaveRoom(): void;
+  switchTeam(): void;
   applySettings(): void;
 }
 
-export async function createApp(settings: Settings, menu: Menu, audio: GameAudio): Promise<App> {
+export async function createApp(settings: Settings, menu: Menu, audio: GameAudio, events: AppEvents): Promise<App> {
   const canvas = find<HTMLCanvasElement>('#game');
   const [assets] = await Promise.all([loadAssets(), audio.load()]);
   const autoScale = new AutoScale();
@@ -40,64 +63,154 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const radar = new Radar();
   const antialiasAtStart = settings.antialias;
 
-  let game: Game;
-  let map: GameMap;
+  let session: Session;
+  let room: Room | null = null;
   let started = false;
   let backToFullscreen = false;
   let screenClock = 0;
+  let advancedAt = performance.now();
 
-  function drawFrame(dt: number): void {
-    playerCamera.update(stage.camera, game.before, game.player, game.alpha, controls.look, dt);
+  const hooks: SessionHooks = {
+    onRespawn(yaw) {
+      Object.assign(controls.look, { yaw, pitch: 0 });
+      playerCamera.reset();
+    },
+    onStep: (before, now) => playStepSounds(audio, before, now),
+  };
+
+  function advance(): void {
+    const now = performance.now();
+    session.advance((now - advancedAt) / 1000);
+    advancedAt = now;
+  }
+
+  function drawFrame(dt: number, others: readonly RemoteView[]): void {
+    const { camera } = stage;
+    playerCamera.update(camera, session.before, session.player, session.alpha, session.correction, controls.look, dt);
+    const forward = camera.getWorldDirection(camera.position.clone());
+    stage.avatars.update(others, session.members, ownTeam(), camera.position, forward, dt);
     stage.render(true);
   }
 
+  const self = () => session.members.find((member) => member.id === session.selfId);
+  const ownTeam = () => self()?.team ?? 'blue';
+
   const loop = new FrameLoop((dt) => {
     const begin = performance.now();
-    game.advance(dt);
-    stage.arms.update(game.player, controls.look, dt);
-    hud.update(game.player, dt);
-    if (settings.radar) radar.update(game.player, controls.look.yaw);
+    advance();
+    const others = session.others();
+    const { player } = session;
+    stage.arms.update(player, controls.look, dt);
+    hud.update(player, dt);
+    if (settings.radar) {
+      const team = ownTeam();
+      const allies = new Set(session.members.filter((member) => member.team === team).map((member) => member.id));
+      radar.update(player, controls.look.yaw, others.filter((other) => allies.has(other.id)));
+    }
     screenClock -= dt;
     if (screenClock <= 0) {
       screenClock = 0.3;
       setScreenPlaying(stage.nearestScreen() < SCREEN_RANGE);
     }
-    drawFrame(dt);
-    debug.update(dt, performance.now() - begin, game.player, stage);
+    drawFrame(dt, others);
+    debug.update(dt, performance.now() - begin, player, stage, self()?.ping ?? 0);
     if (settings.resolution === 'auto' && autoScale.track(dt * 1000)) stage.setResolution(resolution(), settings.crisp);
     if (settings.fps !== 'vsync') stage.markFrame();
   }, () => stage.gpuReady());
+
+  const background = new BackgroundTicker(() => {
+    if (performance.now() - advancedAt > STALLED * 1000) advance();
+  });
+
+  /** Sozinho, o menu pausa. Numa sala a partida continua por trás dele. */
+  function refreshLoop(): void {
+    const running = started && (controls.locked || room !== null);
+    if (running) {
+      if (!room) advancedAt = performance.now();
+      loop.start();
+    } else {
+      loop.stop();
+    }
+  }
+
+  function useSession(next: Session): void {
+    const changed = session?.map !== next.map || session?.seed !== next.seed;
+    session = next;
+    advancedAt = performance.now();
+    stage.avatars.clear();
+    if (changed) stage.setMap(next.map, next.seed);
+    radar.setWorld(next.world, next.map.halfSize);
+    playerCamera.reset();
+    if (started) next.enter();
+    events.onMap(next.map);
+  }
+
+  const roomEvents: RoomEvents = {
+    onSession: useSession,
+    onMembers: (members) => events.onMembers(members, session.selfId),
+    onEnd(reason) {
+      closeRoom();
+      if (document.pointerLockElement) document.exitPointerLock();
+      events.onRoomEnd(reason);
+    },
+  };
+
+  function closeRoom(): void {
+    if (!room) return;
+    room.close();
+    room = null;
+    background.setRunning(false);
+    goHome();
+    events.onRoom(null);
+  }
+
+  function goHome(): void {
+    started = false;
+    backToFullscreen = isFullscreen();
+    if (!room) useSession(createSolo(session.map, controls, hooks));
+    refreshLoop();
+    menu.setState('home');
+  }
+
+  async function enterRoom(opening: Promise<Room>): Promise<void> {
+    room = await opening;
+    started = false;
+    background.setRunning(true);
+    events.onRoom(room);
+    events.onMembers(room.session.members, room.session.selfId);
+    menu.setState('home');
+  }
 
   document.addEventListener('pointerlockchange', () => {
     const playing = controls.locked;
     if (playing) {
       started = true;
+      session.enter();
       autoScale.restart();
-      loop.start();
     } else {
-      loop.stop();
       audio.setSteps(false);
       setScreenPlaying(false);
     }
+    refreshLoop();
     if (started) menu.setState(playing ? 'closed' : 'paused');
     void keepAwake(playing);
   });
   addEventListener('resize', () => {
     autoScale.reset();
     stage.setResolution(resolution(), settings.crisp);
-    if (started && !controls.locked) drawFrame(0);
+    if (started && !controls.locked) drawFrame(0, session.others());
   });
   document.addEventListener('visibilitychange', () => audio.setPaused(document.hidden));
   addEventListener('beforeunload', (e) => {
-    if (controls.locked) e.preventDefault();
+    const hosting = room?.isHost && room.session.members.length > 1;
+    if (controls.locked || hosting) e.preventDefault();
   });
+  addEventListener('pagehide', () => room?.close());
 
   return {
-    loadMap(next) {
-      map = next;
-      stage.setMap(map, Date.now() % 100000);
-      game = new Game(map, controls, audio, () => playerCamera.reset());
-      radar.setWorld(game.world, map.halfSize);
+    loadMap(map) {
+      if (room) room.changeMap(map);
+      else useSession(createSolo(map, controls, hooks));
     },
     async play() {
       audio.unlock();
@@ -114,12 +227,11 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       // Alguns sistemas soltam o mouse na troca de tela.
       if (!controls.locked && !(await lockMouse(canvas))) menu.say('clique pra voltar ao jogo.');
     },
-    leave() {
-      started = false;
-      backToFullscreen = isFullscreen();
-      game = new Game(map, controls, audio, () => playerCamera.reset());
-      menu.setState('home');
-    },
+    leave: goHome,
+    createRoom: async (map, name) => enterRoom((await network()).hostRoom(map, name, controls, hooks, roomEvents)),
+    joinRoom: async (code, name) => enterRoom((await network()).joinRoom(code, name, controls, hooks, roomEvents)),
+    leaveRoom: closeRoom,
+    switchTeam: () => room?.switchTeam(),
     applySettings() {
       if (settings.antialias !== antialiasAtStart) {
         location.reload();
@@ -133,7 +245,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       stage.setViewDistance(settings.viewDistance >= 170 ? Infinity : settings.viewDistance);
       loop.setLimit(settings.fps);
       hud.apply(settings);
-      if (started && !controls.locked) drawFrame(0);
+      if (started && !controls.locked) drawFrame(0, session.others());
     },
   };
 }

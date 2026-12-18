@@ -23,6 +23,7 @@ export class PlayerCamera {
     before: PlayerState,
     now: PlayerState,
     alpha: number,
+    correction: { x: number; y: number; z: number },
     look: { yaw: number; pitch: number },
     dt: number,
   ): void {
@@ -41,7 +42,7 @@ export class PlayerCamera {
     this.stride += speed * dt * 1.9;
     const bob = Math.sin(this.stride) * BOB * Math.min(1, speed / RUN_SPEED);
 
-    camera.position.set(mix(before.x, now.x), eye + this.lag + bob - this.dip, mix(before.z, now.z));
+    camera.position.set(mix(before.x, now.x) + correction.x, eye + this.lag + correction.y + bob - this.dip, mix(before.z, now.z) + correction.z);
     camera.rotation.set(look.pitch, look.yaw, 0);
   }
 }
