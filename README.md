@@ -68,7 +68,7 @@ Quase todas dá pra trocar na página **controles**.
 - **Peso:** arma pesada deixa lento. Na faca você corre mais, e nas gêmeas mais ainda.
 - **Rocket jump:** pule e atire o rojão no chão.
 - **Barris:** explodem, puxam os vizinhos e às vezes soltam munição, curativo ou granada.
-- **Treino:** jogando sozinho, há quatro bonecos do outro lado do mapa, e as granadas não acabam.
+- **Treino:** jogando sozinho, há quatro bonecos do outro lado do mapa. Granada e bugiganga acabam como na partida; trocar qualquer arma no arsenal (B) enche o kit de novo.
 - **Bhop:** segure W e espaço. Cada pulo emendado sai mais rápido, até 360 de velocidade, e a mira faz a curva. Soltando o W, segurando A ou D e virando a mira pro mesmo lado dá pra passar disso.
 - **Corrida:** em janela, prefira o X, porque Ctrl+W fecha a aba do navegador.
 - **Surf:** caia na rampa, solte o W e segure A ou D na direção dela.

@@ -187,6 +187,21 @@ describe('tiro pela rede', () => {
   });
 });
 
+describe('granada e bugiganga', () => {
+  it.each([4, 5])('acabam no lugar %i, mesmo jogando sozinho', (slot) => {
+    let tick = 0;
+    const tapping: LocalInput = { read: () => ({ input: { ...idle, slot: tick < 5 ? slot : 0, fire: tick % 2 === 0 }, pitch: 0 }) };
+    const host = new HostSession(vila, 1, { name: 'host', character: 0 }, tapping, quiet, undefined, true);
+    host.arm(cleanLoadout([7, 0, 16, weaponIndex('abacate'), weaponIndex('gelo-seco')]));
+    host.enter();
+    const carried = () => host.combat.ammo[slot - 1] + host.combat.reserve[slot - 1];
+    expect(carried()).toBe(2);
+    for (; tick < 600; tick++) host.advance(TICK);
+    expect(carried()).toBe(0);
+    expect(host.combat.slot).toBe(0);
+  });
+});
+
 describe('o host não confia em ninguém', () => {
   it('mandar entradas demais não deixa andar mais rápido', () => {
     const host = new HostSession(vila, 1, { name: 'host', character: 0 }, keys({}), quiet);

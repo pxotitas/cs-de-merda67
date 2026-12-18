@@ -24,7 +24,7 @@ import { createPlayer } from '../sim/player';
 import { SnackShelf } from '../sim/snacks';
 import { stepSoldier } from '../sim/soldier';
 import type { PlayerState, World } from '../sim/types';
-import { DEFAULT_LOADOUT, FIRST_CONSUMABLE, WEAPONS, type Loadout } from '../sim/weapons';
+import { DEFAULT_LOADOUT, WEAPONS, type Loadout } from '../sim/weapons';
 import { TickClock } from './clock';
 import { Match, type MatchRules } from './match';
 import type { LocalInput, LooseThings, Session, SessionHooks } from './session';
@@ -286,7 +286,6 @@ export class HostSession implements Session {
       seat.history.record(this.tickCount, seat.state);
       const gone = seat.combat.health <= 0 && this.tickCount >= seat.respawnAt;
       if (gone || seat.state.y < this.map.voidY) this.fellOrReturned(seat, gone);
-      if (this.practice) this.restock(seat.combat);
     }
     this.settle(this.arena.step(this.tickCount, this.fighters()));
     this.settle(this.wrath.step(this.tickCount, this.fighters()));
@@ -306,13 +305,6 @@ export class HostSession implements Session {
       seat.respawnAt = Infinity;
     }
     if (returned || !this.rounds || this.rounds.respawns) this.spawn(seat);
-  }
-
-  /** No treino as granadas não acabam. */
-  private restock({ ammo, reserve, loadout }: CombatState): void {
-    for (let slot = FIRST_CONSUMABLE as number; slot < loadout.length; slot++) {
-      if (ammo[slot] + reserve[slot] === 0) reserve[slot] = WEAPONS[loadout[slot]].mag;
-    }
   }
 
   private stepMatch(): void {
