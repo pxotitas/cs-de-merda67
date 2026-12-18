@@ -42,6 +42,7 @@ Começou inspirado no Counter-Strike, mas a ideia **não é ser um CS**: é um j
 | Textura de 64 px pintada por script | Mantém o desenho de 16 px e a licença, com mais detalhe do gráfico médio pra cima |
 | Modelos prontos do Kenney, sem textura | Os montados com caixas ficavam feios. Cada cor vira um quadradinho de uma paleta só, então não somam chamadas de desenho |
 | Fantasias no mesmo corpo dos outros bonecos | Quando cada uma tinha modelo próprio, pareciam de outro jogo. Agora são roupa pintada no molde do Kenney mais poucos enfeites |
+| Ovelha low poly com a pincelada do mapa | Cor lisa e contorno preto pareciam de outro jogo. A ovelha usa a textura do reboco tingida de roxo, a mesma luz e a mesma névoa do cenário. A lã é feita de tufos, como a copa das árvores |
 | Casas montadas com peças que se encaixam | Parede, quina, cinta e telhado são peças separadas, com as mesmas texturas de antes. A quina é uma peça só, do chão ao telhado, e por isso não abre fresta |
 | Sol e lua revidam quando levam tiro | Easter egg pedido pela dona. O host decide, e a vingança vale pra quem atirou, até com a proteção de nascer |
 | Contas no Supabase, só com nome e senha | Grátis e sem servidor nosso. Sem e-mail não há o que vazar, mas também não há como recuperar senha |
