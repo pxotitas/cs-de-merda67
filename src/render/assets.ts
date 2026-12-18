@@ -11,6 +11,7 @@ import {
 import { ARRAY_TEXTURES, FLAT, POSTERS, SCREEN, type PictureMaterial } from './materials';
 import { loadKit } from '../pieces/kit';
 import { PEOPLE, TROLLS } from '../sim/characters';
+import { drawFur, FUR_BASE } from './fur';
 import { drawPalette } from './palette';
 import { createScreenTexture } from './screen';
 
@@ -24,7 +25,7 @@ const VESTS = ['#2f62b8', '#b8302c'];
 export interface Assets {
   /** Todas as texturas de bloco numa só, pra desenhar o mapa sem trocar de textura. */
   blocks: DataArrayTexture;
-  /** Uma camada por personagem, depois os coletes azul e vermelho, e no fim as cores das fantasias. */
+  /** Uma camada por personagem, depois os coletes azul e vermelho, as cores das fantasias e a pelagem da ovelha. */
   skins: DataArrayTexture;
   pictures: Map<PictureMaterial, MeshBasicMaterial>;
   sun: Texture;
@@ -102,7 +103,8 @@ async function loadSkins(): Promise<DataArrayTexture> {
   const canvas = Object.assign(document.createElement('canvas'), { width: SKIN_SIZE, height: SKIN_SIZE });
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
   const layers = [...(await cutSkins('/characters/skins.webp', PEOPLE.length, context)), ...(await cutSkins('/characters/trolls.webp', TROLLS.length, context))];
-  return toArrayTexture([...layers, ...VESTS.map((color) => drawVest(context, color)), drawPalette(SKIN_SIZE)], SKIN_SIZE);
+  const fur = await loadPixels(`/${FUR_BASE}`, SIZE.hd);
+  return toArrayTexture([...layers, ...VESTS.map((color) => drawVest(context, color)), drawPalette(SKIN_SIZE), drawFur(fur, SKIN_SIZE)], SKIN_SIZE);
 }
 
 export async function loadAssets(detail: Detail): Promise<Assets> {

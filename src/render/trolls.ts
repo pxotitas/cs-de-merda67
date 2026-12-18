@@ -1,5 +1,6 @@
 import { CHARACTERS } from '../sim/characters';
-import type { Bone } from './bones';
+import { BONES, type Bone } from './bones';
+import { purpleSheep } from './sheep';
 import { both, eyes, slab, wedge, type Prop, type Vec } from './trollShapes';
 
 /**
@@ -123,6 +124,7 @@ const LOOKS: Record<string, Troll> = {
   cone: { hide: ['head'], props: cone },
   geladeira: { scale: { head: [1.22, 1, 1.2], torso: [1.22, 1, 1.6], ...limbs([0.75, 1, 0.75], [0.75, 1, 0.75]) }, props: penguin },
   televisão: { scale: { head: [1.36, 1.04, 1.08] }, props: antenna },
+  'ovelha roxa': { hide: BONES, props: purpleSheep },
 };
 
 export function trollOf(character: number): Troll | undefined {

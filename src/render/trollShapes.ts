@@ -12,6 +12,8 @@ export interface Prop {
   geometry: BufferGeometry;
   /** Sai na cor do time, no lugar do colete. */
   team?: boolean;
+  /** Usa a folha de pelagens de fur.ts no lugar da paleta. */
+  fur?: boolean;
 }
 
 /** Caixa de quinas cortadas, pelo centro da base. turn gira em volta dela mesma. */

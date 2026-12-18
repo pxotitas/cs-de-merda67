@@ -30,6 +30,7 @@ export const BODY = {
 const TORSO_BASE = 0.3;
 const VEST_LAYER: Record<Team, number> = { blue: CHARACTERS.length, red: CHARACTERS.length + 1 };
 const PALETTE_LAYER = CHARACTERS.length + 2;
+const FUR_LAYER = CHARACTERS.length + 3;
 
 class Builder {
   private readonly positions: number[] = [];
@@ -85,10 +86,11 @@ type Rect = readonly [x: number, y: number, width: number, height: number];
 const PLAIN: Rect = [0.02, 0.3, 0.08, 0.08];
 
 /** Forma de cor chapada da fantasia. */
-function addProp(builder: Builder, { bone, geometry, team }: Prop, side: Team): void {
+function addProp(builder: Builder, { bone, geometry, team, fur }: Prop, side: Team): void {
+  const layer = team ? VEST_LAYER[side] : fur ? FUR_LAYER : PALETTE_LAYER;
   const { position, normal, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++) {
-    builder.vertex([position.getX(i), position.getY(i), position.getZ(i)], [normal.getX(i), normal.getY(i), normal.getZ(i)], team ? PLAIN[0] : uv.getX(i), team ? PLAIN[1] : uv.getY(i), team ? VEST_LAYER[side] : PALETTE_LAYER, BONES.indexOf(bone));
+    builder.vertex([position.getX(i), position.getY(i), position.getZ(i)], [normal.getX(i), normal.getY(i), normal.getZ(i)], team ? PLAIN[0] : uv.getX(i), team ? PLAIN[1] : uv.getY(i), layer, BONES.indexOf(bone));
   }
 }
 
@@ -155,11 +157,17 @@ export function characterGeometry(character: number, team: Team): BufferGeometry
   return geometry;
 }
 
+/** O braço do Kenney sai do encaixe pro lado. */
+const ARM_MIDDLE = 0.13;
+
 /** Só o braço direito, deitado pra frente com a mão na origem, pra visão em primeira pessoa. */
 export function armGeometry(character: number): BufferGeometry {
   const builder = new Builder();
-  addPart(builder, 'armRight', character);
+  const troll = trollOf(character);
+  const own = troll?.hide?.includes('armRight');
+  if (own) for (const prop of troll!.props!().filter(({ bone }) => bone === 'armRight')) addProp(builder, prop, 'blue');
+  else addPart(builder, 'armRight', character);
   const geometry = builder.build();
-  geometry.translate(-0.13, BODY.arm - 0.06, 0).scale(0.42, 0.85, 0.42).rotateX(Math.PI / 2);
+  geometry.translate(own ? 0 : -ARM_MIDDLE, BODY.arm - 0.06, 0).scale(0.42, 0.85, 0.42).rotateX(Math.PI / 2);
   return geometry;
 }
