@@ -88,7 +88,7 @@ function jump(p: PlayerState, dirX: number, dirZ: number): void {
 function updateStamina(p: PlayerState, input: PlayerInput, dt: number): boolean {
   if (p.winded && p.stamina >= SPRINT.recovered) p.winded = false;
   const moving = Math.hypot(p.vx, p.vz) > 1;
-  const sprinting = input.sprint && input.forward > 0 && !input.walk && !p.crouched && !p.winded;
+  const sprinting = input.sprint && input.forward > 0 && !input.fire && !input.alt && !input.walk && !p.crouched && !p.winded;
   if (sprinting && moving) {
     p.stamina = Math.max(0, p.stamina - dt / SPRINT.drainTime);
     if (p.stamina === 0) p.winded = true;
@@ -151,8 +151,9 @@ function moveVertical(p: PlayerState, { solid }: World, height: number, wasGroun
 /**
  * Avança um jogador em um tick. Função pura em relação ao navegador:
  * o host e os clientes precisam rodar exatamente este mesmo código.
+ * carry: quanto a arma na mão deixa andar.
  */
-export function stepPlayer(p: PlayerState, input: PlayerInput, world: World, dt: number): void {
+export function stepPlayer(p: PlayerState, input: PlayerInput, world: World, dt: number, carry = 1): void {
   const near = nearby(world, p);
   updateCrouch(p, input.crouch, near);
   const height = heightOf(p);
@@ -173,7 +174,8 @@ export function stepPlayer(p: PlayerState, input: PlayerInput, world: World, dt:
 
   if (p.grounded) {
     applyFriction(p, dt);
-    const speed = p.crouched ? MOVE.crouchSpeed : input.walk ? MOVE.walkSpeed : sprinting ? SPRINT.speed : MOVE.runSpeed;
+    const pace = p.crouched ? MOVE.crouchSpeed : input.walk ? MOVE.walkSpeed : sprinting ? SPRINT.speed : MOVE.runSpeed;
+    const speed = pace * carry;
     if (length > 0) accelerate(p, dirX, dirZ, speed, MOVE.groundAccel * speed * dt);
   } else {
     if (length > 0) {

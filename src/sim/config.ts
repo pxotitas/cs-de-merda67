@@ -53,3 +53,24 @@ export const SPRINT = {
   /** Quem zera a barra só volta a correr depois de recuperar isto. */
   recovered: 0.3,
 };
+
+export const COMBAT = {
+  health: 100,
+  respawnTime: 3,
+  /** Segundos sem levar dano depois de nascer. Atirar cancela. */
+  spawnShield: 2,
+  /** Trocar de arma depois disto só vale no próximo respawn. */
+  armoryTime: 15,
+  /** Quanto o host volta no tempo pra conferir um tiro, no máximo. */
+  maxRewind: 0.35,
+  zoomSpeed: 0.6,
+  zoomSpread: 0.06,
+  crouchSpread: 0.75,
+  airSpread: 1.6,
+  heavyKnife: 2,
+  heavyKnifeWait: 2.2,
+  /** Por tick. */
+  kickDecay: 0.86,
+  kickDecayFiring: 0.955,
+  sprayRecovery: 0.35,
+};

@@ -19,7 +19,27 @@ export interface PlayerInput {
   crouch: boolean;
   walk: boolean;
   sprint: boolean;
+  fire: boolean;
+  /** Luneta, ou golpe forte da faca. */
+  alt: boolean;
+  reload: boolean;
+  /** Arma pedida neste tick: 1 a 3, ou 0 pra nenhuma. */
+  slot: number;
 }
+
+export const IDLE_INPUT: PlayerInput = {
+  forward: 0,
+  right: 0,
+  yaw: 0,
+  jump: false,
+  crouch: false,
+  walk: false,
+  sprint: false,
+  fire: false,
+  alt: false,
+  reload: false,
+  slot: 0,
+};
 
 export interface PlayerState {
   /** Posição dos pés. */

@@ -1,0 +1,182 @@
+import { COMBAT, PLAYER, RUN_SPEED, TICK_RATE } from './config';
+import { aimRay, type BodyPart, type Ray } from './hitscan';
+import { heightOf } from './player';
+import type { PlayerInput, PlayerState } from './types';
+import { WEAPONS, type Loadout, type Slot, type Weapon } from './weapons';
+
+export interface CombatState {
+  health: number;
+  loadout: Loadout;
+  slot: Slot;
+  /** Balas no pente e na reserva, por lugar. A faca não usa. */
+  ammo: [number, number, number];
+  reserve: [number, number, number];
+  /** Ticks até poder atirar de novo. */
+  wait: number;
+  /** Ticks que faltam pra recarga acabar. */
+  reload: number;
+  /** 0 sem luneta, 1 primeira aproximação, 2 segunda. */
+  zoom: number;
+  /** Botões já apertados no tick anterior. */
+  fireHeld: boolean;
+  altHeld: boolean;
+  /** Tiros dados na vida. Vira a semente do espalhamento, igual nos dois lados. */
+  shots: number;
+  /** Quantos tiros seguidos, pro recuo crescer. */
+  spray: number;
+  kickPitch: number;
+  kickYaw: number;
+}
+
+/** Um aperto de gatilho. Escopeta tem vários raios. */
+export interface Shot {
+  weapon: number;
+  heavy: boolean;
+  rays: Ray[];
+}
+
+export function createCombat(loadout: Loadout): CombatState {
+  const of = (key: 'mag' | 'reserve') => loadout.map((index) => WEAPONS[index][key]) as [number, number, number];
+  return {
+    health: COMBAT.health,
+    loadout,
+    slot: 0,
+    ammo: of('mag'),
+    reserve: of('reserve'),
+    wait: ticks(WEAPONS[loadout[0]].draw),
+    reload: 0,
+    zoom: 0,
+    fireHeld: false,
+    altHeld: false,
+    shots: 0,
+    spray: 0,
+    kickPitch: 0,
+    kickYaw: 0,
+  };
+}
+
+const ticks = (seconds: number) => Math.round(seconds * TICK_RATE);
+
+export function currentWeapon(c: CombatState): Weapon {
+  return WEAPONS[c.loadout[c.slot]];
+}
+
+/** Quanto a arma deixa andar: peso, e mais devagar ainda com a luneta. */
+export function carrySpeed(c: CombatState): number {
+  return currentWeapon(c).speed * (c.zoom > 0 ? COMBAT.zoomSpeed : 1);
+}
+
+/** Aleatório de 0 a 1 que depende só dos números dados. */
+function noise(a: number, b: number): number {
+  let t = Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 1, 0x85ebca6b);
+  t = Math.imul(t ^ (t >>> 15), 0x2c1b3c6d);
+  t = Math.imul(t ^ (t >>> 12), 0x297a2d39);
+  return ((t ^ (t >>> 15)) >>> 0) / 4294967296;
+}
+
+/** Abertura da mira agora, em radianos. A cruz do HUD usa o mesmo número. */
+export function spreadOf(c: CombatState, p: PlayerState): number {
+  const weapon = currentWeapon(c);
+  const aimed = c.zoom > 0;
+  const base = aimed ? weapon.spread * COMBAT.zoomSpread : weapon.spread;
+  const pace = Math.min(1.3, Math.hypot(p.vx, p.vz) / RUN_SPEED);
+  // Abaixo da velocidade de andar em silêncio ainda dá pra mirar bem.
+  const moving = Math.max(0, pace - 0.35) / 0.65;
+  const air = p.grounded ? 0 : weapon.moveSpread * COMBAT.airSpread;
+  const spray = Math.min(c.spray, 10) * weapon.spread * 0.12;
+  return (base + moving * weapon.moveSpread + air + spray) * (p.crouched && p.grounded ? COMBAT.crouchSpread : 1);
+}
+
+export function eyeOf(p: PlayerState): number {
+  return p.y + heightOf(p) - PLAYER.eyeBelowTop;
+}
+
+function fire(c: CombatState, p: PlayerState, input: PlayerInput, pitch: number, heavy: boolean): Shot {
+  const weapon = currentWeapon(c);
+  const spread = spreadOf(c, p);
+  const rays = Array.from({ length: weapon.pellets }, (_, i) => {
+    const angle = noise(c.shots, i * 2) * Math.PI * 2;
+    const radius = Math.sqrt(noise(c.shots, i * 2 + 1)) * spread;
+    return aimRay(
+      p.x,
+      eyeOf(p),
+      p.z,
+      input.yaw + c.kickYaw + Math.cos(angle) * radius,
+      pitch + c.kickPitch + Math.sin(angle) * radius,
+    );
+  });
+  c.shots++;
+  c.wait = Math.round((TICK_RATE * 60) / weapon.rpm) * (heavy ? COMBAT.heavyKnifeWait : 1);
+  if (weapon.slot !== 2) {
+    c.ammo[c.slot]--;
+    c.kickPitch += weapon.kick * (1 + Math.min(c.spray, 10) * 0.06);
+    c.kickYaw += weapon.sway * Math.sin(c.spray * 0.75) * Math.min(1, 0.3 + c.spray * 0.12);
+    c.spray++;
+    if (weapon.kind === 'sniper') c.zoom = 0;
+  }
+  return { weapon: c.loadout[c.slot], heavy, rays };
+}
+
+function select(c: CombatState, slot: Slot): void {
+  if (slot === c.slot) return;
+  c.slot = slot;
+  c.zoom = 0;
+  c.reload = 0;
+  c.spray = 0;
+  c.wait = ticks(currentWeapon(c).draw);
+}
+
+function canReload(c: CombatState): boolean {
+  return c.reload === 0 && c.ammo[c.slot] < currentWeapon(c).mag && c.reserve[c.slot] > 0;
+}
+
+/**
+ * Avança a arma em um tick. Como stepPlayer, roda igual no host e no cliente:
+ * o cliente usa pra mostrar o tiro na hora, o host usa pra valer.
+ */
+export function stepCombat(c: CombatState, p: PlayerState, input: PlayerInput, pitch: number): Shot | null {
+  const settle = c.wait > 0 ? COMBAT.kickDecayFiring : COMBAT.kickDecay;
+  c.kickPitch *= settle;
+  c.kickYaw *= settle;
+  if (c.wait > 0) c.wait--;
+  else c.spray = Math.max(0, c.spray - COMBAT.sprayRecovery);
+  if (c.health <= 0) return null;
+
+  if (input.slot > 0) select(c, (input.slot - 1) as Slot);
+  const weapon = currentWeapon(c);
+
+  if (c.reload > 0 && --c.reload === 0) {
+    const loaded = Math.min(weapon.mag - c.ammo[c.slot], c.reserve[c.slot]);
+    c.ammo[c.slot] += loaded;
+    c.reserve[c.slot] -= loaded;
+  }
+  if (input.alt && !c.altHeld && weapon.zoom.length > 0 && c.reload === 0) {
+    c.zoom = (c.zoom + 1) % (weapon.zoom.length + 1);
+  }
+
+  const pulled = input.fire && (weapon.auto || !c.fireHeld);
+  const heavy = weapon.slot === 2 && input.alt;
+  c.fireHeld = input.fire;
+  c.altHeld = input.alt;
+
+  let shot: Shot | null = null;
+  const empty = weapon.slot !== 2 && c.ammo[c.slot] === 0;
+  if ((pulled || heavy) && c.wait === 0 && c.reload === 0 && !empty) shot = fire(c, p, input, pitch, heavy);
+
+  const wantsReload = input.reload || (empty && c.wait === 0);
+  if (wantsReload && weapon.slot !== 2 && canReload(c)) {
+    c.reload = ticks(weapon.reload);
+    c.zoom = 0;
+    c.spray = 0;
+  }
+  return shot;
+}
+
+const PART_DAMAGE: Record<BodyPart, number> = { head: 4, chest: 1, legs: 0.75 };
+
+export function damageOf(shot: Pick<Shot, 'weapon' | 'heavy'>, part: BodyPart, distance: number): number {
+  const weapon = WEAPONS[shot.weapon];
+  if (weapon.slot === 2) return weapon.damage * (shot.heavy ? COMBAT.heavyKnife : 1) * (part === 'head' ? 1.5 : 1);
+  const far = Math.min(1, distance / 40);
+  return weapon.damage * PART_DAMAGE[part] * (1 - (1 - weapon.falloff) * far);
+}
