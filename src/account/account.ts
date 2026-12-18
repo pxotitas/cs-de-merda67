@@ -2,7 +2,7 @@ import { loadText, onSave, saveText } from '../browser/storage';
 import type { AccountClient } from './client';
 
 /** O que acompanha a pessoa de um computador pro outro. */
-const SYNCED = ['settings', 'loadout', 'character', 'keys'];
+const SYNCED = ['settings', 'loadout', 'animal', 'keys', 'crosshair', 'touch'];
 const SAVE_DELAY = 2000;
 const HINT_KEY = 'account';
 

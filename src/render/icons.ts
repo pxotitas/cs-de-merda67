@@ -9,7 +9,7 @@ import {
   type Object3D,
   type WebGLRenderer,
 } from 'three';
-import { CHARACTERS, FLOCK } from '../sim/characters';
+import { CHARACTERS } from '../sim/characters';
 import { WEAPONS, weaponIndex } from '../sim/weapons';
 import { AvatarRig } from './avatarRig';
 import { createBlockMaterial, type Lighting } from './blockMaterial';
@@ -27,8 +27,6 @@ interface Shot {
   /** Metade da largura que a foto mostra, em metros. */
   half: number;
 }
-
-const FIRST_OF_FLOCK = CHARACTERS.indexOf(FLOCK[0]);
 
 /** Fotografa armas e personagens uma vez, ao abrir. Assim não há PNG pra manter. */
 export function drawIcons(renderer: WebGLRenderer, lighting: Lighting, skins: DataArrayTexture): Icons {
@@ -79,7 +77,7 @@ export function drawIcons(renderer: WebGLRenderer, lighting: Lighting, skins: Da
     const object = new Mesh(characterGeometry(index, 'blue'), cloth);
     object.rotation.y = Math.PI - 0.45;
     object.frustumCulled = false;
-    return index < FIRST_OF_FLOCK ? { object, center: new Vector3(0, 1.25, 0), half: 0.62 } : { object, center: new Vector3(0, 1.45, 0), half: 0.68 };
+    return { object, center: new Vector3(0, 1.45, 0), half: 0.68 };
   });
   const pictures = photograph(320, 128, weapons);
   // Roupa clara estoura na luz que as armas escuras precisam.

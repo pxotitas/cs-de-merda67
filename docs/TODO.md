@@ -106,7 +106,7 @@ Os personagens vão virar ovelhas e parentes (bode, cabrito, carneiro), low poly
 - [x] **7.1 Ovelha roxa jogável,** e a logo tirada do mesmo modelo
 - [x] **7.2 A dona aprovou** a ovelha
 - [x] **7.3 Primeira leva:** soldado, tristonha, meio robô, carneiro, bode velho, cabrito, bode executivo e íbex ninja, em `src/render/flock.ts`
-- [ ] **7.4 Decidir** o que acontece com os 28 personagens antigos
+- [x] **7.4 Personagens antigos apagados**
 - [ ] **7.5 Conferir os fps** no MacBook com várias ovelhas na tela
 
 Regras que continuam: o lugar de acertar não muda, a cor do time aparece de frente e de costas, e cada boneco tem no máximo 1.200 triângulos.

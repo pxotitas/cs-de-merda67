@@ -21,7 +21,6 @@ const CREDITS: readonly { title: string; items: readonly Credit[] }[] = [
     title: 'arte',
     items: [
       { what: 'texturas (Pixel Perfection), com ajustes de cor', who: 'XSSheep, Athemis e colaboradores', license: 'CC BY-SA 4.0', url: 'https://github.com/Athemis/PixelPerfectionCE' },
-      { what: 'personagens (Blocky Characters)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/blocky-characters' },
     ],
   },
   {

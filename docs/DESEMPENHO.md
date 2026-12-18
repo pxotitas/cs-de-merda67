@@ -43,7 +43,7 @@ Triângulos desenhados nas vistas mais cheias, com os mapas do tamanho atual:
 
 Os mapas novos ficam entre 12 mil e 38 mil nas vistas das capas.
 
-O boneco do Kenney tem uns 80 triângulos, a fantasia com enfeite uns 250 e as ovelhas e bodes até uns 1.100 (teto de 1.200, conferido em `tests/sheep.test.ts`). Oito ovelhas na tela somam uns 9 mil, e a arma de cada um mais uns 200. Cada jogador custa quatro desenhos: corpo, arma, sombra e nome. Buracos de bala, rastros e pedacinhos têm quantidade fixa em `effects.ts` e somam três desenhos. Os seis peixes custam um desenho cada, com menos de 900 triângulos.
+As ovelhas e bodes têm até uns 1.100 triângulos (teto de 1.200, conferido em `tests/sheep.test.ts`). Oito ovelhas na tela somam uns 9 mil, e a arma de cada um mais uns 200. Cada jogador custa quatro desenhos: corpo, arma, sombra e nome. Buracos de bala, rastros e pedacinhos têm quantidade fixa em `effects.ts` e somam três desenhos. Os seis peixes custam um desenho cada, com menos de 900 triângulos.
 
 Falta medir fps em placa de vídeo de verdade. Anote aqui o que o F3 mostrar, com PC, navegador e resolução.
 

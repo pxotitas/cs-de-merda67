@@ -33,13 +33,13 @@ src/combat/     só no host: dano, volta no tempo, projéteis, explosões, o que
 src/account/    conta, amigos, opções sincronizadas e quem entra na sala
 src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
 src/map/        um arquivo por mapa, lista em index.ts e barreira em world.ts
-src/render/     Three.js: cena, céu, materiais, câmera, armas, bonecos, fantasias, explosões e telão
+src/render/     Three.js: cena, céu, materiais, câmera, armas, bichos, explosões e telão
 src/browser/    tela cheia, mouse, tela sempre acesa e link
 src/input/      teclado, mouse e teclas customizáveis
 src/audio/      sons
 src/ui/         menu, sala, arsenal, opções, HUD, radar e painel do F3
 supabase/       banco e função de cadastro das contas
-scripts/        pintura das texturas de 64 px e das roupas, e conversão dos modelos do Kenney
+scripts/        pintura das texturas de 64 px e conversão dos modelos do Kenney
 tests/          testes de sim, tiro, mapa, peças, modos e rede
 public/         texturas e sons
 ```
@@ -88,7 +88,7 @@ public/         texturas e sons
 
 - O Ctrl liga a corrida com um toque. Não use Ctrl **segurado** pra nada: Ctrl+W fecha a aba. `navigator.keyboard.lock()` só com `['Escape']`: com outra tecla, no Wayland, ele corta volume, brilho e atalhos do sistema.
 - Mudou mensagem de rede, mapa ou física? Aumente `PROTOCOL_VERSION` em `src/net/protocol.ts`.
-- A lista `WEAPONS` viaja pela rede pela posição: arma nova entra no fim, e precisa de modelo em `src/render/weaponModels.ts` ou `oddModels.ts`. Personagem novo também entra no fim, em `TROLLS`.
+- A lista `WEAPONS` viaja pela rede pela posição: arma nova entra no fim, e precisa de modelo em `src/render/weaponModels.ts` ou `oddModels.ts`. Bicho novo também entra no fim, em `CHARACTERS`, com o modelo em `src/render/flock.ts`.
 - Recuo e espalhamento saem de `stepCombat`, igual no host e no cliente. Nunca use `Math.random()` ali, senão o rastro mostra um tiro e o host julga outro.
 - Tecla nova de jogo entra em `src/input/bindings.ts`, nunca com código fixo em outro lugar.
 - Modelo sem textura usa o material `palette`: cor com nome em `src/render/palette.ts`, modelo pronto em `src/pieces/kit.json` e `kitMesh.json`. O kit não se edita à mão, sai de `scripts/build_kit.py`. A paleta cabe 256 cores.

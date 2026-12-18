@@ -2,16 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { BONES } from '../src/render/bones';
 import { BODY, characterGeometry } from '../src/render/characterModel';
 import { FLOCK_LOOKS } from '../src/render/flock';
-import { CHARACTERS, FLOCK } from '../src/sim/characters';
+import { CHARACTERS } from '../src/sim/characters';
 import { PLAYER } from '../src/sim/config';
 
 const MOST_TRIANGLES = 1200;
 
 it('todo bicho da lista tem modelo, na mesma ordem', () => {
-  expect(Object.keys(FLOCK_LOOKS)).toEqual([...FLOCK]);
+  expect(Object.keys(FLOCK_LOOKS)).toEqual([...CHARACTERS]);
 });
 
-describe.each(FLOCK)('%s', (name) => {
+describe.each(CHARACTERS)('%s', (name) => {
   const props = FLOCK_LOOKS[name]();
   const heights = (bone: string) =>
     props.filter((prop) => prop.bone === bone).flatMap(({ geometry: { attributes: { position } } }) => Array.from({ length: position.count }, (_, i) => position.getY(i)));

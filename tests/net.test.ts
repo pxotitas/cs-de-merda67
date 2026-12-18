@@ -6,7 +6,6 @@ import { ClientSession } from '../src/session/clientSession';
 import { HostSession } from '../src/session/hostSession';
 import type { LocalInput, SessionHooks } from '../src/session/session';
 import { eyeOf } from '../src/sim/combat';
-import { DEFAULT_CHARACTER } from '../src/sim/characters';
 import { MOVE, TICK } from '../src/sim/config';
 import { IDLE_INPUT, type PlayerInput } from '../src/sim/types';
 import { cleanLoadout, weaponIndex } from '../src/sim/weapons';
@@ -251,7 +250,7 @@ describe('o host não confia em ninguém', () => {
     const event = readHostEvent({ type: 'members', members: [member] });
     expect(event).toEqual({
       type: 'members',
-      members: [{ id: 1, name: 'a', team: 'blue', character: DEFAULT_CHARACTER, verified: false, playing: true, ping: 0, kills: 1, deaths: 0 }],
+      members: [{ id: 1, name: 'a', team: 'blue', character: 0, verified: false, playing: true, ping: 0, kills: 1, deaths: 0 }],
     });
     for (const bad of [null, { type: 'hack' }, { type: 'members', members: Array(50).fill(member) }, { type: 'kill', weapon: 99 }]) {
       expect(readHostEvent(bad)).toBeNull();

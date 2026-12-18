@@ -4,7 +4,7 @@ import { painted } from '../pieces/kit';
 import type { Bone } from './bones';
 import { furUv, type Coat, type Fur } from './fur';
 import type { Color } from './palette';
-import type { Prop, Vec } from './trollShapes';
+import type { Prop, Vec } from './prop';
 
 /** Sólido coberto de pelo. */
 function furry(bone: Bone, fur: Fur, geometry: BufferGeometry): Prop {

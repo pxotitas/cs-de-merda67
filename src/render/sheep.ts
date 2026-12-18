@@ -1,7 +1,7 @@
 import type { Bone } from './bones';
 import { flat, hide, plate, ring, square, tuft } from './furry';
 import type { Color } from './palette';
-import { both, type Prop, type Vec } from './trollShapes';
+import { both, type Prop, type Vec } from './prop';
 
 /** Em metros, a partir do quadril. */
 export const BODY_WOOL: readonly [x: number, y: number, z: number, size: number][] = [

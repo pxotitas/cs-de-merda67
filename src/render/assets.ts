@@ -10,7 +10,6 @@ import {
 } from 'three';
 import { ARRAY_TEXTURES, FLAT, POSTERS, SCREEN, type PictureMaterial } from './materials';
 import { loadKit } from '../pieces/kit';
-import { FLOCK, PEOPLE, TROLLS } from '../sim/characters';
 import { COAT_NAMES, drawFur, FUR_BASE } from './fur';
 import { drawPalette } from './palette';
 import { createScreenTexture } from './screen';
@@ -19,13 +18,12 @@ import { createScreenTexture } from './screen';
 const SIZE = { normal: 16, hd: 64 };
 export type Detail = keyof typeof SIZE;
 const SKIN_SIZE = 256;
-const SKIN_COLUMNS = 6;
-const VESTS = ['#2f62b8', '#b8302c'];
+const TEAM_COLORS = ['#2f62b8', '#b8302c'];
 
 export interface Assets {
   /** Todas as texturas de bloco numa só, pra desenhar o mapa sem trocar de textura. */
   blocks: DataArrayTexture;
-  /** Uma camada por personagem, depois os coletes azul e vermelho, as cores das fantasias e as pelagens das ovelhas. */
+  /** Pano azul e vermelho dos times, a paleta e as pelagens. */
   skins: DataArrayTexture;
   pictures: Map<PictureMaterial, MeshBasicMaterial>;
   sun: Texture;
@@ -59,7 +57,6 @@ function toArrayTexture(layers: readonly Uint8ClampedArray[], size: number): Dat
     }
   });
   const texture = new DataArrayTexture(data, size, size, layers.length);
-  // As pernas dos bonecos usam coordenada negativa, que só funciona dando a volta.
   texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.magFilter = NearestFilter;
   texture.minFilter = NearestMipmapLinearFilter;
@@ -69,45 +66,15 @@ function toArrayTexture(layers: readonly Uint8ClampedArray[], size: number): Dat
   return texture;
 }
 
-/** Os dois algarismos das costas, em quadradinhos de 5 por 7. */
-const DIGITS = [['01110', '10000', '10000', '11110', '10001', '10001', '01110'], ['11111', '00001', '00010', '00100', '01000', '01000', '01000']];
-
-function drawVest(context: CanvasRenderingContext2D, color: string): Uint8ClampedArray {
-  context.fillStyle = color;
-  context.fillRect(0, 0, SKIN_SIZE, SKIN_SIZE);
-  context.fillStyle = 'rgb(255 255 255 / 0.9)';
-  context.fillRect(0, SKIN_SIZE - 22, SKIN_SIZE, 10);
-  const cell = 17;
-  DIGITS.forEach((rows, digit) => {
-    rows.forEach((row, y) => {
-      [...row].forEach((on, x) => {
-        if (on === '1') context.fillRect(36 + digit * cell * 6 + x * cell, 50 + y * cell, cell, cell);
-      });
-    });
-  });
-  return context.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE).data;
-}
-
-/** Recorta uma folha de roupas, uma por personagem, da esquerda pra direita. */
-async function cutSkins(url: string, count: number, context: CanvasRenderingContext2D): Promise<Uint8ClampedArray[]> {
-  const image = new Image();
-  image.src = url;
-  await image.decode();
-  return Array.from({ length: count }, (_, i) => {
-    context.drawImage(image, -(i % SKIN_COLUMNS) * SKIN_SIZE, -Math.floor(i / SKIN_COLUMNS) * SKIN_SIZE);
-    return context.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE).data;
-  });
-}
-
 async function loadSkins(): Promise<DataArrayTexture> {
-  const canvas = Object.assign(document.createElement('canvas'), { width: SKIN_SIZE, height: SKIN_SIZE });
-  const context = canvas.getContext('2d', { willReadFrequently: true })!;
-  const layers = [...(await cutSkins('/characters/skins.webp', PEOPLE.length, context)), ...(await cutSkins('/characters/trolls.webp', TROLLS.length, context))];
-  // As ovelhas não usam roupa pintada, mas a camada de cada personagem é a posição dele na lista.
-  const blank = new Uint8ClampedArray(SKIN_SIZE * SKIN_SIZE * 4);
-  layers.push(...FLOCK.map(() => blank));
   const fur = await loadPixels(`/${FUR_BASE}`, SIZE.hd);
-  return toArrayTexture([...layers, ...VESTS.map((color) => drawVest(context, color)), drawPalette(SKIN_SIZE), ...COAT_NAMES.map((coat) => drawFur(coat, fur, SKIN_SIZE))], SKIN_SIZE);
+  const plain = (color: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+    const pixels = new Uint8ClampedArray(SKIN_SIZE * SKIN_SIZE * 4);
+    for (let i = 0; i < pixels.length; i += 4) pixels.set([r, g, b, 255], i);
+    return pixels;
+  };
+  return toArrayTexture([...TEAM_COLORS.map(plain), drawPalette(SKIN_SIZE), ...COAT_NAMES.map((coat) => drawFur(coat, fur, SKIN_SIZE))], SKIN_SIZE);
 }
 
 export async function loadAssets(detail: Detail): Promise<Assets> {

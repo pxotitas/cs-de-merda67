@@ -17,11 +17,9 @@ A licença pede que versões modificadas dessas texturas continuem em CC BY-SA 4
 
 `public/textures-hd` é a mesma coisa em 64×64, repintada por cima por `scripts/paint_textures.py`. Cada arquivo segue a licença do original.
 
-## Personagens (`public/characters`)
+## Personagens
 
-[Blocky Characters](https://kenney.nl/assets/blocky-characters), de Kenney, em CC0. A malha está em `src/render/characterMesh.json`. As fantasias do extra usam essa mesma malha com roupas nossas, em `trolls.webp`, pintadas por `scripts/paint_skins.py`. Os enfeites ficam em `src/render/trolls.ts`.
-
-As ovelhas, os bodes e os peixes de tênis são nossos, em `src/render/sheep.ts`, `flock.ts` e `fish.ts`.
+Nossos: as ovelhas e os bodes ficam em `src/render/sheep.ts` e `flock.ts`, e os peixes de tênis em `fish.ts`. A pelagem é a textura de reboco do mapa, tingida em `fur.ts`.
 
 ## Logo (`public/ui/logo.webp` e `public/icons`)
 

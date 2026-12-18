@@ -925,14 +925,14 @@ input[type='password'] {
   padding: 14px 22px 22px;
 }
 
-:is(#flock, #characters, #extras) {
+#flock {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
   gap: 8px;
   margin-top: 18px;
 }
 
-:is(#flock, #characters, #extras) label {
+#flock label {
   display: grid;
   justify-items: center;
   padding: 0 4px 8px;
@@ -941,31 +941,31 @@ input[type='password'] {
   cursor: pointer;
 }
 
-:is(#flock, #characters, #extras) label:hover {
+#flock label:hover {
   background: var(--raised-hover);
 }
 
-:is(#flock, #characters, #extras) label:has(:checked) {
+#flock label:has(:checked) {
   background: var(--accent);
   color: var(--ground);
 }
 
-:is(#flock, #characters, #extras) label:has(:focus-visible) {
+#flock label:has(:focus-visible) {
   outline: 3px solid var(--text);
   outline-offset: -4px;
 }
 
-:is(#flock, #characters, #extras) input {
+#flock input {
   position: absolute;
   opacity: 0;
 }
 
-:is(#flock, #characters, #extras) img {
+#flock img {
   width: 100%;
   aspect-ratio: 1;
 }
 
-:is(#flock, #characters, #extras) span {
+#flock span {
   font-size: 15px;
   font-weight: 600;
 }
@@ -1101,15 +1101,15 @@ a:hover {
   animation: rumble 260ms steps(4) 1;
 }
 
-:is(#maps, #weapons, #flock, #characters, #extras) label {
+:is(#maps, #weapons, #flock) label {
   transition: transform 100ms var(--ease);
 }
 
-:is(#maps, #weapons, #flock, #characters, #extras) label:hover {
+:is(#maps, #weapons, #flock) label:hover {
   transform: translateY(-3px);
 }
 
-:is(#maps, #weapons, #flock, #characters, #extras) label:active,
+:is(#maps, #weapons, #flock) label:active,
 .solid:active:enabled,
 #play:active:enabled {
   transform: translateY(2px);

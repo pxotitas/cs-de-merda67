@@ -1,6 +1,6 @@
 import { dye, flat, hide, horn, plate, ring, square, tuft, type Knot } from './furry';
 import { arm, bandana, BODY_WOOL, ear, eye, face, fleece, HEAD_SIDE_WOOL, HEAD_WOOL, leg, limbs, purpleSheep, SIDE_WOOL, skull, wool } from './sheep';
-import { both, type Prop, type Vec } from './trollShapes';
+import { both, type Prop, type Vec } from './prop';
 
 const sides = (make: (s: number) => Vec[]): Vec[] => [-1, 1].flatMap(make);
 const teamed = (props: readonly Prop[]): Prop[] => props.map((prop) => ({ ...prop, team: true }));
@@ -114,7 +114,7 @@ const ninja = (): Prop[] => dye([
 export const FLOCK_LOOKS = {
   'ovelha roxa': purpleSheep,
   'ovelha soldado': soldier,
-  'ovelha tristonha': emo,
+  'ovelha emo': emo,
   'meio ovelha, meio robô': halfRobot,
   'carneiro brabo': ram,
   'bode velho': goat,

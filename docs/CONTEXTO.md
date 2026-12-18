@@ -36,6 +36,7 @@ Começou inspirado no Counter-Strike, mas a ideia **não é ser um CS**: é um j
 | Foguete, granada e flecha existem só no host | O convidado vê com o atraso do ping. A exceção é o empurrão do próprio foguete, que ele calcula sozinho, senão o rocket jump sai atrasado |
 | Arma e boneco ficam na direita da tela, até mirando | No meio eles tapavam o alvo. Pedido da dona |
 | Em terceira pessoa a cruz fica parada e o tiro entorta | A câmera vê de outro lugar. Mover a cruz pra mostrar o ponto certo atrapalhava a mira, então `app.ts` acha o que está debaixo dela e desvia só o tiro |
+| De fora dos olhos, inimigo que o boneco não enxerga some | A câmera do Alt passava da quina e dava pra espiar. `src/sight.ts` confere a linha dos olhos. Vidro inteiro conta como parede |
 | Quem defende não recebe a posição da bombona | Nem olhando a rede dá pra saber, até plantarem. Na bandeira todo mundo vê as duas, pra partida não travar |
 | No casual e na eliminação, quem entra ou troca de time no meio do round assiste | Senão bastava trocar de time pra ressuscitar |
 | Caixa pequena quebra, caixa grande não | Dá pra saber só de olhar: o caixote é de ripa |
@@ -43,10 +44,10 @@ Começou inspirado no Counter-Strike, mas a ideia **não é ser um CS**: é um j
 | A sombra não gira com o sol | Ela é calculada uma vez por mapa. Girar custaria caro em placa fraca |
 | Comida e enfeite seguem o tema do mapa | Orelhão, boteco, coxinha e guaraná só na favela |
 | Sons de morte só em sequência, embaralhados | Começam na segunda morte sem morrer e não repetem até todos tocarem |
-| Fantasia não muda o lugar de acertar | Cabeça grande é só enfeite, senão escolher personagem viraria vantagem |
+| Bicho não muda o lugar de acertar | Chifre e lã são só enfeite, senão escolher personagem viraria vantagem |
 | Textura de 64 px pintada por script | Mantém o desenho de 16 px e a licença, com mais detalhe do gráfico médio pra cima |
 | Modelos prontos do Kenney, sem textura | Os montados com caixas ficavam feios. Cada cor vira um quadradinho de uma paleta só, então não somam chamadas de desenho |
-| Fantasias no mesmo corpo dos outros bonecos | Quando cada uma tinha modelo próprio, pareciam de outro jogo. Agora são roupa pintada no molde do Kenney mais poucos enfeites |
+| Só ovelhas e parentes como personagem | Pedido da dona, pra tudo combinar. Os 28 bonecos antigos saíram |
 | Ovelha low poly com a pincelada do mapa | Cor lisa e contorno preto pareciam de outro jogo. A ovelha usa a textura do reboco tingida de roxo, a mesma luz e a mesma névoa do cenário. A lã é feita de tufos, como a copa das árvores |
 | Casas montadas com peças que se encaixam | Parede, quina, cinta e telhado são peças separadas, com as mesmas texturas de antes. A quina é uma peça só, do chão ao telhado, e por isso não abre fresta |
 | Sol e lua revidam quando levam tiro | Easter egg pedido pela dona. O host decide, e a vingança vale pra quem atirou, até com a proteção de nascer |
