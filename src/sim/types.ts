@@ -31,3 +31,9 @@ export interface PlayerState {
   grounded: boolean;
   crouched: boolean;
 }
+
+/** Colliders separados pelo jeito de tocar: chão e parede, ou rampa de surf. */
+export interface World {
+  solid: readonly Collider[];
+  surf: readonly Collider[];
+}

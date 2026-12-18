@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER, TICK } from '../src/sim/config';
+import { MOVE, PLAYER, TICK } from '../src/sim/config';
 import { createPlayer, stepPlayer } from '../src/sim/player';
+import { splitColliders } from '../src/sim/world';
 import type { Collider, PlayerInput } from '../src/sim/types';
 
 const ground: Collider = { minX: -50, maxX: 50, minY: -1, maxY: 0, minZ: -50, maxZ: 50 };
@@ -14,7 +15,8 @@ const block = (minZ: number, maxZ: number, maxY: number, minY = 0): Collider => 
   maxZ,
 });
 
-function run(world: Collider[], input: Partial<PlayerInput>, seconds: number, player = createPlayer(0, 0, 0)) {
+function run(colliders: Collider[], input: Partial<PlayerInput>, seconds: number, player = createPlayer(0, 0, 0)) {
+  const world = splitColliders(colliders);
   let highest = player.y;
   for (let i = 0; i < seconds / TICK; i++) {
     stepPlayer(player, { ...idle, ...input }, world, TICK);
@@ -60,8 +62,8 @@ describe('movimento', () => {
     const world = [ground, ramp, block(-12, -6, 2)];
     const { player } = run(world, { forward: 1 }, 1.4);
     expect(player.y).toBeCloseTo(2);
-    for (let i = 0; i < 1.2 / TICK; i++) {
-      stepPlayer(player, { ...idle, forward: -1 }, world, TICK);
+    for (let i = 0; i < 1.5 / TICK; i++) {
+      stepPlayer(player, { ...idle, forward: -1 }, splitColliders(world), TICK);
       expect(player.grounded).toBe(true);
     }
     expect(player.y).toBeCloseTo(0);
@@ -72,12 +74,65 @@ describe('movimento', () => {
     expect(run(world, { forward: 1 }, 1).player.z).toBeGreaterThan(-1);
     const { player } = run(world, { forward: 1, crouch: true }, 1.5);
     expect(player.z).toBeLessThan(-2);
-    stepPlayer(player, idle, world, TICK);
+    stepPlayer(player, idle, splitColliders(world), TICK);
     expect(player.crouched).toBe(true);
   });
 
   it('bate a cabeça no teto', () => {
     const { highest } = run([ground, block(-5, 5, 3, 2)], { jump: true }, 1);
     expect(highest).toBeCloseTo(2 - PLAYER.height);
+  });
+
+  it('pulo agachado alcança caixa de 1,5 m, pulo normal não', () => {
+    const world = [ground, block(-12, -2, 1.5)];
+    const jump = (crouch: boolean) => {
+      const { player } = run(world, { forward: 1 }, 1);
+      run(world, { forward: 1, jump: true }, 0.05, player);
+      run(world, { forward: 1, crouch }, 1.2, player);
+      return player.y;
+    };
+    expect(jump(false)).toBe(0);
+    expect(jump(true)).toBe(1.5);
+  });
+
+  it('bhop: segurar o pulo mantém a velocidade, e virar o mouse junto aumenta', () => {
+    const world = splitColliders([ground]);
+    const hop = (strafe: boolean) => {
+      const { player } = run([ground], { forward: 1 }, 1);
+      let yaw = 0;
+      for (let i = 0; i < 2 / TICK; i++) {
+        if (strafe) yaw = Math.atan2(-player.vx, -player.vz) + 0.02;
+        const keys = strafe ? { right: -1 } : { forward: 1 };
+        stepPlayer(player, { ...idle, ...keys, yaw, jump: true }, world, TICK);
+      }
+      return Math.hypot(player.vx, player.vz);
+    };
+    expect(hop(false)).toBeCloseTo(MOVE.runSpeed, 1);
+    expect(hop(true)).toBeGreaterThan(MOVE.runSpeed * 1.4);
+  });
+});
+
+describe('surf', () => {
+  const ramp: Collider = { minX: 0, maxX: 3, minY: 0, maxY: 5, minZ: -60, maxZ: 10, uphill: 'west' };
+  const start = () => ({ ...createPlayer(1.5, 4, 0), vz: -8 });
+
+  it('escorrega pra baixo sem apertar nada', () => {
+    const { player } = run([ramp], {}, 0.8, start());
+    expect(player.grounded).toBe(false);
+    expect(player.x).toBeGreaterThan(2.2);
+  });
+
+  it('apertando contra a rampa, fica nela e segue em frente', () => {
+    const { player } = run([ramp], { right: -1 }, 3, start());
+    expect(player.x).toBeLessThan(3);
+    expect(player.y).toBeGreaterThan(0.2);
+    expect(player.z).toBeLessThan(-20);
+  });
+
+  it('as pontas e o lado de trás são parede', () => {
+    const { player } = run([ground, ramp], { forward: 1 }, 2, createPlayer(1.5, 0, 12));
+    expect(player.z).toBeCloseTo(10 + PLAYER.halfWidth);
+    const back = run([ground, ramp], { right: 1 }, 2, createPlayer(-3, 0, 0)).player;
+    expect(back.x).toBeCloseTo(-PLAYER.halfWidth);
   });
 });

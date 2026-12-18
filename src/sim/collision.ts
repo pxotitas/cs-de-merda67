@@ -2,7 +2,7 @@ import { PLAYER } from './config';
 import type { Collider } from './types';
 
 const EPS = 1e-4;
-const HALF = PLAYER.halfWidth;
+export const HALF = PLAYER.halfWidth;
 
 export interface Body {
   x: number;
@@ -10,7 +10,7 @@ export interface Body {
   z: number;
 }
 
-function overlapsXZ(c: Collider, x: number, z: number): boolean {
+export function overlapsXZ(c: Collider, x: number, z: number): boolean {
   return (
     x + HALF > c.minX + EPS &&
     x - HALF < c.maxX - EPS &&
@@ -40,7 +40,7 @@ export function topAt(c: Collider, x: number, z: number): number {
   return c.minY + (c.maxY - c.minY) * Math.min(1, Math.max(0, t));
 }
 
-function hits(c: Collider, x: number, y: number, z: number, height: number): boolean {
+export function hits(c: Collider, x: number, y: number, z: number, height: number): boolean {
   return overlapsXZ(c, x, z) && y < topAt(c, x, z) - EPS && y + height > c.minY + EPS;
 }
 
