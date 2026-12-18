@@ -4,57 +4,94 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Joguinho de tiro 3D no navegador, feito pra jogar com os amigos." />
+    <meta name="theme-color" content="#3d4534" />
+    <meta property="og:title" content="cs de merda" />
+    <meta property="og:description" content="abre e joga, sem instalar nada." />
+    <meta property="og:image" content="https://cs-de-merda67.vercel.app/maps/capa.jpg" />
+    <meta property="og:url" content="https://cs-de-merda67.vercel.app/" />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>cs de merda</title>
-    <link rel="icon" href="/textures/mushroom_red.png" />
+    <link rel="icon" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="manifest" href="/app.webmanifest" />
   </head>
   <body>
     <canvas id="game"></canvas>
 
-    <svg id="crosshair" viewBox="0 0 22 22" aria-hidden="true" shape-rendering="crispEdges">
-      <path d="M10 0h2v7h-2zM10 15h2v7h-2zM0 10h7v2H0zM15 10h7v2h-7z" fill="#fff8ec" stroke="#2b241c" />
-    </svg>
+    <div id="hud">
+      <canvas id="radar" width="260" height="260" aria-hidden="true"></canvas>
+      <svg id="crosshair" viewBox="-24 -24 48 48" aria-hidden="true">
+        <rect x="-1" y="-13" width="2" height="9" class="up" />
+        <rect x="-1" y="4" width="2" height="9" class="down" />
+        <rect x="-13" y="-1" width="9" height="2" class="left" />
+        <rect x="4" y="-1" width="9" height="2" class="right" />
+      </svg>
+      <div id="speed">0</div>
+    </div>
 
     <pre id="debug" hidden></pre>
 
     <main id="menu">
-      <h1>cs de merda</h1>
-      <button id="play" type="button" disabled>carregando</button>
-      <p id="status" role="status"></p>
+      <nav>
+        <h1>cs de merda</h1>
+        <button id="play" type="button" disabled>carregando</button>
+        <button type="button" data-window="maps" aria-expanded="false">escolher mapa</button>
+        <button type="button" data-window="options" aria-expanded="false">opções</button>
+        <button type="button" data-window="keys" aria-expanded="false">controles</button>
+        <button id="toggle-fullscreen" type="button">tela cheia</button>
+        <button id="share" type="button">copiar link</button>
+        <p id="status" role="status"></p>
+      </nav>
 
-      <fieldset aria-label="opções">
-        <div class="row">
-          <label for="sensitivity">sensibilidade do mouse</label>
-          <output for="sensitivity"></output>
-          <input id="sensitivity" type="range" min="0.1" max="3" step="0.05" />
-        </div>
-        <div class="row">
-          <label for="volume">volume</label>
-          <output for="volume"></output>
-          <input id="volume" type="range" min="0" max="1" step="0.05" />
-        </div>
-        <div class="row">
-          <label for="resolution">resolução</label>
-          <output for="resolution"></output>
-          <input id="resolution" type="range" min="0.4" max="1" step="0.05" />
-        </div>
-        <div class="row">
-          <label for="shadows">sombras</label>
-          <input id="shadows" type="checkbox" />
-        </div>
-      </fieldset>
+      <section id="maps" class="window" aria-label="escolher mapa" hidden>
+        <header><h2>escolher mapa</h2><button type="button" class="close" aria-label="fechar"></button></header>
+        <fieldset id="map-list" aria-label="mapas"></fieldset>
+      </section>
 
-      <dl>
-        <dt>WASD</dt>
-        <dd>andar</dd>
-        <dt>espaço</dt>
-        <dd>pular</dd>
-        <dt>C</dt>
-        <dd>agachar</dd>
-        <dt>shift</dt>
-        <dd>andar sem fazer barulho</dd>
-        <dt>esc</dt>
-        <dd>abrir este menu</dd>
-      </dl>
+      <section id="options" class="window" aria-label="opções" hidden>
+        <header><h2>opções</h2><button type="button" class="close" aria-label="fechar"></button></header>
+        <div class="rows">
+          <div class="row">
+            <label for="sensitivity">sensibilidade do mouse</label>
+            <output for="sensitivity"></output>
+            <input id="sensitivity" type="range" min="0.1" max="3" step="0.05" />
+          </div>
+          <div class="row">
+            <label for="volume">volume</label>
+            <output for="volume"></output>
+            <input id="volume" type="range" min="0" max="1" step="0.05" />
+          </div>
+          <div class="row">
+            <label for="resolution">resolução</label>
+            <output for="resolution"></output>
+            <input id="resolution" type="range" min="0.4" max="1" step="0.05" />
+          </div>
+          <label class="check"><input name="retro" type="checkbox" /> visual retrô em 480p (mais leve)</label>
+          <label class="check"><input name="shadows" type="checkbox" /> sombras</label>
+          <label class="check"><input name="radar" type="checkbox" /> radar</label>
+          <label class="check"><input name="speedometer" type="checkbox" /> velocímetro</label>
+          <label class="check"><input name="fullscreen" type="checkbox" /> entrar em tela cheia ao jogar</label>
+        </div>
+      </section>
+
+      <section id="keys" class="window" aria-label="controles" hidden>
+        <header><h2>controles</h2><button type="button" class="close" aria-label="fechar"></button></header>
+        <dl>
+          <dt>WASD</dt>
+          <dd>andar</dd>
+          <dt>espaço ou roda do mouse</dt>
+          <dd>pular</dd>
+          <dt>C</dt>
+          <dd>agachar (em tela cheia, no Chrome e no Edge, também Ctrl)</dd>
+          <dt>shift</dt>
+          <dd>andar sem fazer barulho</dd>
+          <dt>esc</dt>
+          <dd>abrir este menu</dd>
+        </dl>
+        <p><strong>bhop:</strong> segure espaço, solte o W e vire o mouse pro mesmo lado de A ou D.</p>
+        <p><strong>surf:</strong> caia na rampa, solte o W e segure A ou D na direção dela.</p>
+        <p><strong>pulo agachado:</strong> pule e agache no ar pra subir em caixas altas.</p>
+      </section>
     </main>
 
     <script type="module" src="/src/main.ts"></script>

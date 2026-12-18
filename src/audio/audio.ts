@@ -32,6 +32,11 @@ export class GameAudio {
     this.master.gain.value = value;
   }
 
+  /** Corta tudo quando a aba fica escondida. */
+  setPaused(paused: boolean): void {
+    if (this.steps) void (paused ? this.context.suspend() : this.context.resume());
+  }
+
   play(name: SoundName, gain = 1): void {
     this.start(name, gain, false);
   }

@@ -6,26 +6,29 @@ import {
   MeshBasicMaterial,
   ShaderMaterial,
   SphereGeometry,
+  type Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { Atmosphere } from '../map/types';
 import { chamferBox, seeded } from '../pieces/geometry';
 
-export const HORIZON = new Color('#cfe6ee');
-const ZENITH = new Color('#5fa6dc');
 const CLOUD_RANGE = 130;
 
 export interface Sky {
   group: Group;
-  update(dt: number): void;
+  setAtmosphere(atmosphere: Atmosphere): void;
+  update(dt: number, camera: Vector3): void;
 }
 
 export function createSky(): Sky {
+  const horizon = new Color();
+  const zenith = new Color();
   const dome = new Mesh(
     new SphereGeometry(190, 24, 12),
     new ShaderMaterial({
       side: BackSide,
       depthWrite: false,
-      uniforms: { horizon: { value: HORIZON }, zenith: { value: ZENITH } },
+      uniforms: { horizon: { value: horizon }, zenith: { value: zenith } },
       vertexShader: `
         varying float height;
         void main() {
@@ -63,7 +66,12 @@ export function createSky(): Sky {
   group.add(dome, ...clouds);
   return {
     group,
-    update(dt) {
+    setAtmosphere(atmosphere) {
+      horizon.set(atmosphere.horizon);
+      zenith.set(atmosphere.zenith);
+    },
+    update(dt, camera) {
+      dome.position.copy(camera);
       for (const cloud of clouds) {
         cloud.position.x += dt * 0.7;
         if (cloud.position.x > CLOUD_RANGE) cloud.position.x = -CLOUD_RANGE;

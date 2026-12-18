@@ -1,34 +1,37 @@
+import { ctrlIsSafe } from '../browser/fullscreen';
 import type { PlayerInput } from '../sim/types';
 
 const MAX_PITCH = Math.PI / 2 - 0.02;
 const RADIANS_PER_PIXEL = 0.0022;
+const SETTLE_MS = 120;
 
-/** Teclado e mouse. Agachar é no C porque Ctrl+W fecha a aba do navegador. */
+/** Teclado e mouse. Fora da tela cheia, agachar é só no C: Ctrl+W fecharia a aba. */
 export class Controls {
   readonly look = { yaw: 0, pitch: 0 };
   sensitivity = 1;
   private readonly keys = new Set<string>();
-  private skipMove = false;
+  private lockedAt = 0;
+  private wheelJump = false;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     addEventListener('keydown', (e) => {
       if (!this.locked) return;
-      if (!e.ctrlKey && !e.metaKey) e.preventDefault();
+      if (!e.metaKey) e.preventDefault();
       this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
     document.addEventListener('pointerlockchange', () => {
       this.keys.clear();
-      // O primeiro movimento depois de travar o mouse pode vir com um salto enorme.
-      this.skipMove = true;
+      this.lockedAt = performance.now();
+    });
+    document.addEventListener('wheel', () => {
+      if (this.locked) this.wheelJump = true;
     });
     document.addEventListener('mousemove', (e) => {
       if (!this.locked) return;
-      if (this.skipMove) {
-        this.skipMove = false;
-        return;
-      }
+      // Logo depois de travar o mouse, o navegador pode mandar um salto enorme.
+      if (performance.now() - this.lockedAt < SETTLE_MS) return;
       const scale = RADIANS_PER_PIXEL * this.sensitivity;
       this.look.yaw -= e.movementX * scale;
       this.look.pitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.look.pitch - e.movementY * scale));
@@ -52,12 +55,14 @@ export class Controls {
   read(): PlayerInput {
     const axis = (positive: string, negative: string) =>
       Number(this.keys.has(positive)) - Number(this.keys.has(negative));
+    const jump = this.keys.has('Space') || this.wheelJump;
+    this.wheelJump = false;
     return {
       forward: axis('KeyW', 'KeyS'),
       right: axis('KeyD', 'KeyA'),
       yaw: this.look.yaw,
-      jump: this.keys.has('Space'),
-      crouch: this.keys.has('KeyC'),
+      jump,
+      crouch: this.keys.has('KeyC') || (ctrlIsSafe() && this.keys.has('ControlLeft')),
       walk: this.keys.has('ShiftLeft'),
     };
   }

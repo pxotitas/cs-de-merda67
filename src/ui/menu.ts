@@ -1,50 +1,39 @@
-import { saveSettings, type Settings } from './settings';
-
-function find<T extends Element>(selector: string): T {
-  return document.querySelector<T>(selector)!;
-}
+import { find } from './dom';
 
 export interface Menu {
   ready(): void;
   setOpen(open: boolean): void;
+  /** Depois de trocar de mapa o botão volta a ser "jogar". */
+  setFresh(): void;
   say(message: string): void;
 }
 
-export function createMenu(
-  settings: Settings,
-  onPlay: () => void,
-  onChange: (settings: Settings) => void,
-): Menu {
+/** Menu principal e janelas: uma aberta por vez. */
+export function createMenu(onPlay: () => void): Menu {
   const root = find<HTMLElement>('#menu');
   const play = find<HTMLButtonElement>('#play');
   const status = find<HTMLElement>('#status');
+  const openers = [...document.querySelectorAll<HTMLButtonElement>('[data-window]')];
 
-  const bind = (key: 'sensitivity' | 'volume' | 'resolution', format: (value: number) => string) => {
-    const input = find<HTMLInputElement>(`#${key}`);
-    const output = find<HTMLOutputElement>(`output[for=${key}]`);
-    const show = () => (output.value = format(settings[key]));
-    input.value = String(settings[key]);
-    show();
-    input.addEventListener('input', () => {
-      settings[key] = input.valueAsNumber;
-      show();
-      saveSettings(settings);
-      onChange(settings);
-    });
+  const show = (id: string | null) => {
+    for (const opener of openers) {
+      const open = opener.dataset.window === id;
+      opener.setAttribute('aria-expanded', String(open));
+      find<HTMLElement>(`#${opener.dataset.window}`).hidden = !open;
+    }
   };
-  const percent = (value: number) => `${Math.round(value * 100)}%`;
-  bind('sensitivity', (value) => value.toFixed(2).replace('.', ','));
-  bind('volume', percent);
-  bind('resolution', percent);
-
-  const shadows = find<HTMLInputElement>('#shadows');
-  shadows.checked = settings.shadows;
-  shadows.addEventListener('change', () => {
-    settings.shadows = shadows.checked;
-    saveSettings(settings);
-    onChange(settings);
-  });
-
+  for (const opener of openers) {
+    opener.addEventListener('click', () => {
+      show(opener.getAttribute('aria-expanded') === 'true' ? null : opener.dataset.window!);
+    });
+  }
+  for (const close of document.querySelectorAll<HTMLButtonElement>('.window .close')) {
+    close.addEventListener('click', () => {
+      const id = close.closest('.window')!.id;
+      show(null);
+      openers.find((opener) => opener.dataset.window === id)?.focus();
+    });
+  }
   play.addEventListener('click', onPlay);
 
   return {
@@ -57,7 +46,10 @@ export function createMenu(
       root.inert = !open;
       document.body.classList.toggle('playing', !open);
       status.textContent = '';
-      if (open && !play.disabled) play.textContent = 'continuar';
+      if (open) play.textContent = 'continuar';
+    },
+    setFresh() {
+      play.textContent = 'jogar';
     },
     say(message) {
       status.textContent = message;

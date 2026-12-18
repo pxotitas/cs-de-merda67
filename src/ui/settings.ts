@@ -3,10 +3,26 @@ export interface Settings {
   volume: number;
   resolution: number;
   shadows: boolean;
+  retro: boolean;
+  radar: boolean;
+  speedometer: boolean;
+  fullscreen: boolean;
 }
 
+export type NumberSetting = 'sensitivity' | 'volume' | 'resolution';
+export type ToggleSetting = Exclude<keyof Settings, NumberSetting>;
+
 const KEY = 'cs-de-merda67:settings';
-const DEFAULTS: Settings = { sensitivity: 1, volume: 0.6, resolution: 1, shadows: true };
+const DEFAULTS: Settings = {
+  sensitivity: 1,
+  volume: 0.6,
+  resolution: 1,
+  shadows: true,
+  retro: false,
+  radar: true,
+  speedometer: true,
+  fullscreen: false,
+};
 
 export function loadSettings(): Settings {
   try {

@@ -14,7 +14,6 @@
     "check": "tsc --noEmit && vitest run && vite build"
   },
   "dependencies": {
-    "@fontsource-variable/outfit": "^5.3.1",
     "@fontsource-variable/pixelify-sans": "^5.3.1",
     "three": "^0.187.0"
   },

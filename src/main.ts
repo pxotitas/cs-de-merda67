@@ -1,4 +1,3 @@
-import '@fontsource-variable/outfit';
 import '@fontsource-variable/pixelify-sans';
 import './ui/style.css';
 import { startApp } from './app';
