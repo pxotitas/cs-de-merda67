@@ -36,6 +36,7 @@ import { Chat } from './ui/chat';
 import { CombatFeedback } from './ui/combatFeedback';
 import { MatchHud } from './ui/matchHud';
 import { Wardrobe } from './ui/wardrobe';
+import type { Crosshair } from './ui/crosshair';
 import { DebugPanel } from './ui/debug';
 import { find } from './ui/dom';
 import { Hud } from './ui/hud';
@@ -80,6 +81,7 @@ export interface App {
   kick(id: number): void;
   applySettings(): void;
   setBindings(bindings: Bindings): void;
+  setCrosshair(crosshair: Crosshair): void;
 }
 
 export async function createApp(settings: Settings, menu: Menu, audio: GameAudio, events: AppEvents): Promise<App> {
@@ -457,6 +459,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     },
     switchTeam: () => room?.switchTeam(),
     kick: (id) => room?.kick(id),
+    setCrosshair: (crosshair) => hud.setCrosshair(crosshair),
     setBindings(bindings) {
       controls.bind(bindings);
       showUseKey(keyName(bindings.use[0] ?? 'KeyE'));

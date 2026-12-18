@@ -1,3 +1,4 @@
+import { cleanCrosshair, DEFAULT_CROSSHAIR, fromCode, toCode } from '../src/ui/crosshair';
 import { describe, expect, it } from 'vitest';
 import { ShuffleBag } from '../src/audio/shuffleBag';
 import { cleanBindings, defaultBindings, rebind } from '../src/input/bindings';
@@ -27,4 +28,16 @@ it('sons de sequência não repetem até todos tocarem', () => {
 it('cinco minutos de dia e cinco de noite', () => {
   const at = (minutes: number) => nightAt(minutes * 60_000);
   expect([at(0), at(4), at(5), at(9), at(10)]).toEqual([0, 0, 1, 1, 0]);
+});
+
+describe('mira', () => {
+  it('o código leva e traz a mesma mira', () => {
+    const mine = { ...DEFAULT_CROSSHAIR, shape: 'círculo' as const, color: '#ff00aa', size: 14, dot: true, dynamic: false };
+    expect(fromCode(toCode(mine))).toEqual(mine);
+  });
+
+  it('recusa código torto e segura os números no limite', () => {
+    for (const bad of ['', 'oi', '9-5dff4f-9-2-4-100-6', '0-zzzzzz-9-2-4-100-6']) expect(fromCode(bad)).toBeNull();
+    expect(cleanCrosshair({ size: 900, color: 'url(x)' })).toEqual({ ...DEFAULT_CROSSHAIR, size: 30 });
+  });
 });

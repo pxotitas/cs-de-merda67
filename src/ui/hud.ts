@@ -2,6 +2,7 @@ import { currentWeapon, isVacant, ticksPerShot, type CombatState } from '../sim/
 import { TICK_RATE, UNITS_PER_METER } from '../sim/config';
 import { FIRST_CONSUMABLE, MELEE, WEAPONS } from '../sim/weapons';
 import type { PlayerState } from '../sim/types';
+import { drawCrosshair, type Crosshair } from './crosshair';
 import { find } from './dom';
 import type { Settings } from './settings';
 
@@ -32,6 +33,7 @@ export class Hud {
   private readonly vitals = find<HTMLElement>('#vitals');
   private readonly pull = find<HTMLElement>('#pull');
   private readonly pullBar = find<HTMLElement>('#pull i');
+  private opens = true;
   private gap = 0;
   private shownGap = -1;
   private shownStamina = 1;
@@ -39,6 +41,11 @@ export class Hud {
   private shownLoadout = '';
 
   constructor(private readonly icons: readonly string[]) {}
+
+  setCrosshair(crosshair: Crosshair): void {
+    drawCrosshair(this.crosshair, crosshair);
+    this.opens = crosshair.dynamic;
+  }
 
   apply({ radar, speedometer }: Settings): void {
     this.radar.hidden = !radar;
@@ -67,9 +74,12 @@ export class Hud {
     this.scope.hidden = !scoped;
     // Sniper sem luneta não tem mira, senão ninguém usaria a luneta.
     this.root.classList.toggle('scoped', scoped || weapon.kind === 'sniper' || combat.health <= 0);
-    this.gap += (Math.min(60, spread * 0.6) - this.gap) * (1 - Math.exp(-22 * dt));
+    this.gap += ((this.opens ? Math.min(60, spread * 0.6) : 0) - this.gap) * (1 - Math.exp(-22 * dt));
     const gap = Math.round(this.gap * 2) / 2;
-    if (gap !== this.shownGap) this.crosshair.style.setProperty('--gap', `${gap}px`);
+    if (gap !== this.shownGap) {
+      this.crosshair.style.setProperty('--gap', `${gap}px`);
+      this.crosshair.style.setProperty('--spread', String(gap));
+    }
     this.shownGap = gap;
   }
 

@@ -1434,14 +1434,114 @@ body:not(.playing) #hud {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 48px;
-  height: 48px;
-  overflow: visible;
   translate: -50% -50%;
-  fill: #5dff4f;
-  stroke: rgb(0 0 0 / 0.55);
-  stroke-width: 0.6;
+}
+
+.cross {
+  width: 120px;
+  height: 120px;
+  overflow: visible;
+  fill: var(--ink);
   --gap: 0px;
+}
+
+.cross.outlined rect {
+  stroke: rgb(0 0 0 / 0.7);
+  stroke-width: 1.6;
+  paint-order: stroke;
+}
+
+.cross .round {
+  fill: none;
+  stroke: var(--ink);
+  scale: calc(1 + var(--spread, 0) / 40);
+}
+
+.cross .edge {
+  stroke: rgb(0 0 0 / 0.7);
+}
+
+#crosshair-preview {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 8px 0 18px;
+}
+
+#crosshair-preview div {
+  display: grid;
+  place-items: center;
+  height: 150px;
+  overflow: hidden;
+  background: url('/maps/vila.webp') 46% 60% / 900px;
+}
+
+#crosshair-preview div:nth-child(2) {
+  background-image: url('/maps/neve.webp');
+}
+
+#crosshair-preview div:nth-child(3) {
+  background-image: url('/maps/cemiterio.webp');
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+}
+
+.chips label {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 4px 14px;
+  background: var(--raised);
+  cursor: pointer;
+  clip-path: var(--notch);
+}
+
+.chips label:hover {
+  background: var(--raised-hover);
+}
+
+.chips label:has(:checked) {
+  background: var(--accent);
+  color: var(--ground);
+  font-weight: 700;
+}
+
+.chips label:has(:focus-visible) {
+  outline: 3px solid var(--text);
+  outline-offset: -5px;
+}
+
+.chips input {
+  position: absolute;
+  opacity: 0;
+}
+
+#crosshair-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: auto;
+}
+
+#crosshair-colors button {
+  width: 32px;
+  height: 32px;
+  border: 2px solid #000;
+}
+
+#crosshair-color {
+  width: 52px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid var(--line);
+  background: none;
 }
 
 .up {

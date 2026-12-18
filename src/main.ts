@@ -12,6 +12,7 @@ import { canFullscreen, isFullscreen, setFullscreen } from './browser/fullscreen
 import { mapFromLink, rememberMap, rememberRoom, roomFromLink, shareLink } from './browser/link';
 import { findMap, MAPS } from './map';
 import { cleanCode } from './net/code';
+import { CrosshairForm } from './ui/crosshairForm';
 import { find } from './ui/dom';
 import { fillCredits } from './ui/credits';
 import { bindEscape } from './ui/escapeKey';
@@ -32,6 +33,7 @@ async function start(): Promise<void> {
   const settings = loadSettings();
   const form = bindSettings(settings);
   const keys = new KeysForm();
+  const crosshair = new CrosshairForm();
   const audio = new GameAudio();
   bindUiSounds(document.body, audio);
   fillCredits();
@@ -111,6 +113,7 @@ async function start(): Promise<void> {
   account.onSettings = () => {
     form.reload(loadSettings());
     keys.refresh();
+    crosshair.refresh();
     app?.reloadChoices();
   };
   account.resume().catch((error: Error) => accountPanel.say(error.message));
@@ -135,6 +138,8 @@ async function start(): Promise<void> {
   });
   app.setBindings(keys.bindings);
   keys.onChange = (bindings) => app!.setBindings(bindings);
+  app.setCrosshair(crosshair.value);
+  crosshair.onChange = (value) => app!.setCrosshair(value);
   app.applySettings();
   form.onChange(() => app!.applySettings());
   app.loadMap(wanted);

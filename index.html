@@ -21,12 +21,7 @@
     <div id="haze" aria-hidden="true"></div>
     <div id="hud">
       <div id="radar" aria-hidden="true"><canvas></canvas></div>
-      <svg id="crosshair" viewBox="-24 -24 48 48" aria-hidden="true">
-        <rect x="-1" y="-13" width="2" height="9" class="up" />
-        <rect x="-1" y="4" width="2" height="9" class="down" />
-        <rect x="-13" y="-1" width="9" height="2" class="left" />
-        <rect x="4" y="-1" width="9" height="2" class="right" />
-      </svg>
+      <svg id="crosshair" class="cross" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
       <div id="scope" hidden></div>
       <svg id="hitmarker" viewBox="-16 -16 32 32" aria-hidden="true">
         <path d="M-12-12-5-5M12-12 5-5M-12 12-5 5M12 12 5 5" />
@@ -90,6 +85,7 @@
           <button type="button" data-page="wardrobe">personagem</button>
           <button type="button" data-page="account">conta</button>
           <button type="button" data-page="options">opções</button>
+          <button type="button" data-page="aim">mira</button>
           <button type="button" data-page="keys">controles</button>
           <button type="button" data-page="credits">créditos</button>
         </nav>
@@ -308,6 +304,56 @@
         </div>
       </section>
 
+      <section id="aim" class="page panel sheet" aria-label="mira" hidden>
+        <div>
+          <h2>sua mira</h2>
+          <div id="crosshair-preview">
+            <div><svg class="cross" viewBox="-60 -60 120 120" aria-hidden="true"></svg></div>
+            <div><svg class="cross" viewBox="-60 -60 120 120" aria-hidden="true"></svg></div>
+            <div><svg class="cross" viewBox="-60 -60 120 120" aria-hidden="true"></svg></div>
+          </div>
+          <h3>passe pros amigos</h3>
+          <div class="field join">
+            <label for="crosshair-code">código da mira</label>
+            <input id="crosshair-code" type="text" autocomplete="off" spellcheck="false" />
+            <button id="crosshair-copy" type="button" class="solid">copiar a minha</button>
+          </div>
+          <p id="crosshair-status" role="status"></p>
+          <button id="crosshair-reset" type="button" class="quiet">voltar pro padrão</button>
+        </div>
+        <div>
+          <fieldset id="crosshair-shapes" class="chips" aria-label="formato"></fieldset>
+          <div class="row">
+            <label for="crosshair-color">cor</label>
+            <div id="crosshair-colors"></div>
+            <input id="crosshair-color" type="color" />
+          </div>
+            <div class="row slider">
+              <label for="crosshair-size">tamanho</label>
+              <output for="crosshair-size"></output>
+              <input id="crosshair-size" type="range" min="1" max="30" step="1" />
+            </div>
+            <div class="row slider">
+              <label for="crosshair-thick">grossura</label>
+              <output for="crosshair-thick"></output>
+              <input id="crosshair-thick" type="range" min="1" max="8" step="1" />
+            </div>
+            <div class="row slider">
+              <label for="crosshair-gap">buraco no meio</label>
+              <output for="crosshair-gap"></output>
+              <input id="crosshair-gap" type="range" min="0" max="20" step="1" />
+            </div>
+            <div class="row slider">
+              <label for="crosshair-opacity">opacidade</label>
+              <output for="crosshair-opacity"></output>
+              <input id="crosshair-opacity" type="range" min="20" max="100" step="5" />
+            </div>
+          <label class="check">ponto no meio <input id="crosshair-dot" type="checkbox" /></label>
+          <label class="check">contorno preto <input id="crosshair-outline" type="checkbox" /></label>
+          <label class="check">abre quando a arma espalha <input id="crosshair-dynamic" type="checkbox" /></label>
+        </div>
+      </section>
+
       <section id="keys" class="page panel sheet" aria-label="controles" hidden>
         <div>
           <h2>teclas</h2>
@@ -320,7 +366,7 @@
         </div>
         <div>
           <h2>tiro</h2>
-          <p>segure o botão de mirar: a mira fecha e você anda mais devagar. tiro na cabeça vale quatro vezes mais, e na perna vale menos.</p>
+          <p>segure o botão de mirar pra olhar pela alça da arma: a mira fecha e você anda mais devagar. tiro na cabeça vale quatro vezes mais, e na perna vale menos.</p>
           <h3>peso</h3>
           <p>arma pesada deixa você lento. na faca você corre mais.</p>
           <h2>movimento</h2>
