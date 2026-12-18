@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, type Vector3 } from 'three';
 import type { Part } from '../pieces/types';
-import { isGlowing, layerOf } from './materials';
+import { isGlowing, isVaried, layerOf } from './materials';
 
 type Vec = [number, number, number];
 
@@ -30,6 +30,9 @@ export interface MeshChunk {
 
 const SHADE_HEIGHT = 1.4;
 const GLOW = 128;
+const VARIED = 64;
+/** O sorteio do desenho se repete a cada tantos blocos. */
+const CELLS = 8;
 
 class ChunkBuilder {
   readonly positions: number[] = [];
@@ -89,7 +92,7 @@ export class Mesher {
   constructor(private readonly options: MesherOptions) {}
 
   add({ geometry, material }: Part, { tint, shadeFrom, bone }: PartStyle): void {
-    const layer = layerOf(material)! + (isGlowing(material) ? GLOW : 0);
+    const layer = layerOf(material)! + (isGlowing(material) ? GLOW : 0) + (isVaried(material) ? VARIED : 0);
     const position = geometry.getAttribute('position');
     const normals = geometry.getAttribute('normal');
     const uv = geometry.getAttribute('uv');
@@ -104,9 +107,9 @@ export class Mesher {
       }
 
       const builder = this.chunkFor((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3, chunk);
-      // Desloca a textura por um número inteiro pra ela começar perto de zero.
-      const u0 = Math.floor(Math.min(uv.getX(i), uv.getX(i + 1), uv.getX(i + 2)));
-      const v0 = Math.floor(Math.min(uv.getY(i), uv.getY(i + 1), uv.getY(i + 2)));
+      // Desloca a textura por um múltiplo do sorteio, pra ela começar perto de zero sem trocar os desenhos.
+      const u0 = Math.floor(Math.min(uv.getX(i), uv.getX(i + 1), uv.getX(i + 2)) / CELLS) * CELLS;
+      const v0 = Math.floor(Math.min(uv.getY(i), uv.getY(i + 1), uv.getY(i + 2)) / CELLS) * CELLS;
       corners.forEach((corner, k) => {
         const nx = normals.getX(i + k);
         const ny = normals.getY(i + k);

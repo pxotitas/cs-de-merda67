@@ -105,7 +105,12 @@ const FRAGMENT = `
   #endif
 
   void main() {
-    vec4 texel = texture(blocks, vec3(vUv, vLayer));
+    float layer = vLayer;
+    if (layer >= 64.0) {
+      vec2 cell = mod(floor(vUv), 8.0);
+      layer += floor(fract(sin(cell.x * 12.99 + cell.y * 78.23) * 437.5) * 3.0) - 64.0;
+    }
+    vec4 texel = texture(blocks, vec3(vUv, layer));
     #ifdef CUTOUT
       if (texel.a < 0.5) discard;
     #endif

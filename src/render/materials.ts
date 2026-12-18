@@ -40,12 +40,28 @@ export const CUTOUT = ['grass', 'golden_poppy', 'mushroom_red', 'triplet_lily'] 
 export const POSTERS = ['gato_sol', 'sorriso_ronaldo'] as const;
 export const SCREEN = 'baldi';
 
-export const ARRAY_TEXTURES = [...BLOCK_TEXTURES, ...GLOWING, ...CUTOUT] as const;
+/** Têm três desenhos (`nome`, `nome_2`, `nome_3`), sorteados por bloco pra parede não parecer carimbo. */
+const VARIED: readonly SolidMaterial[] = [
+  'cobblestone',
+  'dark_planks',
+  'dirt',
+  'grass_top',
+  'oak_planks',
+  'sandstone',
+  'stone',
+  'stone_bricks',
+];
+const ARRAY_MATERIALS = [...BLOCK_TEXTURES, ...GLOWING, ...CUTOUT] as const;
+
+/** Arquivos na ordem em que vão pra placa de vídeo. No máximo 64: os bits de cima são marcas. */
+export const ARRAY_TEXTURES = ARRAY_MATERIALS.flatMap((name) =>
+  isVaried(name) ? [name, `${name}_2`, `${name}_3`] : [name],
+);
 
 export type SolidMaterial = (typeof BLOCK_TEXTURES)[number];
 export type CutoutMaterial = (typeof CUTOUT)[number];
 export type PictureMaterial = (typeof POSTERS)[number] | typeof SCREEN;
-export type ArrayMaterial = (typeof ARRAY_TEXTURES)[number];
+export type ArrayMaterial = (typeof ARRAY_MATERIALS)[number];
 export type MaterialName = ArrayMaterial | PictureMaterial;
 
 const LAYERS = new Map<string, number>(ARRAY_TEXTURES.map((name, i) => [name, i]));
@@ -57,6 +73,10 @@ export function layerOf(name: MaterialName): number | undefined {
 
 export function isCutout(name: MaterialName): boolean {
   return (CUTOUT as readonly string[]).includes(name);
+}
+
+export function isVaried(name: MaterialName): boolean {
+  return (VARIED as readonly string[]).includes(name);
 }
 
 export function isGlowing(name: MaterialName): boolean {
