@@ -58,17 +58,6 @@ export function traceWorld({ solid, surf }: World, ray: Ray, limit: number): num
   return nearest;
 }
 
-function hitSphere(r: Ray, x: number, y: number, z: number, radius: number): number | null {
-  const ox = r.x - x;
-  const oy = r.y - y;
-  const oz = r.z - z;
-  const b = ox * r.dx + oy * r.dy + oz * r.dz;
-  const inside = b * b - (ox * ox + oy * oy + oz * oz - radius * radius);
-  if (inside < 0) return null;
-  const t = -b - Math.sqrt(inside);
-  return t >= 0 ? t : null;
-}
-
 function hitCylinder(r: Ray, x: number, z: number, radius: number, bottom: number, top: number): number | null {
   const ox = r.x - x;
   const oz = r.z - z;
@@ -84,9 +73,12 @@ function hitCylinder(r: Ray, x: number, z: number, radius: number, bottom: numbe
   return span.near;
 }
 
-const HEAD = 0.17;
-const CHEST = 0.27;
-const LEGS = 0.2;
+/** Cabeça cúbica de meio metro, do tamanho do boneco. */
+const HEAD = 0.27;
+const HEAD_HEIGHT = 0.533;
+const CHEST = 0.28;
+const LEGS = 0.22;
+const HIP = 0.37;
 
 /** Acerta o boneco? x, y, z é a posição dos pés. */
 export function tracePlayer(
@@ -94,10 +86,10 @@ export function tracePlayer(
   { x, y, z }: { x: number; y: number; z: number },
   height: number,
 ): { distance: number; part: BodyPart } | null {
-  const neck = y + height - HEAD * 2;
-  const hip = y + height * 0.48;
+  const neck = y + height - HEAD_HEIGHT;
+  const hip = y + height * HIP;
   const parts: [BodyPart, number | null][] = [
-    ['head', hitSphere(ray, x, y + height - HEAD, z, HEAD)],
+    ['head', hitCylinder(ray, x, z, HEAD, neck, y + height)],
     ['chest', hitCylinder(ray, x, z, CHEST, hip, neck)],
     ['legs', hitCylinder(ray, x, z, LEGS, y, hip)],
   ];

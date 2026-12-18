@@ -2,24 +2,29 @@ import { Matrix4, Object3D, Vector3 } from 'three';
 import type { RemoteView } from '../net/interpolation';
 import { PLAYER, RUN_SPEED } from '../sim/config';
 import { WEAPONS, type WeaponKind } from '../sim/weapons';
-import { BODY, BONES, type Bone } from './avatarModel';
+import { BODY, BONES, type Bone } from './characterModel';
 import { modelOf } from './weaponMesh';
 
-const LEG = BODY.thigh + BODY.shin;
-const CROUCH_DROP = PLAYER.height - PLAYER.crouchHeight;
 /** Passos por metro andado. */
 const STRIDE = 3.1;
-const ARM = 0.58;
 const DOWN = new Vector3(0, -1, 0);
+const RIGHT = new Vector3(1, 0, 0);
+const ARM_WIDTH = 0.82;
+/** A arma fica maior que o real, pra combinar com mãos desse tamanho. */
+const GUN_SCALE = 1.3;
 /** Onde a mão direita segura, a partir do quadril. */
 const HOLD: Record<WeaponKind, readonly [number, number, number]> = {
-  pistola: [0.05, 0.46, -0.5],
-  submetralhadora: [0.1, 0.36, -0.34],
-  fuzil: [0.11, 0.37, -0.33],
-  escopeta: [0.11, 0.35, -0.33],
-  sniper: [0.11, 0.38, -0.33],
-  faca: [0.26, 0.2, -0.36],
+  pistola: [0.08, 0.5, -0.56],
+  submetralhadora: [0.17, 0.4, -0.46],
+  fuzil: [0.18, 0.4, -0.46],
+  escopeta: [0.18, 0.4, -0.46],
+  sniper: [0.18, 0.42, -0.46],
+  faca: [0.3, 0.28, -0.45],
 };
+/** Agachado: pernas abertas e encolhidas, até dar a altura do jogador agachado. */
+const CROUCH_HIP = BODY.hip - (PLAYER.height - PLAYER.crouchHeight) * 0.84;
+const CROUCH_SPLAY = 0.85;
+const CROUCH_LEG = CROUCH_HIP / Math.cos(CROUCH_SPLAY) / BODY.hip;
 
 /** Esqueleto de um boneco: recebe o que o jogador está fazendo e devolve as matrizes dos ossos. */
 export class AvatarRig {
@@ -37,18 +42,18 @@ export class AvatarRig {
   private kick = 0;
 
   constructor() {
-    const { torso, head, armLeft, armRight, thighLeft, thighRight, shinLeft, shinRight } = this.joints;
+    const { torso, head, armLeft, armRight, legLeft, legRight } = this.joints;
     this.matrices = BONES.map((name) => this.joints[name].matrixWorld);
-    this.root.add(torso, thighLeft, thighRight);
+    this.root.add(torso, legLeft, legRight);
     torso.add(head, armLeft, armRight, this.weapon);
     head.position.y = BODY.neck;
     armLeft.position.set(-BODY.shoulderWidth, BODY.shoulder, 0);
     armRight.position.set(BODY.shoulderWidth, BODY.shoulder, 0);
-    thighLeft.add(shinLeft);
-    thighRight.add(shinRight);
-    shinLeft.position.y = shinRight.position.y = -BODY.thigh;
-    thighLeft.position.x = -BODY.hipWidth;
-    thighRight.position.x = BODY.hipWidth;
+    legLeft.position.x = -BODY.hipWidth;
+    legRight.position.x = BODY.hipWidth;
+    armLeft.scale.set(ARM_WIDTH, 1, ARM_WIDTH);
+    armRight.scale.copy(armLeft.scale);
+    this.weapon.scale.setScalar(GUN_SCALE);
     for (const joint of Object.values(this.joints)) joint.rotation.order = 'YXZ';
   }
 
@@ -68,32 +73,26 @@ export class AvatarRig {
     this.kick *= Math.exp(-14 * dt);
     this.phase += speed * dt * STRIDE * (forward < -0.3 ? -1 : 1);
 
-    const { torso, head, thighLeft, thighRight, shinLeft, shinRight } = this.joints;
+    const { torso, head, legLeft, legRight } = this.joints;
     const { run, crouch, air } = this;
     const swing = Math.sin(this.phase);
 
-    // Dobrar coxa e canela pelo mesmo ângulo baixa o quadril sem tirar o pé do lugar.
-    const squat = Math.acos(1 - (CROUCH_DROP * crouch) / LEG);
-    const hip = LEG * Math.cos(squat) - Math.abs(swing) * run * 0.035;
-    const stride = run * (0.75 - crouch * 0.3);
-    const leg = (thigh: Object3D, shin: Object3D, side: number) => {
-      const lift = Math.max(0, Math.cos(this.phase) * side) * run;
-      const tuck = air * (side > 0 ? 0.75 : 0.25);
-      thigh.position.y = hip;
-      thigh.rotation.x = squat + swing * side * stride + lift * 0.35 + tuck;
-      shin.rotation.x = -(squat * 2 + lift * 0.95 + run * 0.15 + tuck * 1.4);
-    };
-    leg(thighLeft, shinLeft, -1);
-    leg(thighRight, shinRight, 1);
+    const hop = Math.abs(Math.cos(this.phase)) * run * 0.06 * (1 - crouch);
+    const hip = BODY.hip + (CROUCH_HIP - BODY.hip) * crouch + hop;
+    for (const [leg, side] of [[legLeft, -1], [legRight, 1]] as const) {
+      leg.position.y = hip;
+      leg.scale.y = 1 + (CROUCH_LEG - 1) * crouch;
+      leg.rotation.x = swing * side * run * (0.95 - crouch * 0.6) + crouch * CROUCH_SPLAY * side + air * (side > 0 ? 0.7 : -0.35);
+    }
 
-    const bend = this.lean * 0.14 + crouch * 0.18;
+    const bend = this.lean * 0.12 + crouch * 0.22;
     torso.position.y = hip;
-    torso.rotation.set(-bend + pitch * 0.15, swing * run * 0.1, 0);
-    head.rotation.set(pitch * 0.75 + bend, -swing * run * 0.1, 0);
+    torso.rotation.set(-bend + pitch * 0.12, swing * run * 0.12, Math.cos(this.phase) * run * 0.04);
+    head.rotation.set(pitch * 0.7 + bend, -swing * run * 0.12, -Math.cos(this.phase) * run * 0.05);
     this.aim(weapon, pitch, bend, swing * run);
     // Cai de costas em volta dos pés, acelerando como quem perdeu o equilíbrio.
     this.root.rotation.x = this.fall ** 2 * 1.5;
-    this.root.position.y = this.fall * 0.12;
+    this.root.position.y = this.fall * 0.2;
     this.root.updateMatrixWorld(true);
   }
 
@@ -102,25 +101,26 @@ export class AvatarRig {
     const { armLeft, armRight } = this.joints;
     const { support } = modelOf(weapon);
     const shoulder = new Vector3(0, BODY.shoulder, 0);
-    const tilt = pitch * 0.85 + bend;
+    const tilt = pitch * 0.88 + bend;
     const grip = new Vector3(...HOLD[WEAPONS[weapon].kind]).sub(shoulder);
-    grip.z += this.kick * 0.06;
+    grip.z += this.kick * 0.08;
     grip.y += bob * 0.015;
-    grip.applyAxisAngle(new Vector3(1, 0, 0), tilt).add(shoulder);
+    grip.applyAxisAngle(RIGHT, tilt).add(shoulder);
     this.weapon.position.copy(grip);
-    this.weapon.rotation.set(tilt + this.kick * 0.12, 0, 0);
+    this.weapon.rotation.set(tilt + this.kick * 0.14, 0, 0);
 
     const reach = (joint: Object3D, target: Vector3) => {
       const way = target.clone().sub(joint.position);
-      joint.scale.y = way.length() / ARM;
+      joint.scale.y = way.length() / BODY.arm;
       joint.quaternion.setFromUnitVectors(DOWN, way.normalize());
     };
-    reach(armRight, grip.clone().add(new Vector3(0, -0.04, 0.03)));
+    reach(armRight, grip.clone().add(new Vector3(0.02, -0.05, 0.02)));
     if (support) {
-      reach(armLeft, new Vector3(...support).applyEuler(this.weapon.rotation).add(grip).add(new Vector3(0, -0.03, 0.02)));
+      const hand = new Vector3(...support).multiplyScalar(GUN_SCALE).applyEuler(this.weapon.rotation);
+      reach(armLeft, hand.add(grip).add(new Vector3(-0.05, -0.06, 0)));
     } else {
       armLeft.scale.y = 1;
-      armLeft.rotation.set(0.3 + bob * 0.75 + this.air * 0.5, 0, -0.12 - this.air * 0.55);
+      armLeft.rotation.set(0.15 + bob * 0.9 + this.air * 0.5, 0, -0.1 - this.air * 0.7);
     }
   }
 }

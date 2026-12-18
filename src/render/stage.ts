@@ -6,10 +6,10 @@ import { Backdrop } from './backdrop';
 import { applyAtmosphere, createBlockMaterial, createLighting, fogFor, setShadowSampling } from './blockMaterial';
 import { createMapMesh, disposeMapMesh, type MapMesh } from './mapMesh';
 import { Effects } from './effects';
+import { drawIcons, type Icons } from './icons';
 import { computeViewport, type ResolutionOptions, type Viewport } from './resolution';
 import { createSky } from './sky';
 import { SunShadow } from './sun';
-import { drawWeaponIcons } from './weaponIcons';
 import { ViewModel } from './viewModel';
 
 const FOV = 74;
@@ -54,19 +54,19 @@ export class Stage {
       cutout: createBlockMaterial(this.lighting, { world: true, cutout: true }),
       outer: createBlockMaterial(this.lighting, { world: true }),
     };
-    this.viewModel = new ViewModel(createBlockMaterial(this.lighting, {}));
-    this.avatars = new Avatars(this.lighting);
+    this.viewModel = new ViewModel(createBlockMaterial(this.lighting, {}), createBlockMaterial(this.lighting, { textures: assets.skins }));
+    this.avatars = new Avatars(this.lighting, assets.skins);
     this.scene.add(this.backdrop.mesh, this.avatars.group, this.effects.group);
     this.scene.fog = this.fog;
     this.viewport = this.resize();
   }
 
   /** Precisa vir antes do primeiro mapa: usa uma luz neutra de estúdio. */
-  drawWeaponIcons(): string[] {
+  drawIcons(): Icons {
     this.lighting.sky.value.setScalar(1.5);
     this.lighting.bounce.value.setScalar(1.1);
     this.lighting.sun.value.setScalar(1.3);
-    return drawWeaponIcons(this.renderer, createBlockMaterial(this.lighting, {}));
+    return drawIcons(this.renderer, this.lighting, this.assets.skins);
   }
 
   setMap(map: GameMap, seed: number): void {

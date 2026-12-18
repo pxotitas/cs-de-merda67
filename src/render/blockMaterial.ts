@@ -131,6 +131,8 @@ export interface BlockMaterialOptions {
   world?: boolean;
   /** Matrizes que movem cada parte de um boneco. */
   bones?: Matrix4[];
+  /** Outro conjunto de texturas no lugar dos blocos. */
+  textures?: DataArrayTexture;
 }
 
 /** Neblina até a distância de visão escolhida, ou a do próprio mapa quando ela for menor. */
@@ -138,13 +140,13 @@ export function fogFor({ fog: [near, far] }: Atmosphere, viewDistance: number): 
   return viewDistance >= far ? [near, far] : [viewDistance * 0.45, viewDistance];
 }
 
-export function createBlockMaterial(lighting: Lighting, { cutout, world, bones }: BlockMaterialOptions): ShaderMaterial {
+export function createBlockMaterial(lighting: Lighting, { cutout, world, bones, textures }: BlockMaterialOptions): ShaderMaterial {
   const defines: Record<string, string> = {};
   if (cutout) defines.CUTOUT = '';
   if (world) defines.WORLD = '';
   if (bones) defines.BONES = String(bones.length);
   return new ShaderMaterial({
-    uniforms: { ...lighting, ...(bones && { bones: { value: bones } }) },
+    uniforms: { ...lighting, ...(textures && { blocks: { value: textures } }), ...(bones && { bones: { value: bones } }) },
     defines,
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,

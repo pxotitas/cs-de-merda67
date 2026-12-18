@@ -2,7 +2,7 @@ import { find } from './dom';
 
 /** home: tela inicial. paused: por cima do jogo parado. closed: jogando. */
 export type MenuState = 'home' | 'paused' | 'closed';
-export type Page = 'play-page' | 'arsenal' | 'options' | 'keys';
+export type Page = 'play-page' | 'arsenal' | 'wardrobe' | 'options' | 'keys';
 
 export class Menu {
   private readonly root = find<HTMLElement>('#menu');

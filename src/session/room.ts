@@ -12,6 +12,7 @@ import {
   type HostEvent,
   type Member,
 } from '../net/protocol';
+import { cleanCharacter } from '../sim/characters';
 import { cleanLoadout } from '../sim/weapons';
 import { ClientSession } from './clientSession';
 import { HostSession } from './hostSession';
@@ -26,6 +27,13 @@ const REFUSALS = {
 };
 const SILENCE_MS = 8000;
 const SWITCH_MS = 1000;
+
+export interface Identity {
+  name: string;
+  character: number;
+}
+
+const identityOf = ({ name, character }: Identity): Identity => ({ name: cleanName(name), character: cleanCharacter(character) });
 
 export interface RoomEvents {
   /** Começou ou trocou a partida: hora de montar o mapa. */
@@ -54,7 +62,7 @@ class HostRoom implements Room {
 
   constructor(
     map: GameMap,
-    private readonly name: string,
+    private readonly self: Identity,
     private readonly local: LocalInput,
     private readonly hooks: SessionHooks,
     private readonly events: RoomEvents,
@@ -82,7 +90,7 @@ class HostRoom implements Room {
   }
 
   private createSession(map: GameMap): HostSession {
-    return new HostSession(map, newSeed(), this.name, this.local, this.hooks, {
+    return new HostSession(map, newSeed(), this.self, this.local, this.hooks, {
       onSnapshot: (forMember) => {
         for (const [guest, { id }] of this.ids) {
           const snapshot = forMember(id);
@@ -108,9 +116,14 @@ class HostRoom implements Room {
       this.greet(guest, data);
       return;
     }
-    const event = data as Partial<Extract<ClientEvent, { type: 'loadout' }>> | { type: 'team' } | null;
+    const event = data as Partial<ClientEvent> | null;
     if (event?.type === 'loadout') {
       this.session.setLoadout(entry.id, cleanLoadout(event.loadout));
+      return;
+    }
+    if (event?.type === 'character') {
+      this.session.setCharacter(entry.id, cleanCharacter(event.character));
+      this.shareMembers();
       return;
     }
     if (event?.type !== 'team' || Date.now() - entry.switchedAt < SWITCH_MS) return;
@@ -128,7 +141,7 @@ class HostRoom implements Room {
       setTimeout(() => guest.close(), 1000);
       return;
     }
-    const { id } = this.session.addMember(hello.name);
+    const { id } = this.session.addMember(hello.name, hello.character);
     this.ids.set(guest, { id, heardAt: Date.now(), switchedAt: 0 });
     const { epoch, map, seed, members } = this.session;
     this.tell(guest, { type: 'welcome', id, epoch, map: map.id, seed, members });
@@ -211,7 +224,7 @@ class ClientRoom implements Room {
 
   constructor(
     readonly code: string,
-    private readonly name: string,
+    private readonly self: Identity,
     private readonly local: LocalInput,
     private readonly hooks: SessionHooks,
     private readonly events: RoomEvents,
@@ -262,7 +275,7 @@ class ClientRoom implements Room {
       },
     });
     const timeout = setTimeout(() => refused(new NetError('a sala não respondeu.')), SILENCE_MS);
-    this.transport.send('events', { type: 'hello', version: PROTOCOL_VERSION, name: this.name });
+    this.transport.send('events', { type: 'hello', version: PROTOCOL_VERSION, ...this.self });
     try {
       await welcome;
     } catch (error) {
@@ -288,7 +301,7 @@ class ClientRoom implements Room {
       local,
       hooks,
       (message) => transport.send('state', message),
-      (loadout) => transport.send('events', { type: 'loadout', loadout } satisfies ClientEvent),
+      (event) => transport.send('events', event),
     );
     this.events.onSession(this.session);
   }
@@ -312,14 +325,14 @@ class ClientRoom implements Room {
   }
 }
 
-export async function hostRoom(map: GameMap, name: string, local: LocalInput, hooks: SessionHooks, events: RoomEvents): Promise<Room> {
-  const room = new HostRoom(map, cleanName(name), local, hooks, events);
+export async function hostRoom(map: GameMap, self: Identity, local: LocalInput, hooks: SessionHooks, events: RoomEvents): Promise<Room> {
+  const room = new HostRoom(map, identityOf(self), local, hooks, events);
   await room.open();
   return room;
 }
 
-export async function joinRoom(code: string, name: string, local: LocalInput, hooks: SessionHooks, events: RoomEvents): Promise<Room> {
-  const room = new ClientRoom(code, cleanName(name), local, hooks, events);
+export async function joinRoom(code: string, self: Identity, local: LocalInput, hooks: SessionHooks, events: RoomEvents): Promise<Room> {
+  const room = new ClientRoom(code, identityOf(self), local, hooks, events);
   await room.open();
   return room;
 }

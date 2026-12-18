@@ -40,6 +40,8 @@ export interface Session {
   enter(): void;
   /** Escolhe as armas. Vale na hora ou no próximo respawn, quem decide é o host. */
   arm(loadout: Loadout): void;
+  /** Troca o personagem. */
+  dress(character: number): void;
   advance(dt: number): void;
   others(): RemoteView[];
 }

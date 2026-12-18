@@ -7,6 +7,7 @@ import type { LocalInput, Session, SessionHooks } from './session';
 export const newSeed = () => Math.floor(Math.random() * 100000);
 
 const DUMMIES = 4;
+const DUMMY_LOOKS = [3, 6, 11, 17];
 
 /** Boneco de treino: alterna entre parar, andar de lado e agachar. Nunca atira. */
 function dummyBrain(index: number): Brain {
@@ -19,8 +20,8 @@ function dummyBrain(index: number): Brain {
   };
 }
 
-export function createSolo(map: GameMap, local: LocalInput, hooks: SessionHooks): Session {
-  const session = new HostSession(map, newSeed(), 'você', local, hooks, undefined, true);
-  for (let i = 0; i < DUMMIES; i++) session.addDummy(`boneco ${i + 1}`, 'red', dummyBrain(i));
+export function createSolo(map: GameMap, local: LocalInput, hooks: SessionHooks, character: number): Session {
+  const session = new HostSession(map, newSeed(), { name: 'você', character }, local, hooks, undefined, true);
+  for (let i = 0; i < DUMMIES; i++) session.addDummy(`boneco ${i + 1}`, 'red', DUMMY_LOOKS[i], dummyBrain(i));
   return session;
 }

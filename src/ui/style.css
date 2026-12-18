@@ -635,6 +635,60 @@ ul {
   transform-origin: 0 50%;
 }
 
+/* personagem */
+
+#wardrobe {
+  align-self: start;
+  width: min(980px, 100% - 64px);
+  margin: 32px;
+  padding: 28px 32px 32px;
+}
+
+#characters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 8px;
+  margin-top: 18px;
+}
+
+#characters label {
+  display: grid;
+  justify-items: center;
+  padding: 0 4px 8px;
+  background: var(--raised);
+  clip-path: var(--notch);
+  cursor: pointer;
+}
+
+#characters label:hover {
+  background: var(--raised-hover);
+}
+
+#characters label:has(:checked) {
+  background: var(--accent);
+  color: var(--ground);
+}
+
+#characters label:has(:focus-visible) {
+  outline: 3px solid var(--text);
+  outline-offset: -4px;
+}
+
+#characters input {
+  position: absolute;
+  opacity: 0;
+}
+
+#characters img {
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+#characters span {
+  font-size: 15px;
+  font-weight: 600;
+}
+
 /* opções e controles */
 
 .sheet {

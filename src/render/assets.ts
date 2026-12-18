@@ -8,13 +8,19 @@ import {
   TextureLoader,
 } from 'three';
 import { ARRAY_TEXTURES, POSTERS, SCREEN, type PictureMaterial } from './materials';
+import { CHARACTERS } from '../sim/characters';
 import { createScreenTexture } from './screen';
 
 const SIZE = 16;
+const SKIN_SIZE = 256;
+const SKIN_COLUMNS = 6;
+const VESTS = ['#2f62b8', '#b8302c'];
 
 export interface Assets {
   /** Todas as texturas de bloco numa só, pra desenhar o mapa sem trocar de textura. */
   blocks: DataArrayTexture;
+  /** Uma camada por personagem, e no fim os coletes azul e vermelho. */
+  skins: DataArrayTexture;
   pictures: Map<PictureMaterial, MeshBasicMaterial>;
 }
 
@@ -31,22 +37,60 @@ async function loadPixels(url: string): Promise<Uint8ClampedArray> {
 
 async function loadBlocks(): Promise<DataArrayTexture> {
   const layers = await Promise.all(ARRAY_TEXTURES.map((name) => loadPixels(`/textures/${name}.png`)));
-  const data = new Uint8Array(SIZE * SIZE * 4 * layers.length);
+  const texture = toArrayTexture(layers, SIZE);
+  texture.wrapS = texture.wrapT = RepeatWrapping;
+  return texture;
+}
+
+/** Copia de cima pra baixo pra de baixo pra cima, que é como a placa de vídeo lê. */
+function toArrayTexture(layers: readonly Uint8ClampedArray[], size: number): DataArrayTexture {
+  const data = new Uint8Array(size * size * 4 * layers.length);
   layers.forEach((layer, i) => {
-    // A placa de vídeo lê de baixo pra cima.
-    for (let y = 0; y < SIZE; y++) {
-      const row = layer.subarray(y * SIZE * 4, (y + 1) * SIZE * 4);
-      data.set(row, (i * SIZE + (SIZE - 1 - y)) * SIZE * 4);
+    for (let y = 0; y < size; y++) {
+      data.set(layer.subarray(y * size * 4, (y + 1) * size * 4), (i * size + (size - 1 - y)) * size * 4);
     }
   });
-  const texture = new DataArrayTexture(data, SIZE, SIZE, layers.length);
-  texture.wrapS = texture.wrapT = RepeatWrapping;
+  const texture = new DataArrayTexture(data, size, size, layers.length);
   texture.magFilter = NearestFilter;
   texture.minFilter = NearestMipmapLinearFilter;
   texture.generateMipmaps = true;
   texture.anisotropy = 2;
   texture.needsUpdate = true;
   return texture;
+}
+
+/** Os dois algarismos das costas, em quadradinhos de 5 por 7. */
+const DIGITS = [['01110', '10000', '10000', '11110', '10001', '10001', '01110'], ['11111', '00001', '00010', '00100', '01000', '01000', '01000']];
+
+function drawVest(context: CanvasRenderingContext2D, color: string): Uint8ClampedArray {
+  context.fillStyle = color;
+  context.fillRect(0, 0, SKIN_SIZE, SKIN_SIZE);
+  context.fillStyle = 'rgb(255 255 255 / 0.9)';
+  context.fillRect(0, SKIN_SIZE - 22, SKIN_SIZE, 10);
+  const cell = 17;
+  DIGITS.forEach((rows, digit) => {
+    rows.forEach((row, y) => {
+      [...row].forEach((on, x) => {
+        if (on === '1') context.fillRect(36 + digit * cell * 6 + x * cell, 50 + y * cell, cell, cell);
+      });
+    });
+  });
+  return context.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE).data;
+}
+
+async function loadSkins(): Promise<DataArrayTexture> {
+  const image = new Image();
+  image.src = '/characters/skins.webp';
+  await image.decode();
+  const canvas = Object.assign(document.createElement('canvas'), { width: SKIN_SIZE, height: SKIN_SIZE });
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  const layers = CHARACTERS.map((_, i) => {
+    const column = i % SKIN_COLUMNS;
+    const row = Math.floor(i / SKIN_COLUMNS);
+    context.drawImage(image, -column * SKIN_SIZE, -row * SKIN_SIZE);
+    return context.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE).data;
+  });
+  return toArrayTexture([...layers, ...VESTS.map((color) => drawVest(context, color))], SKIN_SIZE);
 }
 
 export async function loadAssets(): Promise<Assets> {
@@ -56,12 +100,13 @@ export async function loadAssets(): Promise<Assets> {
     texture.colorSpace = SRGBColorSpace;
     return texture;
   };
-  const [blocks, ...posters] = await Promise.all([
+  const [blocks, skins, ...posters] = await Promise.all([
     loadBlocks(),
+    loadSkins(),
     ...POSTERS.map((name) => load(`/posters/${name}.jpg`)),
   ]);
   const pictures = new Map<PictureMaterial, MeshBasicMaterial>();
   POSTERS.forEach((name, i) => pictures.set(name, new MeshBasicMaterial({ map: posters[i], color: '#d8d8d8' })));
   pictures.set(SCREEN, new MeshBasicMaterial({ map: createScreenTexture() }));
-  return { blocks, pictures };
+  return { blocks, skins, pictures };
 }

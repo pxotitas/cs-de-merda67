@@ -2,10 +2,11 @@ import type { Team } from '../map/types';
 import type { HitEvent, HurtEvent, KillEvent, ShotEvent, Surface } from '../combat/events';
 import type { CombatState } from '../sim/combat';
 import type { PlayerInput, PlayerState } from '../sim/types';
+import { cleanCharacter } from '../sim/characters';
 import type { Loadout, Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 export const SNAPSHOT_TICKS = 2;
@@ -14,6 +15,7 @@ export interface Member {
   id: number;
   name: string;
   team: Team;
+  character: number;
   /** Já entrou no mapa, ou ainda está no menu. */
   playing: boolean;
   ping: number;
@@ -28,8 +30,8 @@ export interface Command {
   pitch: number;
 }
 
-export type Hello = { type: 'hello'; version: number; name: string };
-export type ClientEvent = Hello | { type: 'team' } | { type: 'loadout'; loadout: Loadout };
+export type Hello = { type: 'hello'; version: number; name: string; character: number };
+export type ClientEvent = Hello | { type: 'team' } | { type: 'loadout'; loadout: Loadout } | { type: 'character'; character: number };
 export type HostEvent =
   | ({ type: 'kill' } & KillEvent)
   | { type: 'welcome'; id: number; epoch: number; map: string; seed: number; members: Member[] }
@@ -234,7 +236,7 @@ export function readCommands(data: unknown): { epoch: number; ping: number; seen
 
 export function readHello(data: unknown): Hello | null {
   if (!isRecord(data) || data.type !== 'hello' || typeof data.version !== 'number') return null;
-  return { type: 'hello', version: data.version, name: cleanName(data.name) };
+  return { type: 'hello', version: data.version, name: cleanName(data.name), character: cleanCharacter(data.character) };
 }
 
 export function readSnapshot(data: unknown): Snapshot | null {

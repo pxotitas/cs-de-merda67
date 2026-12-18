@@ -2,7 +2,7 @@ import { traceShot, type Target } from '../combat/trace';
 import type { GameMap } from '../map/types';
 import { createWorld } from '../map/world';
 import { Interpolation, type RemoteView } from '../net/interpolation';
-import { packCommand, SNAPSHOT_TICKS, unpackSelf, unpackShot, type Command, type CommandMessage, type Member, type Snapshot } from '../net/protocol';
+import { packCommand, SNAPSHOT_TICKS, unpackSelf, unpackShot, type ClientEvent, type Command, type CommandMessage, type Member, type Snapshot } from '../net/protocol';
 import { createCombat, type CombatState, type Shot } from '../sim/combat';
 import { PLAYER, TICK } from '../sim/config';
 import { createPlayer } from '../sim/player';
@@ -50,7 +50,7 @@ export class ClientSession implements Session {
     private readonly local: LocalInput,
     private readonly hooks: SessionHooks,
     private readonly send: (message: CommandMessage) => void,
-    private readonly sendLoadout: (loadout: Loadout) => void = () => {},
+    private readonly tell: (event: ClientEvent) => void = () => {},
     private readonly now: () => number = () => performance.now() / 1000,
   ) {
     this.members = members;
@@ -70,7 +70,11 @@ export class ClientSession implements Session {
   }
 
   arm(loadout: Loadout): void {
-    this.sendLoadout(loadout);
+    this.tell({ type: 'loadout', loadout });
+  }
+
+  dress(character: number): void {
+    this.tell({ type: 'character', character });
   }
 
   advance(dt: number): void {

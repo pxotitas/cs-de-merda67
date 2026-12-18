@@ -1,10 +1,10 @@
-import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Vector3, type ShaderMaterial, type Sprite } from 'three';
+import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Vector3, type DataArrayTexture, type ShaderMaterial, type Sprite } from 'three';
 import type { Team } from '../map/types';
 import type { RemoteView } from '../net/interpolation';
 import type { Member } from '../net/protocol';
 import { PLAYER } from '../sim/config';
-import { createAvatarGeometry } from './avatarModel';
 import { AvatarRig } from './avatarRig';
+import { characterGeometry } from './characterModel';
 import { createBlockMaterial, setShadowSampling, type Lighting } from './blockMaterial';
 import { modelOf, weaponGeometry } from './weaponMesh';
 import { createNameTag, disposeNameTag } from './nameTag';
@@ -20,7 +20,7 @@ interface Avatar {
   shadow: Mesh;
   rig: AvatarRig;
   tag: Sprite;
-  /** Muda quando o nome ou o time mudam. */
+  /** Muda quando o nome, o time ou o personagem mudam. */
   look: string;
   team: Team;
   weapon: number;
@@ -32,13 +32,12 @@ interface Avatar {
 export class Avatars {
   readonly group = new Group();
   private readonly avatars = new Map<number, Avatar>();
-  private readonly geometries = { blue: createAvatarGeometry('blue'), red: createAvatarGeometry('red') };
   private readonly blob = new CircleGeometry(0.36, 10).rotateX(-Math.PI / 2);
   private readonly blobMaterial = new MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.3, depthWrite: false });
   private readonly gunMaterial: ShaderMaterial;
   private shadows = true;
 
-  constructor(private readonly lighting: Lighting) {
+  constructor(private readonly lighting: Lighting, private readonly skins: DataArrayTexture) {
     this.gunMaterial = createBlockMaterial(lighting, { world: true });
   }
 
@@ -57,11 +56,11 @@ export class Avatars {
     return new Vector3(0, y, z).applyMatrix4(avatar.gun.matrixWorld);
   }
 
-  private create(look: string, { name, team }: Member): Avatar {
+  private create(look: string, { name, team, character }: Member): Avatar {
     const rig = new AvatarRig();
-    const material = createBlockMaterial(this.lighting, { world: true, bones: rig.matrices });
+    const material = createBlockMaterial(this.lighting, { world: true, bones: rig.matrices, textures: this.skins });
     setShadowSampling(material, this.shadows);
-    const body = new Mesh(this.geometries[team], material);
+    const body = new Mesh(characterGeometry(character, team), material);
     const gun = new Mesh(undefined, this.gunMaterial);
     gun.matrixAutoUpdate = false;
     body.add(gun);
@@ -87,14 +86,14 @@ export class Avatars {
     for (const id of [...this.avatars.keys()]) this.remove(id);
   }
 
-  update(views: readonly RemoteView[], members: readonly Member[], ownTeam: Team, eye: Vector3, forward: Vector3, dt: number): void {
+  update(views: readonly RemoteView[], members: readonly Member[], own: { id: number; team: Team }, eye: Vector3, forward: Vector3, dt: number): void {
     const present = new Set(views.map((view) => view.id));
     for (const id of [...this.avatars.keys()]) if (!present.has(id)) this.remove(id);
 
     for (const view of views) {
       const member = members.find((m) => m.id === view.id);
       if (!member) continue;
-      const look = `${member.team}:${member.name}`;
+      const look = `${member.team}:${member.character}:${member.name}`;
       let avatar = this.avatars.get(view.id);
       if (avatar?.look !== look) {
         this.remove(view.id);
@@ -118,7 +117,7 @@ export class Avatars {
       shadow.visible = view.grounded && !view.dead;
       tag.position.y = (view.crouched ? PLAYER.crouchHeight : PLAYER.height) + 0.16;
       const to = new Vector3(view.x, view.y + 1, view.z).sub(eye);
-      tag.visible = !view.dead && (member.team === ownTeam || to.normalize().dot(forward) > AIM_COSINE);
+      tag.visible = !view.dead && view.id !== own.id && (member.team === own.team || to.normalize().dot(forward) > AIM_COSINE);
     }
   }
 

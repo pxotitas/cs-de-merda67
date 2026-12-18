@@ -34,7 +34,7 @@ function connect(map = vila, { delay, jitter = 0, loss = 0 }: Network, guest: Lo
   };
 
   const hostKeys: Partial<PlayerInput> = {};
-  const host = new HostSession(map, 1, 'host', { read: () => ({ input: { ...idle, ...hostKeys }, pitch: 0 }) }, quiet, {
+  const host = new HostSession(map, 1, { name: 'host', character: 0 }, { read: () => ({ input: { ...idle, ...hostKeys }, pitch: 0 }) }, quiet, {
     onSnapshot: (forMember) => {
       const snapshot = forMember(member.id);
       if (snapshot) post(snapshot, (data) => client.receive(readSnapshot(data)!));
@@ -163,7 +163,7 @@ describe('tiro pela rede', () => {
 
 describe('o host não confia em ninguém', () => {
   it('mandar entradas demais não deixa andar mais rápido', () => {
-    const host = new HostSession(vila, 1, 'host', keys({}), quiet);
+    const host = new HostSession(vila, 1, { name: 'host', character: 0 }, keys({}), quiet);
     const { id } = host.addMember('apressado');
     let seq = 0;
     for (let tick = 0; tick < 120; tick++) {
@@ -192,7 +192,7 @@ describe('o host não confia em ninguém', () => {
   });
 
   it('divide os times e enche em 10', () => {
-    const host = new HostSession(vila, 1, 'host', keys({}), quiet);
+    const host = new HostSession(vila, 1, { name: 'host', character: 0 }, keys({}), quiet);
     for (let i = 0; i < 9; i++) host.addMember(`p${i}`);
     expect(host.members.filter((m) => m.team === 'red')).toHaveLength(5);
     expect(host.isFull).toBe(true);

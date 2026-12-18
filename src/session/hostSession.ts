@@ -85,7 +85,7 @@ export class HostSession implements Session {
   constructor(
     readonly map: GameMap,
     readonly seed: number,
-    name: string,
+    self: { name: string; character: number },
     private readonly local: LocalInput,
     private readonly hooks: SessionHooks,
     private readonly output: HostOutput = { onSnapshot: () => {}, onKill: () => {} },
@@ -94,7 +94,7 @@ export class HostSession implements Session {
   ) {
     this.world = createWorld(map);
     this.referee = new Referee(this.world);
-    this.seats.set(0, this.createSeat(0, name));
+    this.seats.set(0, this.createSeat(0, self.name, self.character));
     const spawn = pickSpawn(map, 'blue', []);
     this.before = createPlayer(spawn.x, spawn.y, spawn.z);
   }
@@ -121,11 +121,11 @@ export class HostSession implements Session {
     return this.seats.size >= MAX_PLAYERS;
   }
 
-  private createSeat(id: number, name: string): Seat {
+  private createSeat(id: number, name: string, character: number): Seat {
     const count = (team: Team) => this.members.filter((m) => m.team === team).length;
     const team = count('red') < count('blue') ? 'red' : 'blue';
     return {
-      member: { id, name, team, playing: false, ping: 0, kills: 0, deaths: 0 },
+      member: { id, name, team, character, playing: false, ping: 0, kills: 0, deaths: 0 },
       state: null,
       combat: createCombat(DEFAULT_LOADOUT),
       loadout: DEFAULT_LOADOUT,
@@ -144,15 +144,15 @@ export class HostSession implements Session {
     };
   }
 
-  addMember(name: string): Member {
+  addMember(name: string, character = 0): Member {
     const id = this.nextId++;
-    const seat = this.createSeat(id, name);
+    const seat = this.createSeat(id, name, character);
     this.seats.set(id, seat);
     return seat.member;
   }
 
-  addDummy(name: string, team: Team, brain: Brain): void {
-    const seat = this.seats.get(this.addMember(name).id)!;
+  addDummy(name: string, team: Team, character: number, brain: Brain): void {
+    const seat = this.seats.get(this.addMember(name, character).id)!;
     seat.member.team = team;
     seat.brain = brain;
     this.spawn(seat);
@@ -168,7 +168,7 @@ export class HostSession implements Session {
     this.nextId = previous.nextId;
     this.seats.clear();
     for (const [id, { member, loadout }] of previous.seats) {
-      const seat = this.createSeat(id, member.name);
+      const seat = this.createSeat(id, member.name, member.character);
       seat.member = { ...member, playing: false, kills: 0, deaths: 0 };
       seat.loadout = loadout;
       this.seats.set(id, seat);
@@ -185,6 +185,15 @@ export class HostSession implements Session {
 
   arm(loadout: Loadout): void {
     this.setLoadout(this.selfId, loadout);
+  }
+
+  dress(character: number): void {
+    this.setCharacter(this.selfId, character);
+  }
+
+  setCharacter(id: number, character: number): void {
+    const seat = this.seats.get(id);
+    if (seat) seat.member.character = character;
   }
 
   setLoadout(id: number, loadout: Loadout): void {

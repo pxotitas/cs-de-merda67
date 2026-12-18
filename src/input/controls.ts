@@ -16,7 +16,7 @@ const ALT = 'mouse2';
 
 /** O resto do teclado fica livre: F5, F11, volume, atalhos do sistema. */
 const GAME_KEYS = new Set([
-  ...['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'KeyR', 'KeyQ', 'KeyB', 'Space', 'ShiftLeft', 'Tab', 'Slash', 'Quote'],
+  ...['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'KeyR', 'KeyQ', 'KeyB', 'Space', 'ShiftLeft', 'AltLeft', 'Tab', 'Slash', 'Quote'],
   ...SPRINT_KEYS,
   ...SLOT_KEYS,
 ]);
@@ -30,6 +30,7 @@ export class Controls implements LocalInput {
   /** Corrida ligada. Desliga sozinha ao parar de andar ou ficar sem fôlego. */
   sprint = false;
   onArsenal = () => {};
+  onCamera = () => {};
   private readonly keys = new Set<string>();
   /** Apertos desde o último tick, pra clique rápido não se perder entre dois ticks. */
   private readonly pressed = new Set<string>();
@@ -41,11 +42,12 @@ export class Controls implements LocalInput {
   constructor(private readonly canvas: HTMLCanvasElement) {
     addEventListener('keydown', (e) => {
       if (!this.locked) return;
-      if (!GAME_KEYS.has(e.code) || e.metaKey || e.altKey) return;
+      if (!GAME_KEYS.has(e.code) || e.metaKey) return;
       e.preventDefault();
       if (e.repeat) return;
       if (e.code === 'Space') this.jumpTicks = JUMP_BUFFER;
       if (SPRINT_KEYS.has(e.code)) this.sprint = !this.sprint;
+      if (e.code === 'AltLeft') this.onCamera();
       if (e.code === 'KeyB') this.onArsenal();
       this.press(e.code);
     });

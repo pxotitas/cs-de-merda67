@@ -47,7 +47,7 @@ export class CombatPresenter implements CombatHooks {
     const own = shooter === this.view().selfId;
     const { slot, sound, pitch } = WEAPONS[weapon];
     const [gain, reach] = LOUDNESS[sound];
-    const from = own ? this.ownMuzzle() : this.stage.avatars.fire(shooter);
+    const from = this.stage.avatars.fire(shooter) ?? (own ? this.ownMuzzle() : null);
     if (own) this.stage.viewModel.fire(weapon);
     if (!from) return;
     this.audio.play(sound, { gain, pitch: pitch * (0.97 + Math.random() * 0.06), reach, at: own ? undefined : from });

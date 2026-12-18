@@ -14,7 +14,7 @@ import { currentWeapon, type CombatState } from '../sim/combat';
 import { RUN_SPEED, SPRINT, TICK_RATE } from '../sim/config';
 import type { PlayerState } from '../sim/types';
 import type { WeaponKind } from '../sim/weapons';
-import { createArmGeometry } from './arms';
+import { armGeometry } from './characterModel';
 import { modelOf, weaponGeometry } from './weaponMesh';
 
 type Pose = readonly [x: number, y: number, z: number];
@@ -38,6 +38,8 @@ export class ViewModel {
   private readonly right: Mesh;
   private readonly left: Mesh;
   private readonly flash = new Group();
+  /** Desligado em segunda e terceira pessoa. */
+  visible = true;
   private weapon = -1;
   private stride = 0;
   private run = 0;
@@ -50,11 +52,11 @@ export class ViewModel {
   private sway = { x: 0, y: 0 };
   private lastLook = { yaw: 0, pitch: 0 };
 
-  constructor(material: ShaderMaterial) {
-    const arm = createArmGeometry();
+  constructor(material: ShaderMaterial, skin: ShaderMaterial) {
+    const arm = armGeometry(0);
     this.gun = new Mesh(undefined, material);
-    this.right = new Mesh(arm, material);
-    this.left = new Mesh(arm, material);
+    this.right = new Mesh(arm, skin);
+    this.left = new Mesh(arm, skin);
     this.left.scale.x = -1;
     const glow = new MeshBasicMaterial({ color: '#ffd873', side: DoubleSide });
     for (const angle of [0, Math.PI / 3, (Math.PI * 2) / 3]) this.flash.add(new Mesh(new PlaneGeometry(0.13, 0.035).rotateZ(angle), glow));
@@ -62,6 +64,12 @@ export class ViewModel {
     this.gun.add(this.flash);
     this.rig.add(this.gun, this.right, this.left);
     this.scene.add(this.rig);
+  }
+
+  /** Os braços usam a roupa do personagem escolhido. */
+  wear(character: number): void {
+    this.right.geometry.dispose();
+    this.right.geometry = this.left.geometry = armGeometry(character);
   }
 
   /** Chamado a cada tiro do jogador daqui. */
@@ -94,7 +102,7 @@ export class ViewModel {
   update(player: PlayerState, combat: CombatState, look: { yaw: number; pitch: number }, dt: number): void {
     const weapon = currentWeapon(combat);
     this.hold(combat.loadout[combat.slot]);
-    this.rig.visible = combat.health > 0 && combat.zoom === 0;
+    this.rig.visible = this.visible && combat.health > 0 && combat.zoom === 0;
 
     const ease = (speed: number) => 1 - Math.exp(-speed * dt);
     const speed = Math.hypot(player.vx, player.vz);

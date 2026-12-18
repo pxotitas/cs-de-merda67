@@ -12,6 +12,7 @@ import { BackgroundTicker } from './net/ticker';
 import { loadAssets } from './render/assets';
 import { PlayerCamera } from './render/playerCamera';
 import { AutoScale } from './render/resolution';
+import { placeCamera, VIEWPOINTS, type Viewpoint } from './render/viewpoint';
 import { setScreenPlaying } from './render/screen';
 import { Stage } from './render/stage';
 import type { Room, RoomEvents } from './session/room';
@@ -21,6 +22,7 @@ import { createSolo } from './session/solo';
 import { playStepSounds } from './stepSounds';
 import { Arsenal } from './ui/arsenal';
 import { CombatFeedback } from './ui/combatFeedback';
+import { Wardrobe } from './ui/wardrobe';
 import { DebugPanel } from './ui/debug';
 import { find } from './ui/dom';
 import { Hud } from './ui/hud';
@@ -65,11 +67,12 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const controls = new Controls(canvas);
   const playerCamera = new PlayerCamera();
   const debug = new DebugPanel();
-  const icons = stage.drawWeaponIcons();
-  const hud = new Hud(icons);
-  const arsenal = new Arsenal(icons);
+  const icons = stage.drawIcons();
+  const hud = new Hud(icons.weapons);
+  const arsenal = new Arsenal(icons.weapons);
+  const wardrobe = new Wardrobe(icons.characters);
   const scoreboard = new Scoreboard();
-  const feedback = new CombatFeedback(icons);
+  const feedback = new CombatFeedback(icons.weapons);
   const radar = new Radar();
   const antialiasAtStart = settings.antialias;
 
@@ -81,6 +84,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   let advancedAt = performance.now();
   let openArsenal = false;
   let others: readonly RemoteView[] = [];
+  let viewpoint: Viewpoint = 'primeira';
 
   const presenter = new CombatPresenter(stage, audio, feedback, () => ({
     selfId: session.selfId,
@@ -122,9 +126,33 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     stage.setZoom(zoom);
     stage.viewModel.update(player, combat, controls.look, dt);
     const forward = camera.getWorldDirection(camera.position.clone());
-    stage.avatars.update(others, session.members, ownTeam(), camera.position, forward, dt);
+    // Com a luneta, a câmera volta pros olhos: de fora não dá pra mirar longe.
+    const shown = combat.zoom > 0 ? 'primeira' : viewpoint;
+    stage.viewModel.visible = shown === 'primeira';
+    placeCamera(camera, shown, session.world);
+    const bodies = shown === 'primeira' ? others : [...others, ownBody()];
+    stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt);
     stage.effects.update(dt);
     stage.render(true);
+  }
+
+  /** O próprio jogador, como os outros o veem. Só aparece em segunda e terceira pessoa. */
+  function ownBody(): RemoteView {
+    const { before, player, alpha, correction, combat, selfId } = session;
+    const mix = (axis: 'x' | 'y' | 'z') => before[axis] + (player[axis] - before[axis]) * alpha + correction[axis];
+    return {
+      id: selfId,
+      x: mix('x'),
+      y: mix('y'),
+      z: mix('z'),
+      yaw: controls.look.yaw,
+      pitch: controls.look.pitch,
+      speed: Math.hypot(player.vx, player.vz),
+      grounded: player.grounded,
+      crouched: player.crouched,
+      dead: combat.health <= 0,
+      weapon: combat.loadout[combat.slot],
+    };
   }
 
   const self = () => session.members.find((member) => member.id === session.selfId);
@@ -209,7 +237,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   function goHome(): void {
     started = false;
     backToFullscreen = isFullscreen();
-    if (!room) useSession(createSolo(session.map, controls, hooks));
+    if (!room) useSession(createSolo(session.map, controls, hooks, wardrobe.character));
     refreshLoop();
     menu.setState('home');
   }
@@ -268,6 +296,14 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   }
 
   arsenal.onChange = (loadout) => session.arm(loadout);
+  stage.viewModel.wear(wardrobe.character);
+  wardrobe.onChange = (character) => {
+    stage.viewModel.wear(character);
+    session.dress(character);
+  };
+  controls.onCamera = () => {
+    viewpoint = VIEWPOINTS[(VIEWPOINTS.indexOf(viewpoint) + 1) % VIEWPOINTS.length];
+  };
   controls.onArsenal = () => {
     openArsenal = true;
     document.exitPointerLock();
@@ -279,12 +315,12 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   return {
     loadMap(map) {
       if (room) room.changeMap(map);
-      else useSession(createSolo(map, controls, hooks));
+      else useSession(createSolo(map, controls, hooks, wardrobe.character));
     },
     play,
     leave: goHome,
-    createRoom: async (map, name) => enterRoom((await network()).hostRoom(map, name, controls, hooks, roomEvents)),
-    joinRoom: async (code, name) => enterRoom((await network()).joinRoom(code, name, controls, hooks, roomEvents)),
+    createRoom: async (map, name) => enterRoom((await network()).hostRoom(map, { name, character: wardrobe.character }, controls, hooks, roomEvents)),
+    joinRoom: async (code, name) => enterRoom((await network()).joinRoom(code, { name, character: wardrobe.character }, controls, hooks, roomEvents)),
     leaveRoom: closeRoom,
     switchTeam: () => room?.switchTeam(),
     kick: (id) => room?.kick(id),
