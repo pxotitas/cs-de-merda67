@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "headers": [
     {
-      "source": "/(textures|characters|ui|sky|sounds|maps|posters|video|icons)/(.*)",
+      "source": "/(textures|textures-hd|characters|ui|sky|sounds|maps|posters|video|icons)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

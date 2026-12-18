@@ -1,6 +1,6 @@
 import { Fog, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import type { GameMap } from '../map/types';
-import type { Assets } from './assets';
+import { loadBlocks, type Assets, type Detail } from './assets';
 import { Avatars } from './avatars';
 import { Backdrop } from './backdrop';
 import { applyAtmosphere, createBlockMaterial, createLighting, fogFor, applyLook } from './blockMaterial';
@@ -49,6 +49,7 @@ export class Stage {
     private readonly assets: Assets,
     antialias: boolean,
     private resolution: ResolutionOptions,
+    private detail: Detail,
   ) {
     this.renderer = new WebGLRenderer({ canvas, antialias, alpha: false, stencil: false, powerPreference: 'high-performance' });
     this.renderer.autoClear = false;
@@ -154,7 +155,7 @@ export class Stage {
   }
 
   setLook({ graphics, shadows, pirate: fried }: { graphics: Graphics; shadows: boolean; pirate: boolean }): void {
-    const { shadowSize, shadowTaps, anisotropy, wind } = QUALITY[graphics];
+    const { detail, shadowSize, shadowTaps, anisotropy, wind } = QUALITY[graphics];
     const look = { shadows, shadowTaps, wind, fried };
     const { solid, cutout, outer } = this.materials;
     for (const material of [solid, cutout]) applyLook(material, look);
@@ -162,6 +163,7 @@ export class Stage {
     this.viewModel.setLook({ ...look, shadows: false });
     this.avatars.setLook(look);
     this.backdrop.setFried(fried);
+    if (detail !== this.detail) void this.changeDetail(detail, anisotropy);
     for (const texture of [this.assets.blocks, this.assets.skins]) {
       if (texture.anisotropy === anisotropy) continue;
       texture.anisotropy = anisotropy;
@@ -171,6 +173,16 @@ export class Stage {
     this.shadow.resize(shadowSize);
     this.lighting.shadowMap.value = this.shadow.texture;
     this.castShadow();
+  }
+
+  /** Baixa as outras texturas e troca quando chegam. Se a rede falhar, fica como estava. */
+  private async changeDetail(detail: Detail, anisotropy: number): Promise<void> {
+    this.detail = detail;
+    const blocks = await loadBlocks(detail).catch(() => null);
+    if (!blocks || detail !== this.detail) return;
+    blocks.anisotropy = anisotropy;
+    this.assets.blocks.dispose();
+    this.assets.blocks = this.lighting.blocks.value = blocks;
   }
 
   private castShadow(): void {

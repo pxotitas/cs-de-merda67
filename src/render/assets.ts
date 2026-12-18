@@ -12,7 +12,9 @@ import { ARRAY_TEXTURES, POSTERS, SCREEN, type PictureMaterial } from './materia
 import { CHARACTERS } from '../sim/characters';
 import { createScreenTexture } from './screen';
 
-const SIZE = 16;
+/** Lado das texturas: as originais, e as pintadas por cima delas. */
+const SIZE = { normal: 16, hd: 64 };
+export type Detail = keyof typeof SIZE;
 const SKIN_SIZE = 256;
 const SKIN_COLUMNS = 6;
 const VESTS = ['#2f62b8', '#b8302c'];
@@ -27,20 +29,22 @@ export interface Assets {
   moon: Texture;
 }
 
-async function loadPixels(url: string): Promise<Uint8ClampedArray> {
+async function loadPixels(url: string, size: number): Promise<Uint8ClampedArray> {
   const image = new Image();
   image.src = url;
   await image.decode();
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = SIZE;
+  canvas.width = canvas.height = size;
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
   context.drawImage(image, 0, 0);
-  return context.getImageData(0, 0, SIZE, SIZE).data;
+  return context.getImageData(0, 0, size, size).data;
 }
 
-async function loadBlocks(): Promise<DataArrayTexture> {
-  const layers = await Promise.all(ARRAY_TEXTURES.map((name) => loadPixels(`/textures/${name}.png`)));
-  const texture = toArrayTexture(layers, SIZE);
+export async function loadBlocks(detail: Detail): Promise<DataArrayTexture> {
+  const size = SIZE[detail];
+  const folder = detail === 'hd' ? 'textures-hd' : 'textures';
+  const layers = await Promise.all(ARRAY_TEXTURES.map((name) => loadPixels(`/${folder}/${name}.png`, size)));
+  const texture = toArrayTexture(layers, size);
   texture.wrapS = texture.wrapT = RepeatWrapping;
   return texture;
 }
@@ -96,7 +100,7 @@ async function loadSkins(): Promise<DataArrayTexture> {
   return toArrayTexture([...layers, ...VESTS.map((color) => drawVest(context, color))], SKIN_SIZE);
 }
 
-export async function loadAssets(): Promise<Assets> {
+export async function loadAssets(detail: Detail): Promise<Assets> {
   const loader = new TextureLoader();
   const load = async (url: string) => {
     const texture = await loader.loadAsync(url);
@@ -104,7 +108,7 @@ export async function loadAssets(): Promise<Assets> {
     return texture;
   };
   const [blocks, skins, sun, moon, ...posters] = await Promise.all([
-    loadBlocks(),
+    loadBlocks(detail),
     loadSkins(),
     loader.loadAsync('/sky/sun.webp'),
     loader.loadAsync('/sky/moon.webp'),

@@ -68,10 +68,10 @@ export interface App {
 
 export async function createApp(settings: Settings, menu: Menu, audio: GameAudio, events: AppEvents): Promise<App> {
   const canvas = find<HTMLCanvasElement>('#game');
-  const [assets] = await Promise.all([loadAssets(), audio.load()]);
+  const [assets] = await Promise.all([loadAssets(QUALITY[settings.graphics].detail), audio.load()]);
   const autoScale = new AutoScale();
   const resolution = () => ({ resolution: settings.resolution, stretch: settings.stretch, autoScale: autoScale.scale, supersample: QUALITY[settings.graphics].supersample });
-  const stage = new Stage(canvas, assets, settings.antialias, resolution());
+  const stage = new Stage(canvas, assets, settings.antialias, resolution(), QUALITY[settings.graphics].detail);
   const controls = new Controls(canvas);
   const playerCamera = new PlayerCamera();
   const debug = new DebugPanel();
