@@ -4,7 +4,12 @@
 
 Joguinho de tiro 3D que roda no navegador, feito pra jogar com os amigos. Visual de pixel art em formas variadas, sem instalar nada.
 
-![O mapa favela](public/maps/capa.jpg)
+![Tiroteio no mapa favela](public/maps/capa.jpg)
+
+| | |
+|---|---|
+| ![Tiroteio na neve](public/maps/neve.webp) | ![Tiroteio no estádio](public/maps/estadio.webp) |
+| ![Tiroteio na cidade](public/maps/cidade.webp) | ![Tiroteio nas torres](public/maps/torres.webp) |
 
 **Jogar:** https://shitty-fps.vercel.app
 
