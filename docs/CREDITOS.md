@@ -19,7 +19,11 @@ A licença pede que versões modificadas dessas texturas continuem em CC BY-SA 4
 
 ## Personagens (`public/characters`)
 
-[Blocky Characters](https://kenney.nl/assets/blocky-characters), de Kenney, em CC0. A malha está em `src/render/characterMesh.json`. As fantasias do extra são nossas, montadas em `src/render/trolls.ts`.
+[Blocky Characters](https://kenney.nl/assets/blocky-characters), de Kenney, em CC0. A malha está em `src/render/characterMesh.json`. As fantasias do extra são nossas, montadas em `src/render/trolls.ts`, e quatro usam um objeto dos kits abaixo.
+
+## Objetos e comida
+
+Carros, comidas, lápides, neve, canhão, móveis e enfeites são de [Kenney](https://kenney.nl), em CC0: Car Kit, Food Kit, Furniture Kit, Graveyard Kit, Holiday Kit, Pirate Kit, Castle Kit, Survival Kit, Watercraft Kit, City Kit Roads. Ficam em `src/pieces/kit.json` e `kitMesh.json`, convertidos por `scripts/build_kit.py` a partir do repositório [shorepine/kenney](https://github.com/shorepine/kenney). O trem, o pastel, o foguete e a flecha são nossos.
 
 ## Memes (`public/posters`, `public/video`, `public/sky`, `public/ui/ovelha.webp` e `kill_*`)
 
@@ -37,7 +41,7 @@ A licença pede que versões modificadas dessas texturas continuem em CC BY-SA 4
 
 ## Sons (`public/sounds`)
 
-Os da tabela são de [Kenney](https://kenney.nl), em CC0, convertidos pra MP3. Os outros (tiros, faca, recarga, acertos, impacto e passo) foram sintetizados pra este projeto, em MIT.
+Os da tabela são de [Kenney](https://kenney.nl), em CC0, convertidos pra MP3. Os outros (tiros, faca, recarga, acertos, impacto, passo e a ira do céu) foram sintetizados pra este projeto, em MIT.
 
 | Arquivos | Origem |
 |---|---|
@@ -45,7 +49,7 @@ Os da tabela são de [Kenney](https://kenney.nl), em CC0, convertidos pra MP3. O
 | `ambience`, `click` | [Starter Kit City Builder](https://github.com/KenneyNL/Starter-Kit-City-Builder) |
 | `ui_*` | [Interface Sounds](https://kenney.nl/assets/interface-sounds) |
 | `voice_*` | [Voiceover Pack: Fighter](https://kenney.nl/assets/voiceover-pack-fighter) e [Voiceover Pack](https://kenney.nl/assets/voiceover-pack) |
-| `eat`, `bow`, `jam`, `pickup`, `throw`, `unjam` | [RPG Audio](https://kenney.nl/assets/rpg-audio) |
+| `eat`, `bow`, `pickup`, `throw` | [RPG Audio](https://kenney.nl/assets/rpg-audio) |
 | `explosion`, `rocket` | [Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds) |
 | `flashbang`, `launcher` | Interface Sounds |
 | `round_*`, `match_over` | [Music Jingles](https://kenney.nl/assets/music-jingles) |

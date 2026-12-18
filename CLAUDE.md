@@ -39,7 +39,7 @@ src/input/      teclado, mouse e teclas customizáveis
 src/audio/      sons
 src/ui/         menu, sala, arsenal, opções, HUD, radar e painel do F3
 supabase/       banco e função de cadastro das contas
-scripts/        pintura das texturas de 64 px
+scripts/        pintura das texturas de 64 px e conversão dos modelos do Kenney
 tests/          testes de sim, tiro, mapa, peças e rede
 public/         texturas e sons
 ```
@@ -91,7 +91,7 @@ public/         texturas e sons
 - A lista `WEAPONS` viaja pela rede pela posição: arma nova entra no fim, e precisa de modelo em `src/render/weaponModels.ts` ou `oddModels.ts`. Personagem novo também entra no fim, em `TROLLS`.
 - Recuo e espalhamento saem de `stepCombat`, igual no host e no cliente. Nunca use `Math.random()` ali, senão o rastro mostra um tiro e o host julga outro.
 - Tecla nova de jogo entra em `src/input/bindings.ts`, nunca com código fixo em outro lugar.
-- As texturas já somam 64, que é o limite do shader.
+- Modelo sem textura usa o material `palette`: cor com nome em `src/render/palette.ts`, modelo pronto em `src/pieces/kit.json` e `kitMesh.json`. O kit não se edita à mão, sai de `scripts/build_kit.py`. A paleta cabe 256 cores.
 - O banco muda por arquivo novo em `supabase/migrations/`. Toda tabela nova precisa de RLS.
 - O menu não pode parar a partida numa sala. Sozinho ele pausa.
 - Peça a trava do mouse **antes** da tela cheia. Entrar em tela cheia gasta a permissão que o clique deu.

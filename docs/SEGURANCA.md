@@ -9,7 +9,7 @@ Nome, senha embaralhada pelo Supabase (a gente nunca vê), opções do jogo, ami
 | Proteção | Onde |
 |---|---|
 | Cada pessoa só lê e muda o que é dela (RLS em todas as tabelas) | `supabase/migrations/` |
-| Cadastro só pela função `signup`, que confere origem, nome, tamanho da senha e limite por IP | `supabase/functions/signup/` |
+| Cadastro só pela função `signup`, que confere origem, nome, tamanho da senha e limite por IP. O banco só aceita o usuário que ela anunciou no último minuto | `supabase/functions/signup/`, `0003_fix_signup_guard.sql` |
 | Adicionar amigo e pedir bilhete têm limite de tentativas | `limit_rate`, na migração 0001 |
 | Trocar a senha e apagar a conta pedem a senha atual | `src/account/client.ts` |
 | Apagar a conta apaga tudo dela | `on delete cascade` |

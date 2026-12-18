@@ -84,6 +84,13 @@ O telão toca `public/video/baldi.mp4`, sem som e só durante o jogo.
 
 Moita, cerca viva, mato, tapete e caminho no chão não têm colisão.
 
+### Modelos prontos e prédios
+
+- `prop` põe qualquer modelo de `src/pieces/kit.json` no mapa, com colisão calculada: `{ kind: 'prop', model: 'sofa', at: [0, 0, 0] }`. Pra trazer outro do Kenney, acrescente uma linha em `MODELS`, no `scripts/build_kit.py`, e rode o script.
+- `building` é prédio de fundo com janelas.
+- `awning` precisa de parede dos dois lados, ou de `legs: true`.
+- `tests/mapDetails.test.ts` reclama de peça flutuando, fio sem poste e porta que dá pra parede.
+
 ### Criar uma peça nova
 
 1. Copie um arquivo simples de `src/pieces/`, como `barrel.ts`.
@@ -106,7 +113,7 @@ PNG de 16×16 em `public/textures`, com bordas que se repetem sem emenda. Pra ad
 
 1. Salve o PNG com nome em `snake_case`.
 2. Coloque o nome em `src/render/materials.ts`: `BLOCK_TEXTURES` pra comum, `CUTOUT` pra transparente, `GLOWING` pra coisa que brilha.
-3. Se quiser três desenhos sorteados por bloco, salve também `nome_2` e `nome_3` e coloque o nome em `VARIED`. O total de arquivos não pode passar de 64, **e já está em 64**: textura nova só no lugar de outra.
+3. Se quiser três desenhos sorteados por bloco, salve também `nome_2` e `nome_3` e coloque o nome em `VARIED`. O total de camadas não pode passar de 256.
 4. Rode `python3 scripts/paint_textures.py` pra pintar a versão de 64 px, usada do gráfico médio pra cima.
 5. Registre a origem em `CREDITOS.md`.
 

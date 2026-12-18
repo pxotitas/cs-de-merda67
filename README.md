@@ -47,7 +47,7 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 | WASD | Andar |
 | Clique | Atirar |
 | Botão direito (segurando) | Mirar, ou golpe forte no corpo a corpo |
-| R | Recarregar, ou destravar a arma que pinou |
+| R | Recarregar |
 | 1 a 5 | Principal, secundária, corpo a corpo, granada e bugiganga |
 | G, F | Granada e bugiganga |
 | Q | Arma anterior |
@@ -64,7 +64,7 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 
 Quase todas dá pra trocar na página **controles**.
 
-- **Tiro:** mirar, parar e agachar fecham a mira. Cabeça vale quatro vezes mais. Às vezes a arma pina.
+- **Tiro:** mirar, parar e agachar fecham a mira. Cabeça vale quatro vezes mais.
 - **Peso:** arma pesada deixa lento. Na faca você corre mais, e nas gêmeas mais ainda.
 - **Rocket jump:** pule e atire o rojão no chão.
 - **Barris:** explodem, puxam os vizinhos e às vezes soltam munição, curativo ou granada.

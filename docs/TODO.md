@@ -56,14 +56,17 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] Dia e noite de 5 minutos, com sol e lua
 - [x] Kit de cinco: principal, secundária, corpo a corpo, granada e bugiganga
 - [x] Rojão com rocket jump, pasteleira, arco, gêmeas, chinelo, abacate, paparazzi, bombinha, marmita, gelo seco e mola
-- [x] Mirar segurando o botão direito, arma que pina e peso das armas
+- [x] Mirar segurando o botão direito e peso das armas
 - [x] Barris que explodem em cadeia e soltam coisas
 - [x] 16 mapas com tema, peças e comida próprios
 - [x] Rounds, tempo, mata-mata ou eliminação, e troca de mapa
 - [x] Contas, amigos e três tipos de sala, com revisão de segurança
+- [x] Modelos novos de carro, trem, comida, neve, lápide e das dez fantasias
+- [x] Testes que acham peça flutuando, fio sem poste e porta que dá pra parede
+- [x] Atirar no sol ou na lua deixa tudo vermelho e eles revidam
 - [ ] **Testar conta de verdade:** criar, sair, entrar em outro PC e ver se as opções vieram
 - [ ] **Testar amigos e sala pra amigos** com duas contas
-- [ ] **Equilibrar** as armas novas, a chance de pinar e o tamanho dos mapas, jogando em grupo. Números em `src/sim/weapons.ts` e `config.ts`
+- [ ] **Equilibrar** as armas novas, e o tamanho dos mapas, jogando em grupo. Números em `src/sim/weapons.ts` e `config.ts`
 - [ ] Logo definitiva no lugar da ovelha
 
 ## Fase 5: extras
