@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { collidersOf, partsOf, type Piece } from '../src/pieces';
 import { isFree } from '../src/sim/collision';
 import { PLAYER } from '../src/sim/config';
+import { traceWorld } from '../src/sim/hitscan';
 import { splitColliders } from '../src/sim/world';
 
-/** Uma peça de cada, como aparece nos mapas. */
+/** Uma peça de cada, como aparece nos mapas. O gol fica de fora: a rede é de atravessar. */
 const at = [0, 0, 0] as const;
 const PIECES: Piece[] = [
   { kind: 'awning', at: [0, 3, 0], size: [5, 3], cloth: 'wool_red' },
@@ -15,7 +16,6 @@ const PIECES: Piece[] = [
   ...(['cone', 'abobora', 'pinheiro', 'pinheiro-torto', 'treno', 'rena', 'presente', 'catapulta', 'balista', 'barco', 'bau', 'boia', 'sofa', 'privada', 'fogueira', 'barreira', 'obelisco'] as const).map((model): Piece => ({ kind: 'prop', at, model })),
   { kind: 'snowman', at },
   { kind: 'parasol', at, cloth: 'wool_red' },
-  { kind: 'goal', at },
   { kind: 'cannon', at },
   { kind: 'coffin', at },
   { kind: 'flag', at, cloth: 'wool_blue' },
@@ -102,5 +102,25 @@ function leaks(piece: Piece): string[] {
 describe('a câmera não entra em nenhuma peça', () => {
   it.each(PIECES.map((piece, i) => [`${piece.kind} ${i}`, piece] as const))('%s', (_, piece) => {
     expect(leaks(piece)).toEqual([]);
+  });
+});
+
+describe('vão é vão', () => {
+  const free = (piece: Piece, x: number, y: number, z: number, dx: number, dz: number) =>
+    traceWorld(splitColliders(collidersOf(piece)), { x, y, z, dx, dy: 0, dz }, 12) === 12;
+
+  it('dá pra atravessar a rede do gol, e a trave segura', () => {
+    const goal: Piece = { kind: 'goal', at };
+    expect(isFree(splitColliders(collidersOf(goal)).solid, 0, 0, 1.6, PLAYER.height)).toBe(true);
+    expect(free(goal, 1, 1, -5, 0, 1)).toBe(true);
+    expect(free(goal, 3, 1, -5, 0, 1)).toBe(false);
+  });
+
+  it.each(['sedan', 'taxi', 'jipe', 'kombi'] as const)('%s: o tiro passa rente à lataria e por cima do capô', (model) => {
+    const car: Piece = { kind: 'car', at, model };
+    expect(free(car, 0, 1, -5, 0, 1)).toBe(false);
+    // Atrás do retrovisor só tem ar.
+    expect(free(car, 0.96, 1.1, 1, 0, 1)).toBe(true);
+    expect(free(car, -5, 1.45, -2, 1, 0)).toBe(true);
   });
 });

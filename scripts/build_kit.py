@@ -4,6 +4,7 @@ As cores e as caixas de colisão vão pra src/pieces/kit.json, que abre junto co
 As malhas, bem maiores, vão pra src/pieces/kitMesh.json e baixam por trás.
 
 Uso: python3 scripts/build_kit.py <pasta 3d/ de https://github.com/shorepine/kenney>
+     python3 scripts/build_kit.py --caixas   refaz só a colisão, a partir das malhas já convertidas
 """
 import base64
 import json
@@ -59,6 +60,10 @@ PAINTED = {"sedan", "jipe", "kombi"}
 # Cores parecidas viram uma só, senão cada triângulo de uma face lisa sai de um tom.
 SAME_COLOR = 0.11
 LAYERS = 8
+# Nestes uma caixa por altura criaria parede no ar (retrovisor, capô, vão), então o comprimento também é fatiado.
+CARVED = {"sedan", "taxi", "jipe", "kombi", "catapulta", "balista", "canhao", "barco", "treno", "rena"}
+STRIPS = 14
+ALIKE = 0.07
 TYPES = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
@@ -185,6 +190,77 @@ def boxes(triangles):
     return [[round(float(v), 3) for v in b] for b in out]
 
 
+def slab_points(triangles, axis, low, high):
+    """Onde a superfície aparece entre dois planos: as pontas dos triângulos cortados por eles."""
+    inside = triangles[(triangles[:, :, axis].max(1) >= low) & (triangles[:, :, axis].min(1) <= high)]
+    out = []
+    for t in inside:
+        shape = list(t)
+        for side, limit in ((1, low), (-1, high)):
+            cut = []
+            for a, b in zip(shape, shape[1:] + shape[:1]):
+                da, db = side * (a[axis] - limit), side * (b[axis] - limit)
+                if da >= 0:
+                    cut.append(a)
+                if (da > 0 > db) or (da < 0 < db):
+                    cut.append(a + (b - a) * (da / (da - db)))
+            shape = cut
+        out += [np.array([shape[0], shape[i], shape[i + 1]]) for i in range(1, len(shape) - 1)]
+    return np.array(out)
+
+
+def carved_boxes(triangles):
+    """Caixas por altura e por fatia do comprimento, juntando as vizinhas parecidas."""
+    top = triangles[:, :, 1].max()
+    back, front = triangles[:, :, 2].min(), triangles[:, :, 2].max()
+    layers = []
+    for i in range(LAYERS):
+        y0, y1 = top * i / LAYERS, top * (i + 1) / LAYERS
+        layer = slab_points(triangles, 1, y0, y1)
+        row = []
+        for k in range(STRIPS if len(layer) else 0):
+            z0, z1 = (back + (front - back) * j / STRIPS for j in (k, k + 1))
+            strip = slab_points(layer, 2, z0, z1)
+            if not len(strip):
+                continue
+            x0, x1 = strip[:, :, 0].min(), strip[:, :, 0].max()
+            z0, z1 = strip[:, :, 2].min(), strip[:, :, 2].max()
+            last = row[-1] if row else None
+            if last and abs(last[0] - x0) < ALIKE and abs(last[1] - x1) < ALIKE and z0 - last[3] < 0.01:
+                row[-1] = [min(last[0], x0), max(last[1], x1), last[2], z1, y0, y1]
+            else:
+                row.append([x0, x1, z0, z1, y0, y1])
+        layers.append(row)
+    out = []
+    for row in layers:
+        for box in row:
+            under = next((b for b in out if abs(b[5] - box[4]) < 1e-6 and max(abs(p - q) for p, q in zip(b[:4], box[:4])) < ALIKE), None)
+            if under:
+                under[:4] = [min(under[0], box[0]), max(under[1], box[1]), min(under[2], box[2]), max(under[3], box[3])]
+                under[5] = box[5]
+            else:
+                out.append(list(box))
+    return [[round(float(v), 3) for v in b] for b in out]
+
+
+def collision(name, triangles):
+    return carved_boxes(triangles) if name in CARVED else boxes(triangles)
+
+
+def refresh_boxes():
+    folder = os.path.join(os.path.dirname(__file__), "..", "src", "pieces")
+    kit = json.load(open(os.path.join(folder, "kit.json")))
+    meshes = json.load(open(os.path.join(folder, "kitMesh.json")))
+    for name in sorted(CARVED):
+        mesh = meshes[name]
+        points = np.frombuffer(base64.b64decode(mesh["points"]), "<i2").reshape(-1, 3) * mesh["scale"]
+        corners = np.frombuffer(base64.b64decode(mesh["corners"]), "<u2")
+        kit["models"][name]["boxes"] = collision(name, points[corners].reshape(-1, 3, 3))
+        print(f"{name:12} {len(kit['models'][name]['boxes'])} caixas")
+    with open(os.path.join(folder, "kit.json"), "w") as f:
+        json.dump(kit, f, separators=(",", ":"))
+
+
 def pack(values, kind):
     return base64.b64encode(np.asarray(values, kind).tobytes()).decode()
 
@@ -219,7 +295,7 @@ def main(root):
         points, order = np.unique(np.round(triangles.reshape(-1, 3) / scale).astype(int), axis=0, return_inverse=True)
         models[name] = {
             "colors": slots,
-            "boxes": boxes(triangles),
+            "boxes": collision(name, triangles),
         }
         meshes[name] = {
             "scale": round(scale, 9),
@@ -236,4 +312,4 @@ def main(root):
     print(len(palette), "cores")
 
 
-main(sys.argv[1])
+refresh_boxes() if sys.argv[1] == "--caixas" else main(sys.argv[1])

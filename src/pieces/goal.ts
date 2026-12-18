@@ -1,7 +1,7 @@
 import { box, chamferBox } from './geometry';
 import type { Part, PieceKind, Placement } from './types';
 
-/** Gol de futebol. A bola entra vindo do norte. */
+/** Gol de futebol. A bola entra vindo do norte. Só a trave segura: rede é buraco, então gente e bala passam. */
 export interface Goal extends Placement {
   kind: 'goal';
 }
@@ -10,8 +10,6 @@ export const goal: PieceKind<Goal> = {
   colliders: () => [
     ...[-3, 3].map((x) => box(0.16, 2.3, 0.16, x)),
     box(6.16, 0.16, 0.16, 0, 2.24),
-    box(6, 2.2, 0.06, 0, 0, 1.6),
-    ...[-3, 3].map((x) => box(0.06, 2.2, 1.5, x, 0, 0.8)),
   ],
   build: () => [
     ...[-3, 3].map((x): Part => ({ geometry: chamferBox(0.14, 2.3, 0.14, 0.04, x), material: 'wool_white' })),
