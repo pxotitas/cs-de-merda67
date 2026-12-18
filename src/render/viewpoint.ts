@@ -10,6 +10,8 @@ const OFFSET: Record<Exclude<Viewpoint, 'primeira'>, readonly [back: number, lef
   terceira: [2.7, 0.95, 0.15],
   segunda: [2.3, 0.6, -0.25],
 };
+/** Mirando, a câmera chega no ombro. */
+const AIMING_SCALE = 0.55;
 /** Folga da parede, pra câmera não mostrar o lado de dentro dela. */
 const MARGIN = 0.22;
 
@@ -17,7 +19,7 @@ const MARGIN = 0.22;
  * Tira a câmera dos olhos: terceira pessoa fica nas costas, segunda fica na frente olhando pra cara.
  * Devolve a distância até os olhos, que encolhe com parede por perto.
  */
-export function placeCamera(camera: PerspectiveCamera, viewpoint: Viewpoint, world: World): number {
+export function placeCamera(camera: PerspectiveCamera, viewpoint: Viewpoint, world: World, aiming = 0): number {
   if (viewpoint === 'primeira') return 0;
   camera.updateMatrixWorld();
   if (viewpoint === 'segunda') {
@@ -25,7 +27,8 @@ export function placeCamera(camera: PerspectiveCamera, viewpoint: Viewpoint, wor
     camera.updateMatrixWorld();
   }
   const [back, left, up] = OFFSET[viewpoint];
-  const way = new Vector3(-left, up, back).applyQuaternion(camera.quaternion);
+  const closer = 1 - aiming * (1 - AIMING_SCALE);
+  const way = new Vector3(-left * closer, up, back * closer).applyQuaternion(camera.quaternion);
   const wanted = way.length();
   way.normalize();
   const { x, y, z } = camera.position;

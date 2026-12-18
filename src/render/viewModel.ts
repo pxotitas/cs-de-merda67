@@ -17,6 +17,7 @@ import type { PlayerState } from '../sim/types';
 import type { ShotSound, WeaponKind } from '../sim/weapons';
 import { applyLook, type Look } from './blockMaterial';
 import { armGeometry } from './characterModel';
+import { sightOf } from './sights';
 import { modelOf, weaponGeometry } from './weaponMesh';
 
 type Pose = readonly [x: number, y: number, z: number];
@@ -35,8 +36,11 @@ const REST: Record<WeaponKind, Pose> = {
 };
 const FLASH_TIME = 0.045;
 const SWING_TIME = 0.28;
-/** Mirando, a arma chega mais perto do ombro mas continua na direita: no meio ela tapa o alvo. */
-const AIM_POSE: Pose = [0.015, -0.005, 0.07];
+/** Distância do olho até a alça ao mirar. */
+const EYE_RELIEF = -0.3;
+/** O arco não tem alça: deita um pouco e a flecha aponta o alvo. */
+const BOW_POSE: Pose = [0.03, -0.12, -0.46];
+const BOW_ROLL = -0.7;
 /** Vira um pouco pro meio da tela, que é pra onde a bala vai. */
 const TOE_IN = 0.07;
 /** Estas não soltam clarão. */
@@ -50,6 +54,7 @@ export class ViewModel {
   private readonly gun: Mesh;
   private readonly right: Mesh;
   private readonly left: Mesh;
+  private readonly sight: Mesh;
   private readonly flash = new Group();
   /** Desligado em segunda e terceira pessoa. */
   visible = true;
@@ -70,6 +75,8 @@ export class ViewModel {
   constructor(private readonly material: ShaderMaterial, private readonly skin: ShaderMaterial) {
     const arm = armGeometry(0);
     this.gun = new Mesh(undefined, material);
+    this.sight = new Mesh(undefined, material);
+    this.gun.add(this.sight);
     this.right = new Mesh(arm, skin);
     this.left = new Mesh(arm, skin);
     this.left.scale.x = -1;
@@ -108,13 +115,21 @@ export class ViewModel {
     renderer.render(this.scene, this.camera);
   }
 
+  /** Já está olhando pela alça: a cruz da tela pode sumir. */
+  get sighted(): boolean {
+    return this.visible && this.sight.visible && this.aim > 0.6;
+  }
+
   private hold(weapon: number): void {
     if (weapon === this.weapon) return;
     this.weapon = weapon;
     this.gun.geometry = weaponGeometry(weapon);
     const [y, z] = modelOf(weapon).muzzle;
     this.flash.position.set(0, y, z - 0.03);
+    const sight = sightOf(weapon);
+    if (sight) this.sight.geometry = sight.geometry;
     this.raise = 1;
+    this.aim = 0;
     this.recoil = this.swing = this.flashFor = 0;
   }
 
@@ -154,18 +169,24 @@ export class ViewModel {
 
     const [restX, restY, restZ] = REST[weapon.kind];
     const { aim } = this;
-    const x = restX + AIM_POSE[0] * aim;
-    const y = restY + AIM_POSE[1] * aim;
-    const z = restZ + AIM_POSE[2] * aim + this.pull * 0.07;
+    const sight = sightOf(this.weapon);
+    this.sight.visible = sight !== null && aim > 0.02;
+    this.sight.scale.y = aim;
+    const [aimX, aimY, aimZ] = sight ? [0, -sight.line, EYE_RELIEF] : weapon.kind === 'arco' ? BOW_POSE : REST[weapon.kind];
+    const x = restX + (aimX - restX) * aim;
+    const y = restY + (aimY - restY) * aim;
+    const z = restZ + (aimZ - restZ) * aim + this.pull * 0.07;
+    // Olhando pela alça, balanço vira mira torta.
+    const loose = 1 - aim * 0.9;
     this.rig.position.set(
-      x + this.sway.x + step * 0.008 * (1 - aim) - this.sprint * 0.05 - slash * 0.16,
-      y + this.sway.y + breath - bounce * 0.008 + this.air * 0.02 - this.raise * 0.3 - this.sprint * 0.03 - tilt * 0.05 + slash * 0.04,
+      x + this.sway.x * loose + step * 0.008 * loose - this.sprint * 0.05 - slash * 0.16,
+      y + (this.sway.y + breath - bounce * 0.008 + this.air * 0.02) * loose - this.raise * 0.3 - this.sprint * 0.03 - tilt * 0.05 + slash * 0.04,
       z + this.recoil * 0.055 - slash * 0.14,
     );
     this.rig.rotation.set(
-      this.recoil * 0.07 - this.raise * 0.7 - this.sprint * 0.35 + tilt * 0.25 - slash * 0.3,
-      TOE_IN + this.sprint * 0.75 + slash * 0.9,
-      this.sprint * 0.25 + tilt * 0.4 + slash * 0.5,
+      this.recoil * 0.07 * loose - this.raise * 0.7 - this.sprint * 0.35 + tilt * 0.25 - slash * 0.3,
+      TOE_IN * (1 - aim) + this.sprint * 0.75 + slash * 0.9,
+      this.sprint * 0.25 + tilt * 0.4 + slash * 0.5 + (weapon.kind === 'arco' ? BOW_ROLL * aim : 0),
     );
 
     this.right.position.set(0.004, -0.028, 0.03);

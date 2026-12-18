@@ -49,6 +49,7 @@ const SCREEN_RANGE = 24;
 /** Com a câmera mais colada que isto, o próprio boneco só atrapalha. */
 const BODY_ROOM = 0.7;
 const AIM_REACH = 90;
+const ZOOM_EASE = 18;
 /** Alvo colado entortaria demais o tiro. */
 const AIM_NEAREST = 4;
 const STRAIGHT = { yaw: 0, pitch: 0 };
@@ -115,6 +116,8 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   let others: readonly RemoteView[] = [];
   let snacksTaken = 0;
   let viewpoint: Viewpoint = 'primeira';
+  let shownZoom = 1;
+  let aiming = 0;
 
   const presenter = new CombatPresenter(stage, audio, feedback, () => ({
     selfId: session.selfId,
@@ -156,7 +159,11 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     playerCamera.update(camera, session.before, player, session.alpha, session.correction, look, combat.health <= 0, dt);
     const zoom = combat.zoom > 0 ? currentWeapon(combat).zoom[combat.zoom - 1] : 1;
     controls.zoom = zoom;
-    stage.setZoom(zoom);
+    const scoped = combat.zoom > 0 && currentWeapon(combat).scope;
+    const ease = scoped || combat.zoom === 0 && shownZoom > 2 ? 1 : 1 - Math.exp(-ZOOM_EASE * dt);
+    shownZoom += (zoom - shownZoom) * ease;
+    aiming += (Number(combat.zoom > 0) - aiming) * (1 - Math.exp(-ZOOM_EASE * dt));
+    stage.setZoom(shownZoom);
     stage.viewModel.update(player, combat, controls.look, dt);
     const watched = spectator.update(combat.health <= 0 && waitsRound(), others, session.members, session.selfId, dt);
     if (watched) lookThrough(camera, watched);
@@ -166,8 +173,8 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const shown = watched ? 'terceira' : combat.zoom > 0 && currentWeapon(combat).scope ? 'primeira' : viewpoint;
     controls.selfie = shown === 'segunda';
     stage.viewModel.visible = shown === 'primeira';
-    const behind = placeCamera(camera, shown, session.world);
-    hud.blind(shown === 'segunda');
+    const behind = placeCamera(camera, shown, session.world, aiming);
+    hud.blind(shown === 'segunda' || stage.viewModel.sighted);
     controls.aim = shown === 'terceira' && !watched ? aimUnderCrosshair(eye) : STRAIGHT;
     const cramped = behind < BODY_ROOM;
     const seen = watched && cramped ? others.filter(({ id }) => id !== watched.id) : others;
