@@ -1,0 +1,33 @@
+export type Uphill = 'north' | 'west' | 'south' | 'east';
+
+export interface Collider {
+  minX: number;
+  minY: number;
+  minZ: number;
+  maxX: number;
+  maxY: number;
+  maxZ: number;
+  /** Se existir, o topo é inclinado: vai de minY até maxY subindo nessa direção. */
+  uphill?: Uphill;
+}
+
+export interface PlayerInput {
+  forward: number;
+  right: number;
+  yaw: number;
+  jump: boolean;
+  crouch: boolean;
+  walk: boolean;
+}
+
+export interface PlayerState {
+  /** Posição dos pés. */
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  grounded: boolean;
+  crouched: boolean;
+}
