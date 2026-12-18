@@ -6,7 +6,6 @@ function find<T extends Element>(selector: string): T {
 
 export interface Menu {
   ready(): void;
-  fail(message: string): void;
   setOpen(open: boolean): void;
   say(message: string): void;
 }
@@ -52,10 +51,6 @@ export function createMenu(
     ready() {
       play.disabled = false;
       play.textContent = 'jogar';
-    },
-    fail(message) {
-      play.textContent = 'não carregou';
-      status.textContent = message;
     },
     setOpen(open) {
       root.classList.toggle('closed', !open);

@@ -22,7 +22,8 @@ Responda em português do Brasil. Quem está pedindo pode ser iniciante: expliqu
 ## Estrutura
 
 ```
-src/main.ts     liga as partes e roda o loop de quadros
+src/main.ts     entrada: confere o WebGL e mostra falhas de abertura
+src/app.ts      liga as partes e roda o loop de quadros
 src/game.ts     loop de ticks fixos e sons do jogador local
 src/sim/        regras do jogo: movimento e colisão
 src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
