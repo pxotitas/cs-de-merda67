@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import type { Team } from '../map/types';
-import { PEOPLE } from '../sim/characters';
+import { CHARACTERS } from '../sim/characters';
 import { BONES, type Bone } from './bones';
 import mesh from './characterMesh.json';
 import { SUN_DIRECTION } from './sun';
@@ -28,8 +28,8 @@ export const BODY = {
 };
 /** Distância do encaixe original do tronco até o quadril. */
 const TORSO_BASE = 0.3;
-const VEST_LAYER: Record<Team, number> = { blue: PEOPLE.length, red: PEOPLE.length + 1 };
-const PALETTE_LAYER = PEOPLE.length + 2;
+const VEST_LAYER: Record<Team, number> = { blue: CHARACTERS.length, red: CHARACTERS.length + 1 };
+const PALETTE_LAYER = CHARACTERS.length + 2;
 
 class Builder {
   private readonly positions: number[] = [];
@@ -143,7 +143,7 @@ export function characterGeometry(character: number, team: Team): BufferGeometry
   const builder = new Builder();
   const troll = trollOf(character);
   for (const name of BONES) {
-    if (!troll?.hide?.includes(name)) addPart(builder, name, troll?.skin ?? character, troll?.scale?.[name]);
+    if (!troll?.hide?.includes(name)) addPart(builder, name, character, troll?.scale?.[name]);
   }
   const props = troll?.props?.() ?? [];
   for (const prop of props) addProp(builder, prop, team);
@@ -158,7 +158,7 @@ export function characterGeometry(character: number, team: Team): BufferGeometry
 /** Só o braço direito, deitado pra frente com a mão na origem, pra visão em primeira pessoa. */
 export function armGeometry(character: number): BufferGeometry {
   const builder = new Builder();
-  addPart(builder, 'armRight', trollOf(character)?.skin ?? character);
+  addPart(builder, 'armRight', character);
   const geometry = builder.build();
   geometry.translate(-0.13, BODY.arm - 0.06, 0).scale(0.42, 0.85, 0.42).rotateX(Math.PI / 2);
   return geometry;

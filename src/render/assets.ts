@@ -10,7 +10,7 @@ import {
 } from 'three';
 import { ARRAY_TEXTURES, FLAT, POSTERS, SCREEN, type PictureMaterial } from './materials';
 import { loadKit } from '../pieces/kit';
-import { PEOPLE } from '../sim/characters';
+import { PEOPLE, TROLLS } from '../sim/characters';
 import { drawPalette } from './palette';
 import { createScreenTexture } from './screen';
 
@@ -24,7 +24,7 @@ const VESTS = ['#2f62b8', '#b8302c'];
 export interface Assets {
   /** Todas as texturas de bloco numa só, pra desenhar o mapa sem trocar de textura. */
   blocks: DataArrayTexture;
-  /** Uma camada por roupa, depois os coletes azul e vermelho, e no fim as cores das fantasias. */
+  /** Uma camada por personagem, depois os coletes azul e vermelho, e no fim as cores das fantasias. */
   skins: DataArrayTexture;
   pictures: Map<PictureMaterial, MeshBasicMaterial>;
   sun: Texture;
@@ -46,9 +46,7 @@ export async function loadBlocks(detail: Detail): Promise<DataArrayTexture> {
   const size = SIZE[detail];
   const folder = detail === 'hd' ? 'textures-hd' : 'textures';
   const layers = await Promise.all(ARRAY_TEXTURES.map((name) => (name === FLAT ? drawPalette(size) : loadPixels(`/${folder}/${name}.png`, size))));
-  const texture = toArrayTexture(layers, size);
-  texture.wrapS = texture.wrapT = RepeatWrapping;
-  return texture;
+  return toArrayTexture(layers, size);
 }
 
 /** Copia de cima pra baixo pra de baixo pra cima, que é como a placa de vídeo lê. */
@@ -60,6 +58,8 @@ function toArrayTexture(layers: readonly Uint8ClampedArray[], size: number): Dat
     }
   });
   const texture = new DataArrayTexture(data, size, size, layers.length);
+  // As pernas dos bonecos usam coordenada negativa, que só funciona dando a volta.
+  texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.magFilter = NearestFilter;
   texture.minFilter = NearestMipmapLinearFilter;
   texture.generateMipmaps = true;
@@ -87,18 +87,21 @@ function drawVest(context: CanvasRenderingContext2D, color: string): Uint8Clampe
   return context.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE).data;
 }
 
-async function loadSkins(): Promise<DataArrayTexture> {
+/** Recorta uma folha de roupas, uma por personagem, da esquerda pra direita. */
+async function cutSkins(url: string, count: number, context: CanvasRenderingContext2D): Promise<Uint8ClampedArray[]> {
   const image = new Image();
-  image.src = '/characters/skins.webp';
+  image.src = url;
   await image.decode();
-  const canvas = Object.assign(document.createElement('canvas'), { width: SKIN_SIZE, height: SKIN_SIZE });
-  const context = canvas.getContext('2d', { willReadFrequently: true })!;
-  const layers = PEOPLE.map((_, i) => {
-    const column = i % SKIN_COLUMNS;
-    const row = Math.floor(i / SKIN_COLUMNS);
-    context.drawImage(image, -column * SKIN_SIZE, -row * SKIN_SIZE);
+  return Array.from({ length: count }, (_, i) => {
+    context.drawImage(image, -(i % SKIN_COLUMNS) * SKIN_SIZE, -Math.floor(i / SKIN_COLUMNS) * SKIN_SIZE);
     return context.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE).data;
   });
+}
+
+async function loadSkins(): Promise<DataArrayTexture> {
+  const canvas = Object.assign(document.createElement('canvas'), { width: SKIN_SIZE, height: SKIN_SIZE });
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  const layers = [...(await cutSkins('/characters/skins.webp', PEOPLE.length, context)), ...(await cutSkins('/characters/trolls.webp', TROLLS.length, context))];
   return toArrayTexture([...layers, ...VESTS.map((color) => drawVest(context, color)), drawPalette(SKIN_SIZE)], SKIN_SIZE);
 }
 

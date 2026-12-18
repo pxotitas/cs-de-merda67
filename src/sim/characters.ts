@@ -1,4 +1,3 @@
-/** A posição na lista é a camada da textura. */
 export const PEOPLE = [
   'vovô',
   'capuz',
@@ -20,7 +19,7 @@ export const PEOPLE = [
   'ninja',
 ] as const;
 /** Fantasias bobas. O desenho de cada uma está em src/render/trolls.ts. */
-export const TROLLS = ['ovelha emo', 'cabeção', 'cabecinha', 'bombado', 'palito', 'caixa de papelão', 'pão de forma', 'cone', 'geladeira', 'televisão'] as const;
+export const TROLLS = ['ovelha emo', 'bebezão', 'engravatado', 'bombado', 'palito', 'caixa de papelão', 'pão de forma', 'cone', 'geladeira', 'televisão'] as const;
 /** A posição na lista é o número que viaja pela rede. Personagem novo entra no fim. */
 export const CHARACTERS: readonly string[] = [...PEOPLE, ...TROLLS];
 
