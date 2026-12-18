@@ -2,6 +2,7 @@ import type { BufferGeometry } from 'three';
 import { chamferBox, convex } from '../pieces/geometry';
 import { painted } from '../pieces/kit';
 import type { Bone } from './bones';
+import type { Coat } from './fur';
 import type { Color } from './palette';
 
 export type Vec = readonly [x: number, y: number, z: number];
@@ -12,8 +13,8 @@ export interface Prop {
   geometry: BufferGeometry;
   /** Sai na cor do time, no lugar do colete. */
   team?: boolean;
-  /** Usa a folha de pelagens de fur.ts no lugar da paleta. */
-  fur?: boolean;
+  /** Usa uma folha de pelagem de fur.ts no lugar da paleta. */
+  fur?: Coat;
 }
 
 /** Caixa de quinas cortadas, pelo centro da base. turn gira em volta dela mesma. */

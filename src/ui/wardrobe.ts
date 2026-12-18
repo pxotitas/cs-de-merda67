@@ -1,8 +1,10 @@
 import { loadText, saveText } from '../browser/storage';
-import { CHARACTERS, cleanCharacter, PEOPLE } from '../sim/characters';
+import { CHARACTERS, cleanCharacter, FLOCK, PEOPLE, TROLLS } from '../sim/characters';
 import { find } from './dom';
 
 const KEY = 'character';
+
+const savedCharacter = () => cleanCharacter(Number(loadText(KEY) ?? NaN));
 
 /** Escolha do personagem. */
 export class Wardrobe {
@@ -11,8 +13,8 @@ export class Wardrobe {
   private readonly inputs: HTMLInputElement[];
 
   constructor(portraits: readonly string[]) {
-    this.character = cleanCharacter(Number(loadText(KEY) ?? 0));
-    const [people, extras] = [find<HTMLElement>('#characters'), find<HTMLElement>('#extras')];
+    this.character = savedCharacter();
+    const groups = [['#flock', FLOCK], ['#characters', PEOPLE], ['#extras', TROLLS]] as const;
     this.inputs = CHARACTERS.map((name, index) => {
       const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'character', checked: index === this.character });
       const option = document.createElement('label');
@@ -22,14 +24,15 @@ export class Wardrobe {
         saveText(KEY, String(index));
         this.onChange(index);
       });
-      (index < PEOPLE.length ? people : extras).append(option);
+      const [place] = groups.find(([, names]) => (names as readonly string[]).includes(name))!;
+      find(place).append(option);
       return input;
     });
   }
 
   /** Recarrega o que está salvo, depois que a conta trouxe outra escolha. */
   refresh(): void {
-    this.character = cleanCharacter(Number(loadText(KEY) ?? 0));
+    this.character = savedCharacter();
     this.inputs[this.character].checked = true;
     this.onChange(this.character);
   }

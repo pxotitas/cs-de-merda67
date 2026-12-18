@@ -1,4 +1,5 @@
 import type { GameMap } from '../map/types';
+import { CHARACTERS } from '../sim/characters';
 import { IDLE_INPUT } from '../sim/types';
 import { HostSession, type Brain } from './hostSession';
 import type { LocalInput, Session, SessionHooks } from './session';
@@ -7,7 +8,7 @@ import type { LocalInput, Session, SessionHooks } from './session';
 export const newSeed = () => Math.floor(Math.random() * 100000);
 
 const DUMMIES = 4;
-const DUMMY_LOOKS = [3, 6, 11, 17];
+const DUMMY_LOOKS = (['ovelha soldado', 'bode velho', 'carneiro brabo', 'cabrito'] as const).map((name) => CHARACTERS.indexOf(name));
 
 /** Boneco de treino: alterna entre parar, andar de lado e agachar. Nunca atira. */
 function dummyBrain(index: number): Brain {

@@ -10,8 +10,8 @@ import {
 } from 'three';
 import { ARRAY_TEXTURES, FLAT, POSTERS, SCREEN, type PictureMaterial } from './materials';
 import { loadKit } from '../pieces/kit';
-import { PEOPLE, TROLLS } from '../sim/characters';
-import { drawFur, FUR_BASE } from './fur';
+import { FLOCK, PEOPLE, TROLLS } from '../sim/characters';
+import { COAT_NAMES, drawFur, FUR_BASE } from './fur';
 import { drawPalette } from './palette';
 import { createScreenTexture } from './screen';
 
@@ -25,7 +25,7 @@ const VESTS = ['#2f62b8', '#b8302c'];
 export interface Assets {
   /** Todas as texturas de bloco numa só, pra desenhar o mapa sem trocar de textura. */
   blocks: DataArrayTexture;
-  /** Uma camada por personagem, depois os coletes azul e vermelho, as cores das fantasias e a pelagem da ovelha. */
+  /** Uma camada por personagem, depois os coletes azul e vermelho, as cores das fantasias e as pelagens das ovelhas. */
   skins: DataArrayTexture;
   pictures: Map<PictureMaterial, MeshBasicMaterial>;
   sun: Texture;
@@ -103,8 +103,11 @@ async function loadSkins(): Promise<DataArrayTexture> {
   const canvas = Object.assign(document.createElement('canvas'), { width: SKIN_SIZE, height: SKIN_SIZE });
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
   const layers = [...(await cutSkins('/characters/skins.webp', PEOPLE.length, context)), ...(await cutSkins('/characters/trolls.webp', TROLLS.length, context))];
+  // As ovelhas não usam roupa pintada, mas a camada de cada personagem é a posição dele na lista.
+  const blank = new Uint8ClampedArray(SKIN_SIZE * SKIN_SIZE * 4);
+  layers.push(...FLOCK.map(() => blank));
   const fur = await loadPixels(`/${FUR_BASE}`, SIZE.hd);
-  return toArrayTexture([...layers, ...VESTS.map((color) => drawVest(context, color)), drawPalette(SKIN_SIZE), drawFur(fur, SKIN_SIZE)], SKIN_SIZE);
+  return toArrayTexture([...layers, ...VESTS.map((color) => drawVest(context, color)), drawPalette(SKIN_SIZE), ...COAT_NAMES.map((coat) => drawFur(coat, fur, SKIN_SIZE))], SKIN_SIZE);
 }
 
 export async function loadAssets(detail: Detail): Promise<Assets> {

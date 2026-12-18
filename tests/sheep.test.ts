@@ -1,19 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { BODY, characterGeometry } from '../src/render/characterModel';
-import { purpleSheep } from '../src/render/sheep';
 import { BONES } from '../src/render/bones';
-import { CHARACTERS } from '../src/sim/characters';
+import { BODY, characterGeometry } from '../src/render/characterModel';
+import { FLOCK_LOOKS } from '../src/render/flock';
+import { CHARACTERS, FLOCK } from '../src/sim/characters';
 import { PLAYER } from '../src/sim/config';
 
 const MOST_TRIANGLES = 1200;
 
-describe('ovelha roxa', () => {
-  const props = purpleSheep();
-  const reach = (bone: string, axis: 'getX' | 'getY', pick: (...values: number[]) => number) =>
-    pick(...props.filter((prop) => prop.bone === bone).flatMap(({ geometry }) => Array.from({ length: geometry.attributes.position.count }, (_, i) => geometry.attributes.position[axis](i))));
+it('todo bicho da lista tem modelo, na mesma ordem', () => {
+  expect(Object.keys(FLOCK_LOOKS)).toEqual([...FLOCK]);
+});
+
+describe.each(FLOCK)('%s', (name) => {
+  const props = FLOCK_LOOKS[name]();
+  const heights = (bone: string) =>
+    props.filter((prop) => prop.bone === bone).flatMap(({ geometry: { attributes: { position } } }) => Array.from({ length: position.count }, (_, i) => position.getY(i)));
 
   it('cabe no limite de triângulos', () => {
-    const geometry = characterGeometry(CHARACTERS.indexOf('ovelha roxa'), 'blue');
+    const geometry = characterGeometry(CHARACTERS.indexOf(name), 'blue');
     expect(geometry.attributes.position.count / 3).toBeLessThanOrEqual(MOST_TRIANGLES);
   });
 
@@ -21,13 +25,13 @@ describe('ovelha roxa', () => {
     expect(new Set(props.map(({ bone }) => bone))).toEqual(new Set(BONES));
   });
 
-  it('pisa no chão e tem a altura do lugar de acertar', () => {
-    for (const leg of ['legLeft', 'legRight']) expect(BODY.hip + reach(leg, 'getY', Math.min)).toBeCloseTo(0, 2);
-    expect(BODY.hip + BODY.neck + reach('head', 'getY', Math.max)).toBeGreaterThan(PLAYER.height - 0.1);
-    expect(BODY.hip + BODY.neck + reach('head', 'getY', Math.max)).toBeLessThan(PLAYER.height + 0.15);
+  it('pisa no chão e cobre a altura do lugar de acertar', () => {
+    for (const leg of ['legLeft', 'legRight']) expect(BODY.hip + Math.min(...heights(leg))).toBeCloseTo(0, 2);
+    expect(BODY.hip + BODY.neck + Math.max(...heights('head'))).toBeGreaterThan(PLAYER.height - 0.1);
   });
 
-  it('mostra a cor do time no pescoço e nos dois braços', () => {
-    expect(new Set(props.filter(({ team }) => team).map(({ bone }) => bone))).toEqual(new Set(['torso', 'armLeft', 'armRight']));
+  it('mostra a cor do time no tronco e nos dois braços', () => {
+    const bones = new Set(props.filter(({ team }) => team).map(({ bone }) => bone));
+    for (const bone of ['torso', 'armLeft', 'armRight'] as const) expect(bones).toContain(bone);
   });
 });

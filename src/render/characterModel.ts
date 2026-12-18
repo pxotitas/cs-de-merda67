@@ -3,6 +3,7 @@ import type { Team } from '../map/types';
 import { CHARACTERS } from '../sim/characters';
 import { BONES, type Bone } from './bones';
 import mesh from './characterMesh.json';
+import { COAT_NAMES, type Coat } from './fur';
 import { SUN_DIRECTION } from './sun';
 import { trollOf, type Troll } from './trolls';
 import type { Prop } from './trollShapes';
@@ -30,7 +31,7 @@ export const BODY = {
 const TORSO_BASE = 0.3;
 const VEST_LAYER: Record<Team, number> = { blue: CHARACTERS.length, red: CHARACTERS.length + 1 };
 const PALETTE_LAYER = CHARACTERS.length + 2;
-const FUR_LAYER = CHARACTERS.length + 3;
+const furLayer = (coat: Coat) => PALETTE_LAYER + 1 + COAT_NAMES.indexOf(coat);
 
 class Builder {
   private readonly positions: number[] = [];
@@ -87,7 +88,7 @@ const PLAIN: Rect = [0.02, 0.3, 0.08, 0.08];
 
 /** Forma de cor chapada da fantasia. */
 function addProp(builder: Builder, { bone, geometry, team, fur }: Prop, side: Team): void {
-  const layer = team ? VEST_LAYER[side] : fur ? FUR_LAYER : PALETTE_LAYER;
+  const layer = team ? VEST_LAYER[side] : fur ? furLayer(fur) : PALETTE_LAYER;
   const { position, normal, uv } = geometry.attributes;
   for (let i = 0; i < position.count; i++) {
     builder.vertex([position.getX(i), position.getY(i), position.getZ(i)], [normal.getX(i), normal.getY(i), normal.getZ(i)], team ? PLAIN[0] : uv.getX(i), team ? PLAIN[1] : uv.getY(i), layer, BONES.indexOf(bone));

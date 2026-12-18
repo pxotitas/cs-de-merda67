@@ -9,6 +9,7 @@ const NAMED = {
   crosta: '#b06a2c', miolo: '#f3dda4', fritura: '#d99a3d', 'fritura escura': '#b87526', 'fritura clara': '#ecb95c',
   tela: '#5fd0e8', madeira: '#8a5a33', ferro: '#8d949c',
   'tinta vermelha': '#b8332c', 'tinta amarela': '#eeb21f', 'tinta azul': '#2f62b3', 'tinta branca': '#e7e4dc', 'tinta verde': '#4d7f3a',
+  'verde-oliva': '#6f7440', chifre: '#c9b48a',
 } as const;
 
 export type Color = keyof typeof NAMED;
