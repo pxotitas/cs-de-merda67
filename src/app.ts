@@ -11,6 +11,7 @@ import type { Member } from './net/protocol';
 import { BackgroundTicker } from './net/ticker';
 import { loadAssets } from './render/assets';
 import { PlayerCamera } from './render/playerCamera';
+import { QUALITY } from './render/quality';
 import { AutoScale } from './render/resolution';
 import { placeCamera, VIEWPOINTS, type Viewpoint } from './render/viewpoint';
 import { setScreenPlaying } from './render/screen';
@@ -62,7 +63,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const canvas = find<HTMLCanvasElement>('#game');
   const [assets] = await Promise.all([loadAssets(), audio.load()]);
   const autoScale = new AutoScale();
-  const resolution = () => ({ resolution: settings.resolution, stretch: settings.stretch, autoScale: autoScale.scale });
+  const resolution = () => ({ resolution: settings.resolution, stretch: settings.stretch, autoScale: autoScale.scale, supersample: QUALITY[settings.graphics].supersample });
   const stage = new Stage(canvas, assets, settings.antialias, resolution());
   const controls = new Controls(canvas);
   const playerCamera = new PlayerCamera();
@@ -71,7 +72,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const hud = new Hud(icons.weapons);
   const arsenal = new Arsenal(icons.weapons);
   const wardrobe = new Wardrobe(icons.characters);
-  const scoreboard = new Scoreboard();
+  const scoreboard = new Scoreboard(icons.characters);
   const feedback = new CombatFeedback(icons.weapons);
   const radar = new Radar();
   const antialiasAtStart = settings.antialias;
@@ -82,6 +83,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   let backToFullscreen = false;
   let screenClock = 0;
   let advancedAt = performance.now();
+  let matchStart = performance.now();
   let openArsenal = false;
   let others: readonly RemoteView[] = [];
   let viewpoint: Viewpoint = 'primeira';
@@ -166,7 +168,14 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     if (player.winded) controls.sprint = false;
     controls.holding(combat.slot);
     hud.update(player, combat, spreadInPixels(), dt);
-    scoreboard.update(controls.scoreboard, session.members, session.selfId);
+    const dead = new Set(others.filter((other) => other.dead).map((other) => other.id));
+    if (combat.health <= 0) dead.add(session.selfId);
+    scoreboard.update(controls.scoreboard, session.members, session.selfId, {
+      map: session.map.name,
+      room: room?.code ?? null,
+      seconds: (performance.now() - matchStart) / 1000,
+      dead,
+    });
     if (settings.radar) {
       const team = ownTeam();
       const allies = new Set(session.members.filter((member) => member.team === team).map((member) => member.id));
@@ -204,6 +213,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     session = next;
     advancedAt = performance.now();
     others = [];
+    matchStart = performance.now();
     stage.avatars.clear();
     stage.effects.clear();
     feedback.clear();
@@ -333,7 +343,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       audio.volume = settings.volume;
       autoScale.reset();
       stage.setResolution(resolution(), settings.crisp);
-      stage.setShadows(settings.shadows);
+      stage.setLook(settings);
       stage.setViewDistance(settings.viewDistance >= 170 ? Infinity : settings.viewDistance);
       loop.setLimit(settings.fps);
       hud.apply(settings);

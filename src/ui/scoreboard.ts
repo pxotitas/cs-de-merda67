@@ -1,39 +1,78 @@
 import type { Member } from '../net/protocol';
+import type { Team } from '../map/types';
 import { find } from './dom';
 
-const COLUMNS = ['', 'mortes feitas', 'mortes', 'ping'];
-const SHORT = ['', 'K', 'D', 'ping'];
-const TEAMS = { blue: 'azul', red: 'vermelho' } as const;
+const COLUMNS = ['jogador', 'mata', 'morre', 'saldo', 'ping'];
+const TEAMS: Record<Team, string> = { blue: 'azul', red: 'vermelho' };
+const REFRESH_MS = 250;
 
-/** Placar enquanto o tab está apertado. */
+export interface MatchInfo {
+  map: string;
+  /** Código da sala, ou null jogando sozinho. */
+  room: string | null;
+  seconds: number;
+  dead: ReadonlySet<number>;
+}
+
+function pingClass(ping: number): string {
+  if (ping <= 80) return 'ping-good';
+  return ping <= 160 ? 'ping-ok' : 'ping-bad';
+}
+
+/** Placar enquanto o tab está apertado: quem está vivo, quantos matou e o ping de cada um. */
 export class Scoreboard {
   private readonly root = find<HTMLElement>('#scoreboard');
-  private shown = '';
+  private drawnAt = 0;
 
-  update(visible: boolean, members: readonly Member[], selfId: number): void {
-    if (this.root.hidden === visible) this.root.hidden = !visible;
-    if (!visible) return;
-    const key = JSON.stringify(members);
-    if (key === this.shown) return;
-    this.shown = key;
-    this.root.replaceChildren(...(['blue', 'red'] as const).map((team) => this.table(team, members, selfId)));
+  constructor(private readonly portraits: readonly string[]) {}
+
+  update(visible: boolean, members: readonly Member[], selfId: number, info: MatchInfo): void {
+    if (this.root.hidden === visible) {
+      this.root.hidden = !visible;
+      this.drawnAt = 0;
+    }
+    if (!visible || performance.now() - this.drawnAt < REFRESH_MS) return;
+    this.drawnAt = performance.now();
+    this.root.replaceChildren(
+      this.header(info, members.length),
+      ...(['blue', 'red'] as const).map((team) => this.table(team, members, selfId, info.dead)),
+    );
   }
 
-  private table(team: 'blue' | 'red', members: readonly Member[], selfId: number): HTMLTableElement {
+  private header({ map, room, seconds }: MatchInfo, players: number): HTMLElement {
+    const header = document.createElement('header');
+    const clock = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+    const where = room ? `sala ${room}` : 'treino';
+    header.append(
+      Object.assign(document.createElement('h2'), { textContent: map }),
+      Object.assign(document.createElement('p'), { textContent: `mata-mata, ${where}, ${players} em jogo, ${clock}` }),
+    );
+    return header;
+  }
+
+  private table(team: Team, members: readonly Member[], selfId: number, dead: ReadonlySet<number>): HTMLTableElement {
     const list = members.filter((m) => m.team === team).sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
     const table = document.createElement('table');
     const caption = table.createCaption();
     caption.className = `${team}-name`;
-    caption.textContent = `${TEAMS[team]} ${list.reduce((sum, m) => sum + m.kills, 0)}`;
+    caption.append(TEAMS[team], Object.assign(document.createElement('b'), { textContent: String(list.reduce((sum, m) => sum + m.kills, 0)) }));
     const head = table.createTHead().insertRow();
-    COLUMNS.forEach((title, i) => {
-      head.append(Object.assign(document.createElement('th'), { textContent: SHORT[i], scope: 'col', title }));
-    });
+    for (const title of COLUMNS) head.append(Object.assign(document.createElement('th'), { textContent: title, scope: 'col' }));
     const body = table.createTBody();
-    for (const { id, name, kills, deaths, ping } of list) {
+    for (const { id, name, character, kills, deaths, ping } of list) {
       const row = body.insertRow();
       row.classList.toggle('self', id === selfId);
-      for (const value of [name, kills, deaths, ping || '-']) row.insertCell().textContent = String(value);
+      row.classList.toggle('dead', dead.has(id));
+      row.insertCell().append(Object.assign(new Image(), { src: this.portraits[character], alt: '' }), name);
+      for (const value of [kills, deaths, kills - deaths]) row.insertCell().textContent = String(value);
+      const latency = row.insertCell();
+      latency.textContent = ping > 0 ? `${ping} ms` : id === 0 ? 'host' : '-';
+      if (ping > 0) latency.className = pingClass(ping);
+    }
+    if (list.length === 0) {
+      const row = body.insertRow();
+      row.className = 'empty';
+      Object.assign(row.insertCell(), { colSpan: COLUMNS.length, textContent: 'ninguém ainda' });
     }
     return table;
   }

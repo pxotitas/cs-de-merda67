@@ -1,0 +1,69 @@
+import { find } from './dom';
+
+interface Credit {
+  what: string;
+  who: string;
+  license: string;
+  url: string;
+}
+
+/** Tudo que veio de fora. A lista completa, com o que mudamos, está em docs/CREDITOS.md. */
+const CREDITS: readonly { title: string; items: readonly Credit[] }[] = [
+  {
+    title: 'arte',
+    items: [
+      { what: 'texturas (Pixel Perfection), com ajustes de cor', who: 'XSSheep, Athemis e colaboradores', license: 'CC BY-SA 4.0', url: 'https://github.com/Athemis/PixelPerfectionCE' },
+      { what: 'personagens (Blocky Characters)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/blocky-characters' },
+    ],
+  },
+  {
+    title: 'som',
+    items: [
+      { what: 'sons do menu (Interface Sounds)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/interface-sounds' },
+      { what: 'narrador (Voiceover Pack: Fighter)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/voiceover-pack-fighter' },
+      { what: 'comida (RPG Audio)', who: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/rpg-audio' },
+      { what: 'pulo, queda, passos e morte (Starter Kit FPS)', who: 'Kenney', license: 'CC0', url: 'https://github.com/KenneyNL/Starter-Kit-FPS' },
+      { what: 'som ambiente (Starter Kit City Builder)', who: 'Kenney', license: 'CC0', url: 'https://github.com/KenneyNL/Starter-Kit-City-Builder' },
+    ],
+  },
+  {
+    title: 'letras',
+    items: [
+      { what: 'Amarante', who: 'Karolina Lach', license: 'OFL 1.1', url: 'https://fonts.google.com/specimen/Amarante' },
+      { what: 'Averia Serif Libre', who: 'Dan Sayers', license: 'OFL 1.1', url: 'https://fonts.google.com/specimen/Averia+Serif+Libre' },
+    ],
+  },
+  {
+    title: 'código',
+    items: [
+      { what: 'Three.js', who: 'mrdoob e colaboradores', license: 'MIT', url: 'https://threejs.org' },
+      { what: 'PeerJS', who: 'Michelle Bu, Eric Zhang e colaboradores', license: 'MIT', url: 'https://peerjs.com' },
+      { what: 'Vite e Vitest', who: 'equipe do Vite', license: 'MIT', url: 'https://vite.dev' },
+      { what: 'TypeScript', who: 'Microsoft', license: 'Apache 2.0', url: 'https://www.typescriptlang.org' },
+      { what: 'Fontsource', who: 'Fontsource', license: 'MIT', url: 'https://fontsource.org' },
+    ],
+  },
+  {
+    title: 'inspiração',
+    items: [
+      { what: 'Aviãozinho do Tráfico 3: as letras, as cores e o espírito', who: 'Joeveno', license: 'homenagem, sem arquivos dele', url: 'https://store.steampowered.com/app/3191050' },
+    ],
+  },
+];
+
+export function fillCredits(): void {
+  find('#credit-list').replaceChildren(
+    ...CREDITS.map(({ title, items }) => {
+      const group = document.createElement('section');
+      const list = document.createElement('ul');
+      for (const { what, who, license, url } of items) {
+        const item = document.createElement('li');
+        const link = Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noreferrer', textContent: what });
+        item.append(link, Object.assign(document.createElement('span'), { textContent: `${who}. ${license}` }));
+        list.append(item);
+      }
+      group.append(Object.assign(document.createElement('h3'), { textContent: title }), list);
+      return group;
+    }),
+  );
+}

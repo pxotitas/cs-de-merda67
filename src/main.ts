@@ -1,5 +1,6 @@
-import '@fontsource-variable/saira';
-import '@fontsource/jersey-15';
+import '@fontsource/amarante/latin-400.css';
+import '@fontsource/averia-serif-libre/latin-400.css';
+import '@fontsource/averia-serif-libre/latin-700.css';
 import './ui/style.css';
 import type { App } from './app';
 import { GameAudio } from './audio/audio';
@@ -8,17 +9,24 @@ import { mapFromLink, rememberMap, rememberRoom, roomFromLink, shareLink } from 
 import { findMap, MAPS } from './map';
 import { cleanCode } from './net/code';
 import { find } from './ui/dom';
+import { fillCredits } from './ui/credits';
+import { bindEscape } from './ui/escapeKey';
 import { showFailure } from './ui/failure';
 import { bindMapPicker } from './ui/mapPicker';
 import { Menu } from './ui/menu';
 import { RoomPanel } from './ui/roomPanel';
 import { loadSettings } from './ui/settings';
 import { bindSettings } from './ui/settingsForm';
+import { Toast } from './ui/toast';
+import { bindUiSounds } from './ui/uiSounds';
 
 /** O menu aparece na hora; o motor 3D e os arquivos carregam por trás. */
 async function start(): Promise<void> {
   const settings = loadSettings();
   const form = bindSettings(settings);
+  const audio = new GameAudio();
+  bindUiSounds(document.body, audio);
+  fillCredits();
   let app: App | null = null;
   let wanted = findMap(mapFromLink());
   let pending: ReturnType<typeof setTimeout>;
@@ -49,11 +57,8 @@ async function start(): Promise<void> {
     setFullscreen(!isFullscreen()).catch(() => menu.say('o navegador não deixou abrir em tela cheia.'));
   };
   fullscreenButton.addEventListener('click', toggleFullscreen);
-  addEventListener('keydown', (e) => {
-    if (e.code !== 'F11' || !canFullscreen) return;
-    e.preventDefault();
-    if (!e.repeat) toggleFullscreen();
-  });
+  const toast = new Toast();
+  bindEscape(toast, () => audio.play('ui_ask', { gain: 0.5 }));
   document.addEventListener('fullscreenchange', () => {
     fullscreenButton.textContent = isFullscreen() ? 'sair da tela cheia' : 'tela cheia';
   });
@@ -79,7 +84,7 @@ async function start(): Promise<void> {
   if (invited) panel.invite(invited);
 
   const { createApp } = await import('./app');
-  app = await createApp(settings, menu, new GameAudio(), {
+  app = await createApp(settings, menu, audio, {
     onRoom(room) {
       panel.setRoom(room);
       menu.setRoom(room !== null);

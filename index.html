@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Joguinho de tiro 3D no navegador, feito pra jogar com os amigos." />
     <meta name="theme-color" content="#1c1917" />
-    <meta property="og:title" content="shitty counter strike" />
+    <meta property="og:title" content="shitty fps shooter" />
     <meta property="og:description" content="abre e joga, sem instalar nada." />
-    <meta property="og:image" content="https://shitty-cs.vercel.app/maps/capa.jpg" />
-    <meta property="og:url" content="https://shitty-cs.vercel.app/" />
+    <meta property="og:image" content="https://shitty-fps.vercel.app/maps/capa.jpg" />
+    <meta property="og:url" content="https://shitty-fps.vercel.app/" />
     <meta name="twitter:card" content="summary_large_image" />
-    <title>shitty counter strike</title>
+    <title>shitty fps shooter</title>
     <link rel="icon" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="manifest" href="/app.webmanifest" />
@@ -32,6 +32,7 @@
       </svg>
       <div id="hurt" aria-hidden="true"><i></i></div>
       <ol id="feed" aria-label="mortes"></ol>
+      <div id="streak" aria-live="polite"></div>
       <div id="vitals">
         <div id="health"><strong>100</strong><span class="meter"><i></i></span></div>
         <div id="weapon">
@@ -54,17 +55,24 @@
 
     <pre id="debug" hidden></pre>
 
+    <aside id="toast" class="panel" role="status" hidden>
+      <strong></strong>
+      <p></p>
+      <button type="button" class="solid"></button>
+    </aside>
+
     <main id="menu" data-state="home">
       <div id="art" aria-hidden="true"></div>
 
       <header id="bar">
-        <h1>shitty <em>counter strike</em></h1>
+        <h1>shitty <em>fps shooter</em></h1>
         <nav aria-label="menu">
           <button type="button" data-page="play-page" aria-current="page">jogar</button>
           <button type="button" data-page="arsenal">arsenal</button>
           <button type="button" data-page="wardrobe">personagem</button>
           <button type="button" data-page="options">opções</button>
           <button type="button" data-page="keys">controles</button>
+          <button type="button" data-page="credits">créditos</button>
         </nav>
         <div class="tools">
           <button id="share" type="button">copiar link</button>
@@ -140,6 +148,10 @@
         <div>
           <h2>vídeo</h2>
           <div class="row">
+            <label for="graphics">gráficos</label>
+            <select id="graphics"></select>
+          </div>
+          <div class="row">
             <label for="resolution">resolução</label>
             <select id="resolution"></select>
           </div>
@@ -152,6 +164,7 @@
             <output for="viewDistance"></output>
             <input id="viewDistance" type="range" min="25" max="170" step="5" />
           </div>
+          <label class="check">filtro de CD pirata <input name="fried" type="checkbox" /></label>
           <label class="check">sombras <input name="shadows" type="checkbox" /></label>
           <label class="check">pixels aparentes <input name="crisp" type="checkbox" /></label>
           <label class="check">esticar a imagem na tela toda <input name="stretch" type="checkbox" /></label>
@@ -192,11 +205,11 @@
             <div><dt>placar</dt><dd><kbd>tab</kbd></dd></div>
             <div><dt>pular</dt><dd><kbd>espaço</kbd><kbd>roda</kbd></dd></div>
             <div><dt>agachar</dt><dd><kbd>C</kbd></dd></div>
-            <div><dt>menu</dt><dd><kbd>esc</kbd></dd></div>
+            <div><dt>pausar, ou sair da tela cheia apertando de novo</dt><dd><kbd>esc</kbd></dd></div>
             <div><dt>tela cheia</dt><dd><kbd>F11</kbd></dd></div>
             <div><dt>fps e posição</dt><dd><kbd>F3</kbd></dd></div>
           </dl>
-          <p>em janela, prefira o X pra correr: no navegador, ctrl+W fecha a aba. em tela cheia no Chrome o ctrl é seguro.</p>
+          <p>em janela, prefira o X pra correr: no navegador, ctrl+W fecha a aba.</p>
         </div>
         <div>
           <h2>tiro</h2>
@@ -209,6 +222,12 @@
           <h3>pulo agachado</h3>
           <p>pule e agache no ar pra subir em caixas altas.</p>
         </div>
+      </section>
+
+      <section id="credits" class="page panel" aria-label="créditos" hidden>
+        <h2>créditos</h2>
+        <p>o jogo é feito por um grupo de amigos, e só existe porque essa gente aqui deixou usar o trabalho dela.</p>
+        <div id="credit-list"></div>
       </section>
     </main>
 

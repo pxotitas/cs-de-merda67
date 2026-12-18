@@ -1,4 +1,4 @@
-# shitty counter strike (shitty CS)
+# shitty fps shooter
 
 FPS 3D de navegador inspirado em Counter-Strike, pra um grupo de amigos jogar junto. Várias pessoas mexem neste repo, cada uma com o próprio Claude, então a documentação é a memória compartilhada do projeto.
 

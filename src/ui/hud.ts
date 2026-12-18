@@ -77,13 +77,16 @@ export class Hud {
     const melee = weapon.slot === 2;
     text(this.weaponName, combat.reload > 0 ? 'recarregando' : weapon.name);
     this.ammo.hidden = melee;
+    const before = this.loaded.textContent;
     text(this.loaded, String(combat.ammo[combat.slot]));
+    if (this.loaded.textContent !== before) this.loaded.animate({ transform: ['translateY(-5px)', 'none'] }, { duration: 80, easing: 'steps(2)' });
     text(this.reserve, String(combat.reserve[combat.slot]));
     this.ammo.classList.toggle('low', combat.ammo[combat.slot] <= weapon.mag * LOW_AMMO);
 
     const loadout = `${combat.loadout.join()}:${combat.slot}`;
     if (loadout === this.shownLoadout) return;
     this.shownLoadout = loadout;
+    this.weaponName.animate({ transform: ['translateX(24px)', 'none'], opacity: [0, 1] }, { duration: 160, easing: 'steps(4)' });
     this.slots.forEach((slot, i) => {
       slot.classList.toggle('on', i === combat.slot);
       slot.replaceChildren(Object.assign(new Image(), { src: this.icons[combat.loadout[i]], alt: '' }));

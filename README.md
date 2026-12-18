@@ -1,10 +1,10 @@
-# shitty counter strike (shitty CS)
+# shitty fps shooter
 
 Joguinho de tiro 3D que roda no navegador, feito pra jogar com os amigos. Visual de pixel art em formas variadas, sem instalar nada.
 
 ![O mapa vila visto de cima](public/maps/capa.jpg)
 
-**Jogar:** https://shitty-cs.vercel.app
+**Jogar:** https://shitty-fps.vercel.app
 
 **Estado atual:** fases 1, 2 e 3 prontas. Mata-mata em times com até 10 pessoas, três mapas, 15 armas e 3 facas, com bhop, surf e corrida. Ainda não tem rounds nem dinheiro. O que falta está em [docs/TODO.md](docs/TODO.md).
 
@@ -22,8 +22,8 @@ A partida roda no PC de quem criou a sala, então essa pessoa deve ter a melhor 
 Precisa do [Node.js](https://nodejs.org) 22.12 ou mais novo e do Git.
 
 ```bash
-git clone https://github.com/pxotitas/cs-de-merda67.git shitty-cs
-cd shitty-cs
+git clone https://github.com/pxotitas/cs-de-merda67.git shitty-fps
+cd shitty-fps
 npm install
 npm run dev
 ```
@@ -89,7 +89,7 @@ Nunca cole senha, token ou chave na conversa nem no código.
 
 ## Publicação na Vercel
 
-Já está configurada. Todo push na `main` atualiza https://shitty-cs.vercel.app sozinho, então rode `npm run check` antes.
+Já está configurada. Todo push na `main` atualiza https://shitty-fps.vercel.app sozinho, então rode `npm run check` antes.
 
 O jogo é um site estático (framework Vite, build `npm run build`, saída `dist`) e não precisa de variáveis de ambiente. A única que existe, `VITE_PEER_SERVER`, é opcional e está em [docs/REDE.md](docs/REDE.md).
 
