@@ -1,8 +1,9 @@
-import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import type { Team } from '../map/types';
-import { CHARACTERS } from '../sim/characters';
+import { PEOPLE } from '../sim/characters';
 import mesh from './characterMesh.json';
 import { SUN_DIRECTION } from './sun';
+import { PALETTE, PALETTE_COLUMNS, trollOf, type Prop } from './trolls';
 
 export const BONES = ['torso', 'head', 'armLeft', 'armRight', 'legLeft', 'legRight'] as const;
 export type Bone = (typeof BONES)[number];
@@ -28,7 +29,8 @@ export const BODY = {
 };
 /** Distância do encaixe original do tronco até o quadril. */
 const TORSO_BASE = 0.3;
-const VEST_LAYER: Record<Team, number> = { blue: CHARACTERS.length, red: CHARACTERS.length + 1 };
+const VEST_LAYER: Record<Team, number> = { blue: PEOPLE.length, red: PEOPLE.length + 1 };
+const PALETTE_LAYER = PEOPLE.length + 2;
 
 class Builder {
   private readonly positions: number[] = [];
@@ -63,11 +65,11 @@ class Builder {
 }
 
 /** O original olha pra +z; aqui a frente é -z, então gira meia volta. */
-function addPart(builder: Builder, name: Bone, layer: number): void {
+function addPart(builder: Builder, name: Bone, layer: number, stretch: readonly [number, number, number] = [1, 1, 1]): void {
   const { position, uv } = mesh[SOURCE[name]];
   const base = name === 'torso' ? TORSO_BASE : 0;
   const corner = (i: number) =>
-    new Vector3(-position[i * 3], position[i * 3 + 1] - base, -position[i * 3 + 2]).multiplyScalar(SCALE);
+    new Vector3(-position[i * 3], position[i * 3 + 1] - base, -position[i * 3 + 2]).multiplyScalar(SCALE).multiply(new Vector3(...stretch));
   for (let i = 0; i < uv.length / 2; i += 3) {
     const [a, b, c] = [corner(i), corner(i + 1), corner(i + 2)];
     const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize().toArray();
@@ -78,11 +80,24 @@ function addPart(builder: Builder, name: Bone, layer: number): void {
   }
 }
 
+/** Caixa de cor chapada da fantasia. */
+function addProp(builder: Builder, [bone, size, at, color]: Prop): void {
+  const index = Object.keys(PALETTE).indexOf(color);
+  const u = ((index % PALETTE_COLUMNS) + 0.5) / PALETTE_COLUMNS;
+  const v = 1 - (Math.floor(index / PALETTE_COLUMNS) + 0.5) / PALETTE_COLUMNS;
+  const box = new BoxGeometry(...size).toNonIndexed().translate(at[0], at[1] + size[1] / 2, at[2]);
+  const position = box.getAttribute('position');
+  const normal = box.getAttribute('normal');
+  for (let i = 0; i < position.count; i++) {
+    builder.vertex([position.getX(i), position.getY(i), position.getZ(i)], [normal.getX(i), normal.getY(i), normal.getZ(i)], u, v, PALETTE_LAYER, BONES.indexOf(bone));
+  }
+}
+
 type Rect = readonly [x: number, y: number, width: number, height: number];
 
 /** Placa do colete, na frente (-z) ou atrás. art é o pedaço da textura que ela mostra. */
-function addPlate(builder: Builder, team: Team, side: 1 | -1, [x, y, width, height]: Rect, art: Rect): void {
-  const z = side * 0.215;
+function addPlate(builder: Builder, team: Team, side: 1 | -1, [x, y, width, height]: Rect, art: Rect, depth: number): void {
+  const z = side * depth;
   const corner = (right: number, up: number) => {
     const [u, v, w, h] = art;
     builder.vertex(
@@ -101,10 +116,19 @@ function addPlate(builder: Builder, team: Team, side: 1 | -1, [x, y, width, heig
 const PLAIN: Rect = [0.02, 0.3, 0.08, 0.08];
 
 /** Colete de pelada na cor do time, deixando ver a roupa por baixo. */
-function addVest(builder: Builder, team: Team): void {
-  addPlate(builder, team, 1, [0, 0.05, 0.47, 0.5], [0, 0, 1, 1]);
-  addPlate(builder, team, -1, [0, 0.05, 0.47, 0.22], PLAIN);
-  for (const x of [-0.175, 0.175]) addPlate(builder, team, -1, [x, 0.27, 0.12, 0.29], PLAIN);
+function addVest(builder: Builder, team: Team, depth: number): void {
+  addPlate(builder, team, 1, [0, 0.05, 0.47, 0.5], [0, 0, 1, 1], depth);
+  addPlate(builder, team, -1, [0, 0.05, 0.47, 0.22], PLAIN, depth);
+  for (const x of [-0.175, 0.175]) addPlate(builder, team, -1, [x, 0.27, 0.12, 0.29], PLAIN, depth);
+}
+
+const VEST_DEPTH = 0.215;
+
+/** O colete fica por cima da fantasia, senão não dá pra saber o time. */
+function coverOf(character: number): number {
+  const troll = trollOf(character);
+  const widest = Math.max(0, ...(troll?.props ?? []).filter(([bone]) => bone === 'torso').map(([, size, at]) => size[2] / 2 + Math.abs(at[2])));
+  return Math.max(VEST_DEPTH * (troll?.scale?.torso?.[2] ?? 1), widest + 0.012);
 }
 
 const cache = new Map<string, BufferGeometry>();
@@ -114,8 +138,12 @@ export function characterGeometry(character: number, team: Team): BufferGeometry
   let geometry = cache.get(key);
   if (geometry) return geometry;
   const builder = new Builder();
-  for (const name of BONES) addPart(builder, name, character);
-  addVest(builder, team);
+  const troll = trollOf(character);
+  for (const name of BONES) {
+    if (!troll?.hide?.includes(name)) addPart(builder, name, troll?.skin ?? character, troll?.scale?.[name]);
+  }
+  for (const prop of troll?.props ?? []) addProp(builder, prop);
+  addVest(builder, team, coverOf(character));
   geometry = builder.build();
   geometry.boundingSphere!.center.set(0, 0.9, 0);
   geometry.boundingSphere!.radius = 1.4;
@@ -126,7 +154,7 @@ export function characterGeometry(character: number, team: Team): BufferGeometry
 /** Só o braço direito, deitado pra frente com a mão na origem, pra visão em primeira pessoa. */
 export function armGeometry(character: number): BufferGeometry {
   const builder = new Builder();
-  addPart(builder, 'armRight', character);
+  addPart(builder, 'armRight', trollOf(character)?.skin ?? character);
   const geometry = builder.build();
   geometry.translate(-0.13, BODY.arm - 0.06, 0).scale(0.42, 0.85, 0.42).rotateX(Math.PI / 2);
   return geometry;

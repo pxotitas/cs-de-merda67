@@ -925,14 +925,14 @@ input[type='password'] {
   padding: 14px 22px 22px;
 }
 
-#characters {
+:is(#characters, #extras) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
   gap: 8px;
   margin-top: 18px;
 }
 
-#characters label {
+:is(#characters, #extras) label {
   display: grid;
   justify-items: center;
   padding: 0 4px 8px;
@@ -941,31 +941,31 @@ input[type='password'] {
   cursor: pointer;
 }
 
-#characters label:hover {
+:is(#characters, #extras) label:hover {
   background: var(--raised-hover);
 }
 
-#characters label:has(:checked) {
+:is(#characters, #extras) label:has(:checked) {
   background: var(--accent);
   color: var(--ground);
 }
 
-#characters label:has(:focus-visible) {
+:is(#characters, #extras) label:has(:focus-visible) {
   outline: 3px solid var(--text);
   outline-offset: -4px;
 }
 
-#characters input {
+:is(#characters, #extras) input {
   position: absolute;
   opacity: 0;
 }
 
-#characters img {
+:is(#characters, #extras) img {
   width: 100%;
   aspect-ratio: 1;
 }
 
-#characters span {
+:is(#characters, #extras) span {
   font-size: 15px;
   font-weight: 600;
 }
@@ -1101,15 +1101,15 @@ a:hover {
   animation: rumble 260ms steps(4) 1;
 }
 
-:is(#maps, #weapons, #characters) label {
+:is(#maps, #weapons, #characters, #extras) label {
   transition: transform 100ms var(--ease);
 }
 
-:is(#maps, #weapons, #characters) label:hover {
+:is(#maps, #weapons, #characters, #extras) label:hover {
   transform: translateY(-3px);
 }
 
-:is(#maps, #weapons, #characters) label:active,
+:is(#maps, #weapons, #characters, #extras) label:active,
 .solid:active:enabled,
 #play:active:enabled {
   transform: translateY(2px);
@@ -2015,5 +2015,18 @@ body:not(.playing) #hud {
   * {
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;
+  }
+}
+
+/* Com as regras abertas o painel rola por dentro, e o botão de jogar continua na tela. */
+#lobby {
+  max-height: calc(100vh - 210px);
+  overflow-y: auto;
+  scrollbar-color: var(--accent) var(--ground);
+}
+
+@media (max-width: 1000px) {
+  #lobby {
+    max-height: none;
   }
 }

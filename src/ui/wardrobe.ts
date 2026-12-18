@@ -1,5 +1,5 @@
 import { loadText, saveText } from '../browser/storage';
-import { CHARACTERS, cleanCharacter } from '../sim/characters';
+import { CHARACTERS, cleanCharacter, PEOPLE } from '../sim/characters';
 import { find } from './dom';
 
 const KEY = 'character';
@@ -12,7 +12,7 @@ export class Wardrobe {
 
   constructor(portraits: readonly string[]) {
     this.character = cleanCharacter(Number(loadText(KEY) ?? 0));
-    const list = find<HTMLElement>('#characters');
+    const [people, extras] = [find<HTMLElement>('#characters'), find<HTMLElement>('#extras')];
     this.inputs = CHARACTERS.map((name, index) => {
       const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'character', checked: index === this.character });
       const option = document.createElement('label');
@@ -22,7 +22,7 @@ export class Wardrobe {
         saveText(KEY, String(index));
         this.onChange(index);
       });
-      list.append(option);
+      (index < PEOPLE.length ? people : extras).append(option);
       return input;
     });
   }

@@ -9,7 +9,8 @@ import {
   type Texture,
 } from 'three';
 import { ARRAY_TEXTURES, POSTERS, SCREEN, type PictureMaterial } from './materials';
-import { CHARACTERS } from '../sim/characters';
+import { PEOPLE } from '../sim/characters';
+import { PALETTE, PALETTE_COLUMNS } from './trolls';
 import { createScreenTexture } from './screen';
 
 /** Lado das texturas: as originais, e as pintadas por cima delas. */
@@ -22,7 +23,7 @@ const VESTS = ['#2f62b8', '#b8302c'];
 export interface Assets {
   /** Todas as texturas de bloco numa só, pra desenhar o mapa sem trocar de textura. */
   blocks: DataArrayTexture;
-  /** Uma camada por personagem, e no fim os coletes azul e vermelho. */
+  /** Uma camada por roupa, depois os coletes azul e vermelho, e no fim as cores das fantasias. */
   skins: DataArrayTexture;
   pictures: Map<PictureMaterial, MeshBasicMaterial>;
   sun: Texture;
@@ -85,19 +86,29 @@ function drawVest(context: CanvasRenderingContext2D, color: string): Uint8Clampe
   return context.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE).data;
 }
 
+/** As cores das fantasias em quadrados. */
+function drawPalette(context: CanvasRenderingContext2D): Uint8ClampedArray {
+  const cell = SKIN_SIZE / PALETTE_COLUMNS;
+  Object.values(PALETTE).forEach((color, i) => {
+    context.fillStyle = color;
+    context.fillRect((i % PALETTE_COLUMNS) * cell, Math.floor(i / PALETTE_COLUMNS) * cell, cell, cell);
+  });
+  return context.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE).data;
+}
+
 async function loadSkins(): Promise<DataArrayTexture> {
   const image = new Image();
   image.src = '/characters/skins.webp';
   await image.decode();
   const canvas = Object.assign(document.createElement('canvas'), { width: SKIN_SIZE, height: SKIN_SIZE });
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
-  const layers = CHARACTERS.map((_, i) => {
+  const layers = PEOPLE.map((_, i) => {
     const column = i % SKIN_COLUMNS;
     const row = Math.floor(i / SKIN_COLUMNS);
     context.drawImage(image, -column * SKIN_SIZE, -row * SKIN_SIZE);
     return context.getImageData(0, 0, SKIN_SIZE, SKIN_SIZE).data;
   });
-  return toArrayTexture([...layers, ...VESTS.map((color) => drawVest(context, color))], SKIN_SIZE);
+  return toArrayTexture([...layers, ...VESTS.map((color) => drawVest(context, color)), drawPalette(context)], SKIN_SIZE);
 }
 
 export async function loadAssets(detail: Detail): Promise<Assets> {
