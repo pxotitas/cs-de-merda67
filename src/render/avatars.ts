@@ -6,6 +6,7 @@ import { PLAYER } from '../sim/config';
 import { createAvatarGeometry } from './avatarModel';
 import { AvatarRig } from './avatarRig';
 import { createBlockMaterial, setShadowSampling, type Lighting } from './blockMaterial';
+import { modelOf, weaponGeometry } from './weaponMesh';
 import { createNameTag, disposeNameTag } from './nameTag';
 
 /** Nome de inimigo só aparece com a mira quase em cima dele. */
@@ -15,12 +16,14 @@ interface Avatar {
   root: Group;
   body: Mesh;
   material: ShaderMaterial;
+  gun: Mesh;
   shadow: Mesh;
   rig: AvatarRig;
   tag: Sprite;
   /** Muda quando o nome ou o time mudam. */
   look: string;
   team: Team;
+  weapon: number;
   x: number;
   z: number;
 }
@@ -32,13 +35,26 @@ export class Avatars {
   private readonly geometries = { blue: createAvatarGeometry('blue'), red: createAvatarGeometry('red') };
   private readonly blob = new CircleGeometry(0.36, 10).rotateX(-Math.PI / 2);
   private readonly blobMaterial = new MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.3, depthWrite: false });
+  private readonly gunMaterial: ShaderMaterial;
   private shadows = true;
 
-  constructor(private readonly lighting: Lighting) {}
+  constructor(private readonly lighting: Lighting) {
+    this.gunMaterial = createBlockMaterial(lighting, { world: true });
+  }
 
   setShadows(on: boolean): void {
     this.shadows = on;
+    setShadowSampling(this.gunMaterial, on);
     for (const { material } of this.avatars.values()) setShadowSampling(material, on);
+  }
+
+  /** Ponta do cano de alguém, pra sair dali o clarão e o rastro. */
+  fire(id: number): Vector3 | null {
+    const avatar = this.avatars.get(id);
+    if (!avatar) return null;
+    avatar.rig.fire();
+    const [y, z] = modelOf(avatar.weapon).muzzle;
+    return new Vector3(0, y, z).applyMatrix4(avatar.gun.matrixWorld);
   }
 
   private create(look: string, { name, team }: Member): Avatar {
@@ -46,13 +62,16 @@ export class Avatars {
     const material = createBlockMaterial(this.lighting, { world: true, bones: rig.matrices });
     setShadowSampling(material, this.shadows);
     const body = new Mesh(this.geometries[team], material);
+    const gun = new Mesh(undefined, this.gunMaterial);
+    gun.matrixAutoUpdate = false;
+    body.add(gun);
     const shadow = new Mesh(this.blob, this.blobMaterial);
     shadow.position.y = 0.02;
     const tag = createNameTag(name, team);
     const root = new Group();
     root.add(body, shadow, tag);
     this.group.add(root);
-    return { root, body, material, shadow, rig, tag, look, team, x: 0, z: 0 };
+    return { root, body, material, gun, shadow, rig, tag, look, team, weapon: -1, x: 0, z: 0 };
   }
 
   private remove(id: number): void {
@@ -82,18 +101,24 @@ export class Avatars {
         avatar = this.create(look, member);
         this.avatars.set(view.id, avatar);
       }
-      const { root, body, rig, tag, shadow } = avatar;
+      const { root, body, rig, tag, shadow, gun } = avatar;
+      if (avatar.weapon !== view.weapon) {
+        avatar.weapon = view.weapon;
+        gun.geometry = weaponGeometry(view.weapon);
+      }
       const ahead = (avatar.x - view.x) * Math.sin(view.yaw) + (avatar.z - view.z) * Math.cos(view.yaw);
       const moved = Math.hypot(avatar.x - view.x, avatar.z - view.z);
       [avatar.x, avatar.z] = [view.x, view.z];
       rig.update(view, moved > 1e-4 ? ahead / moved : 0, dt);
 
+      gun.matrix.copy(rig.weapon.matrixWorld);
+      gun.visible = !view.dead;
       root.position.set(view.x, view.y, view.z);
       body.rotation.y = view.yaw;
-      shadow.visible = view.grounded;
+      shadow.visible = view.grounded && !view.dead;
       tag.position.y = (view.crouched ? PLAYER.crouchHeight : PLAYER.height) + 0.16;
       const to = new Vector3(view.x, view.y + 1, view.z).sub(eye);
-      tag.visible = member.team === ownTeam || to.normalize().dot(forward) > AIM_COSINE;
+      tag.visible = !view.dead && (member.team === ownTeam || to.normalize().dot(forward) > AIM_COSINE);
     }
   }
 

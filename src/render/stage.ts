@@ -1,24 +1,27 @@
 import { Fog, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import type { GameMap } from '../map/types';
-import { Arms } from './arms';
 import type { Assets } from './assets';
 import { Avatars } from './avatars';
 import { Backdrop } from './backdrop';
 import { applyAtmosphere, createBlockMaterial, createLighting, fogFor, setShadowSampling } from './blockMaterial';
 import { createMapMesh, disposeMapMesh, type MapMesh } from './mapMesh';
+import { Effects } from './effects';
 import { computeViewport, type ResolutionOptions, type Viewport } from './resolution';
 import { createSky } from './sky';
 import { SunShadow } from './sun';
+import { drawWeaponIcons } from './weaponIcons';
+import { ViewModel } from './viewModel';
 
 const FOV = 74;
-/** Fatia do buffer de profundidade só dos braços: ficam na frente sem precisar limpar nada. */
-const ARMS_DEPTH = 0.02;
+/** Fatia do buffer de profundidade só da arma: fica na frente sem precisar limpar nada. */
+const WEAPON_DEPTH = 0.02;
 const MAX_IN_FLIGHT = 2;
 
 export class Stage {
   readonly camera = new PerspectiveCamera(FOV, 1, 0.05, 230);
   readonly renderer: WebGLRenderer;
-  readonly arms: Arms;
+  readonly viewModel: ViewModel;
+  readonly effects = new Effects();
   readonly avatars: Avatars;
   viewport: Viewport;
   private readonly scene = new Scene();
@@ -50,11 +53,19 @@ export class Stage {
       solid: createBlockMaterial(this.lighting, { world: true }),
       cutout: createBlockMaterial(this.lighting, { world: true, cutout: true }),
     };
-    this.arms = new Arms(createBlockMaterial(this.lighting, {}));
+    this.viewModel = new ViewModel(createBlockMaterial(this.lighting, {}));
     this.avatars = new Avatars(this.lighting);
-    this.scene.add(this.backdrop.mesh, this.avatars.group);
+    this.scene.add(this.backdrop.mesh, this.avatars.group, this.effects.group);
     this.scene.fog = this.fog;
     this.viewport = this.resize();
+  }
+
+  /** Precisa vir antes do primeiro mapa: usa uma luz neutra de estúdio. */
+  drawWeaponIcons(): string[] {
+    this.lighting.sky.value.setScalar(1.5);
+    this.lighting.bounce.value.setScalar(1.1);
+    this.lighting.sun.value.setScalar(1.3);
+    return drawWeaponIcons(this.renderer, createBlockMaterial(this.lighting, {}));
   }
 
   setMap(map: GameMap, seed: number): void {
@@ -109,6 +120,14 @@ export class Stage {
     );
   }
 
+  /** zoom em vezes: 1 é a visão normal. */
+  setZoom(zoom: number): void {
+    const fov = (Math.atan(Math.tan((FOV * Math.PI) / 360) / zoom) * 360) / Math.PI;
+    if (Math.abs(fov - this.camera.fov) < 0.01) return;
+    this.camera.fov = fov;
+    this.camera.updateProjectionMatrix();
+  }
+
   setShadows(on: boolean): void {
     for (const material of Object.values(this.materials)) setShadowSampling(material, on);
     this.avatars.setShadows(on);
@@ -149,18 +168,18 @@ export class Stage {
     return this.inFlight.length < MAX_IN_FLIGHT;
   }
 
-  render(withArms: boolean): void {
+  render(withWeapon: boolean): void {
     const { renderer } = this;
     const gl = renderer.getContext();
     this.cullByDistance();
     this.avatars.hideBeyond(this.camera.position, this.lighting.fogRange.value[1]);
     renderer.info.reset();
     renderer.clear();
-    if (withArms) {
-      gl.depthRange(0, ARMS_DEPTH);
-      this.arms.render(renderer, this.camera.aspect);
+    if (withWeapon) {
+      gl.depthRange(0, WEAPON_DEPTH);
+      this.viewModel.render(renderer, this.camera.aspect);
     }
-    gl.depthRange(withArms ? ARMS_DEPTH : 0, 1);
+    gl.depthRange(withWeapon ? WEAPON_DEPTH : 0, 1);
     renderer.render(this.scene, this.camera);
   }
 }

@@ -1,0 +1,155 @@
+import {
+  DoubleSide,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  Vector3,
+  type ShaderMaterial,
+  type WebGLRenderer,
+} from 'three';
+import { currentWeapon, type CombatState } from '../sim/combat';
+import { RUN_SPEED, SPRINT, TICK_RATE } from '../sim/config';
+import type { PlayerState } from '../sim/types';
+import type { WeaponKind } from '../sim/weapons';
+import { createArmGeometry } from './arms';
+import { modelOf, weaponGeometry } from './weaponMesh';
+
+type Pose = readonly [x: number, y: number, z: number];
+const REST: Record<WeaponKind, Pose> = {
+  pistola: [0.13, -0.17, -0.6],
+  submetralhadora: [0.16, -0.19, -0.58],
+  fuzil: [0.17, -0.2, -0.6],
+  escopeta: [0.17, -0.2, -0.6],
+  sniper: [0.18, -0.22, -0.62],
+  faca: [0.2, -0.19, -0.58],
+};
+const FLASH_TIME = 0.045;
+const SWING_TIME = 0.28;
+
+/** Arma e braços em primeira pessoa, numa cena própria pra nunca atravessarem a parede. */
+export class ViewModel {
+  private readonly scene = new Scene();
+  private readonly camera = new PerspectiveCamera(56, 1, 0.02, 4);
+  private readonly rig = new Group();
+  private readonly gun: Mesh;
+  private readonly right: Mesh;
+  private readonly left: Mesh;
+  private readonly flash = new Group();
+  private weapon = -1;
+  private stride = 0;
+  private run = 0;
+  private air = 0;
+  private sprint = 0;
+  private raise = 1;
+  private recoil = 0;
+  private swing = 0;
+  private flashFor = 0;
+  private sway = { x: 0, y: 0 };
+  private lastLook = { yaw: 0, pitch: 0 };
+
+  constructor(material: ShaderMaterial) {
+    const arm = createArmGeometry();
+    this.gun = new Mesh(undefined, material);
+    this.right = new Mesh(arm, material);
+    this.left = new Mesh(arm, material);
+    this.left.scale.x = -1;
+    const glow = new MeshBasicMaterial({ color: '#ffd873', side: DoubleSide });
+    for (const angle of [0, Math.PI / 3, (Math.PI * 2) / 3]) this.flash.add(new Mesh(new PlaneGeometry(0.13, 0.035).rotateZ(angle), glow));
+    this.flash.add(new Mesh(new PlaneGeometry(0.05, 0.05), new MeshBasicMaterial({ color: '#fff6d8', side: DoubleSide })));
+    this.gun.add(this.flash);
+    this.rig.add(this.gun, this.right, this.left);
+    this.scene.add(this.rig);
+  }
+
+  /** Chamado a cada tiro do jogador daqui. */
+  fire(weapon: number): void {
+    const melee = modelOf(weapon).support === null;
+    this.swing = melee ? SWING_TIME : 0;
+    this.recoil = melee ? 0 : 1;
+    this.flashFor = melee ? 0 : FLASH_TIME;
+    this.flash.rotation.z = Math.random() * Math.PI;
+  }
+
+  render(renderer: WebGLRenderer, aspect: number): void {
+    if (this.camera.aspect !== aspect) {
+      this.camera.aspect = aspect;
+      this.camera.updateProjectionMatrix();
+    }
+    renderer.render(this.scene, this.camera);
+  }
+
+  private hold(weapon: number): void {
+    if (weapon === this.weapon) return;
+    this.weapon = weapon;
+    this.gun.geometry = weaponGeometry(weapon);
+    const [y, z] = modelOf(weapon).muzzle;
+    this.flash.position.set(0, y, z - 0.03);
+    this.raise = 1;
+    this.recoil = this.swing = this.flashFor = 0;
+  }
+
+  update(player: PlayerState, combat: CombatState, look: { yaw: number; pitch: number }, dt: number): void {
+    const weapon = currentWeapon(combat);
+    this.hold(combat.loadout[combat.slot]);
+    this.rig.visible = combat.health > 0 && combat.zoom === 0;
+
+    const ease = (speed: number) => 1 - Math.exp(-speed * dt);
+    const speed = Math.hypot(player.vx, player.vz);
+    const pace = player.grounded ? Math.min(1, speed / RUN_SPEED) : 0;
+    const sprinting = player.grounded && speed > (RUN_SPEED + SPRINT.speed) * 0.5 * weapon.speed && combat.reload === 0;
+    this.run += (pace - this.run) * ease(9);
+    this.air += (Number(!player.grounded) - this.air) * ease(8);
+    this.sprint += (Number(sprinting) - this.sprint) * ease(9);
+    this.raise -= this.raise * ease(9);
+    this.recoil -= this.recoil * ease(16);
+    this.swing = Math.max(0, this.swing - dt);
+    this.flashFor = Math.max(0, this.flashFor - dt);
+    this.stride += Math.min(speed, 8) * dt * 1.9;
+    this.flash.visible = this.flashFor > 0 && weapon.sound !== 'silenced';
+
+    const clamp = (value: number) => Math.max(-0.05, Math.min(0.05, value));
+    this.sway.x += (clamp((look.yaw - this.lastLook.yaw) * 0.5) - this.sway.x) * ease(12);
+    this.sway.y += (clamp((look.pitch - this.lastLook.pitch) * -0.5) - this.sway.y) * ease(12);
+    this.lastLook = { ...look };
+
+    const breath = Math.sin(performance.now() * 0.0016) * 0.0025;
+    const step = Math.sin(this.stride) * this.run;
+    const bounce = Math.abs(Math.cos(this.stride)) * this.run;
+    const reload = combat.reload > 0 ? 1 - combat.reload / (weapon.reload * TICK_RATE) : 0;
+    const tilt = Math.sin(Math.min(1, reload * 1.15) * Math.PI) ** 0.6 || 0;
+    const slash = Math.sin((this.swing / SWING_TIME) * Math.PI);
+
+    const [x, y, z] = REST[weapon.kind];
+    this.rig.position.set(
+      x + this.sway.x + step * 0.008 - this.sprint * 0.05 - slash * 0.16,
+      y + this.sway.y + breath - bounce * 0.008 + this.air * 0.02 - this.raise * 0.3 - this.sprint * 0.03 - tilt * 0.05 + slash * 0.04,
+      z + this.recoil * 0.055 - slash * 0.14,
+    );
+    this.rig.rotation.set(
+      this.recoil * 0.07 - this.raise * 0.7 - this.sprint * 0.35 + tilt * 0.25 - slash * 0.3,
+      0.03 + this.sprint * 0.75 + slash * 0.9,
+      this.sprint * 0.25 + tilt * 0.4 + slash * 0.5,
+    );
+
+    this.right.position.set(0.004, -0.028, 0.03);
+    this.right.rotation.set(0.28, 0.22, 0);
+    this.poseLeft(reload, step);
+  }
+
+  private poseLeft(reload: number, step: number): void {
+    const { support } = modelOf(this.weapon);
+    if (!support) {
+      this.left.position.set(-0.4, -0.06 + step * 0.03, 0.02);
+      this.left.rotation.set(0.35, -0.25, -0.2);
+      return;
+    }
+    // Na recarga a mão desce pra buscar o pente e volta.
+    const away = reload > 0.12 && reload < 0.85 ? Math.sin(((reload - 0.12) / 0.73) * Math.PI) : 0;
+    const palm = new Vector3(...support).add(new Vector3(-0.012, -0.03, 0.02));
+    this.left.position.set(palm.x - away * 0.06, palm.y - away * 0.24, palm.z + away * 0.14);
+    this.left.rotation.set(0.42, -0.5, -0.35);
+  }
+}

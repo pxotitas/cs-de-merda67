@@ -1,5 +1,44 @@
-const SOUNDS = ['click', 'jump', 'land', 'steps'] as const;
+import type { ShotSound } from '../sim/weapons';
+
+const SOUNDS = [
+  'click',
+  'death',
+  'empty',
+  'headshot',
+  'heavy',
+  'hit',
+  'hitmark',
+  'impact',
+  'jump',
+  'knife',
+  'land',
+  'pistol',
+  'reload',
+  'rifle',
+  'shotgun',
+  'silenced',
+  'smg',
+  'sniper',
+  'step',
+  'steps',
+  'weapon_change',
+] as const satisfies readonly (ShotSound | string)[];
 export type SoundName = (typeof SOUNDS)[number] | 'ambience';
+
+export interface Point {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface SoundOptions {
+  gain?: number;
+  pitch?: number;
+  /** De onde vem. Sem ele, toca igual nos dois ouvidos. */
+  at?: Point;
+  /** Distância em que o volume cai pela metade. */
+  reach?: number;
+}
 
 export class GameAudio {
   private readonly context = new AudioContext();
@@ -8,7 +47,9 @@ export class GameAudio {
   private steps: GainNode | null = null;
 
   constructor() {
-    this.master.connect(this.context.destination);
+    // Segura a soma de muitos tiros, que sem isso estoura e chia.
+    const limiter = new DynamicsCompressorNode(this.context, { threshold: -10, ratio: 8, attack: 0.002, release: 0.12 });
+    this.master.connect(limiter).connect(this.context.destination);
   }
 
   async load(): Promise<void> {
@@ -24,10 +65,10 @@ export class GameAudio {
   unlock(): void {
     void this.context.resume();
     if (this.steps) return;
-    this.steps = this.loop('steps', 0);
+    this.steps = this.start('steps', { gain: 0 }, true);
     // O som ambiente é o maior arquivo, então só baixa depois que o jogo já abriu.
     this.fetchSound('ambience').then(
-      () => this.loop('ambience', 0.25),
+      () => this.start('ambience', { gain: 0.25 }, true),
       () => undefined,
     );
   }
@@ -41,22 +82,47 @@ export class GameAudio {
     if (this.steps) void (paused ? this.context.suspend() : this.context.resume());
   }
 
-  play(name: SoundName, gain = 1): void {
-    this.start(name, gain, false);
+  /** Onde o jogador está e pra onde olha, pro som vir do lado certo. */
+  listen(at: Point, yaw: number): void {
+    const { listener } = this.context;
+    // O Firefox ainda só tem os métodos antigos.
+    if (!listener.positionX) {
+      listener.setPosition(at.x, at.y, at.z);
+      listener.setOrientation(-Math.sin(yaw), 0, -Math.cos(yaw), 0, 1, 0);
+      return;
+    }
+    listener.positionX.value = at.x;
+    listener.positionY.value = at.y;
+    listener.positionZ.value = at.z;
+    listener.forwardX.value = -Math.sin(yaw);
+    listener.forwardZ.value = -Math.cos(yaw);
+  }
+
+  play(name: SoundName, options: SoundOptions = {}): void {
+    this.start(name, options, false);
   }
 
   setSteps(audible: boolean): void {
     this.steps?.gain.setTargetAtTime(audible ? 0.5 : 0, this.context.currentTime, 0.03);
   }
 
-  private loop(name: SoundName, gain: number): GainNode {
-    return this.start(name, gain, true);
-  }
-
-  private start(name: SoundName, gain: number, loop: boolean): GainNode {
-    const source = new AudioBufferSourceNode(this.context, { buffer: this.buffers.get(name), loop });
+  private start(name: SoundName, { gain = 1, pitch = 1, at, reach = 8 }: SoundOptions, loop: boolean): GainNode {
+    const source = new AudioBufferSourceNode(this.context, { buffer: this.buffers.get(name), loop, playbackRate: pitch });
     const node = new GainNode(this.context, { gain });
-    source.connect(node).connect(this.master);
+    source.connect(node);
+    if (at) {
+      const panner = new PannerNode(this.context, {
+        panningModel: 'equalpower',
+        distanceModel: 'inverse',
+        refDistance: reach,
+        positionX: at.x,
+        positionY: at.y,
+        positionZ: at.z,
+      });
+      node.connect(panner).connect(this.master);
+    } else {
+      node.connect(this.master);
+    }
     source.start();
     return node;
   }

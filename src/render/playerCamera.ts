@@ -5,6 +5,9 @@ import type { PlayerState } from '../sim/types';
 
 const BOB = 0.03;
 const MAX_LAG = 0.8;
+/** Altura dos olhos de quem morreu, e quanto a cabeça tomba. */
+const DEAD_EYE = 0.35;
+const DEAD_ROLL = 0.5;
 
 /** Câmera em primeira pessoa: interpola entre ticks e suaviza degrau e agachada. */
 export class PlayerCamera {
@@ -12,10 +15,12 @@ export class PlayerCamera {
   private last: number | null = null;
   private stride = 0;
   private dip = 0;
+  private fall = 0;
 
   reset(): void {
     this.last = null;
     this.lag = 0;
+    this.fall = 0;
   }
 
   update(
@@ -25,6 +30,7 @@ export class PlayerCamera {
     alpha: number,
     correction: { x: number; y: number; z: number },
     look: { yaw: number; pitch: number },
+    dead: boolean,
     dt: number,
   ): void {
     const mix = (a: number, b: number) => a + (b - a) * alpha;
@@ -42,7 +48,9 @@ export class PlayerCamera {
     this.stride += speed * dt * 1.9;
     const bob = Math.sin(this.stride) * BOB * Math.min(1, speed / RUN_SPEED);
 
-    camera.position.set(mix(before.x, now.x) + correction.x, eye + this.lag + correction.y + bob - this.dip, mix(before.z, now.z) + correction.z);
-    camera.rotation.set(look.pitch, look.yaw, 0);
+    this.fall = dead ? Math.min(1, this.fall + dt * 2.6) : 0;
+    const drop = (eye - now.y - DEAD_EYE) * this.fall;
+    camera.position.set(mix(before.x, now.x) + correction.x, eye + this.lag + correction.y + bob - this.dip - drop, mix(before.z, now.z) + correction.z);
+    camera.rotation.set(look.pitch, look.yaw, this.fall * DEAD_ROLL);
   }
 }
