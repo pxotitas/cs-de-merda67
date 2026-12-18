@@ -1,10 +1,10 @@
-# cs do claude
+# shitty counter strike (shitty CS)
 
 Joguinho de tiro 3D que roda no navegador, feito pra jogar com os amigos. Visual de pixel art em formas variadas, sem instalar nada.
 
 ![O mapa vila visto de cima](public/maps/capa.jpg)
 
-**Jogar:** https://cs-do-claude.vercel.app
+**Jogar:** https://shitty-cs.vercel.app
 
 **Estado atual:** fases 1 e 2 prontas. Dá pra andar por três mapas com até 10 pessoas na mesma sala, com bhop, surf e pulo agachado. Ainda não tem tiro. O que falta está em [docs/TODO.md](docs/TODO.md).
 
@@ -22,8 +22,8 @@ A partida roda no PC de quem criou a sala, então essa pessoa deve ter a melhor 
 Precisa do [Node.js](https://nodejs.org) 22.12 ou mais novo e do Git.
 
 ```bash
-git clone https://github.com/pxotitas/cs-de-merda67.git cs-do-claude
-cd cs-do-claude
+git clone https://github.com/pxotitas/cs-de-merda67.git shitty-cs
+cd shitty-cs
 npm install
 npm run dev
 ```
@@ -43,12 +43,14 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 | WASD | Andar |
 | Espaço ou roda do mouse | Pular |
 | C | Agachar |
+| Ctrl ou X | Ligar e desligar a corrida (gasta fôlego) |
 | Shift | Andar sem fazer barulho |
 | Esc | Menu e opções |
 | F11 | Entrar e sair da tela cheia |
 | F3 | Fps, posição, custo do render e ping |
 
-- **Bhop:** aperte espaço de novo bem na hora de cair (a roda do mouse ajuda). No ar, solte o W, segure A ou D e vire a mira pro mesmo lado pra ganhar velocidade. Funciona como no 1.6: segurar espaço não emenda pulos.
+- **Bhop:** segure W e espaço. Cada pulo emendado sai mais rápido, até 360 de velocidade, e a mira faz a curva. Soltando o W, segurando A ou D e virando a mira pro mesmo lado dá pra passar disso.
+- **Corrida:** em janela, prefira o X, porque Ctrl+W fecha a aba do navegador.
 - **Surf:** caia na rampa, solte o W e segure A ou D na direção dela.
 - **Pulo agachado:** pule e agache no ar pra alcançar caixas mais altas.
 
@@ -79,7 +81,7 @@ Nunca cole senha, token ou chave na conversa nem no código.
 
 ## Publicação na Vercel
 
-Já está configurada. Todo push na `main` atualiza https://cs-do-claude.vercel.app sozinho, então rode `npm run check` antes.
+Já está configurada. Todo push na `main` atualiza https://shitty-cs.vercel.app sozinho, então rode `npm run check` antes.
 
 O jogo é um site estático (framework Vite, build `npm run build`, saída `dist`) e não precisa de variáveis de ambiente. A única que existe, `VITE_PEER_SERVER`, é opcional e está em [docs/REDE.md](docs/REDE.md).
 

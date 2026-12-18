@@ -10,7 +10,7 @@ Pra pegar uma tarefa, escreva seu nome no fim da linha, assim: `(fulano)`. Marqu
 - [x] Colisão com caixas, rampas e degraus, com testes
 - [x] Mapa `vila`, texturas e sons
 - [x] Menu, opções salvas e painel do F3
-- [x] Publicar na Vercel: https://cs-do-claude.vercel.app
+- [x] Publicar na Vercel: https://shitty-cs.vercel.app
 - [x] Movimento de CS antigo: bhop, surf e pulo agachado
 - [x] Braços em primeira pessoa, radar, velocímetro e mira que abre
 - [x] Menu no estilo 1.6, tela cheia e jogo instalável

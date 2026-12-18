@@ -86,7 +86,8 @@ PNG de 16×16 em `public/textures`, com bordas que se repetem sem emenda. Pra ad
 
 1. Salve o PNG com nome em `snake_case`.
 2. Coloque o nome em `src/render/materials.ts`: `BLOCK_TEXTURES` pra comum, `CUTOUT` pra transparente, `GLOWING` pra coisa que brilha.
-3. Registre a origem em `CREDITOS.md`.
+3. Se quiser três desenhos sorteados por bloco, salve também `nome_2` e `nome_3` e coloque o nome em `VARIED`. O total de arquivos não pode passar de 64.
+4. Registre a origem em `CREDITOS.md`.
 
 ## Sons
 

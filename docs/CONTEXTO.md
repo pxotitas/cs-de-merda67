@@ -15,9 +15,13 @@ Um jogo no estilo Counter-Strike que abre por link no navegador, pra jogar com o
 | P2P, com um jogador de host | Sem servidor pra pagar ou manter |
 | PeerJS pra conectar | Já traz o servidor público que apresenta os jogadores entre si |
 | Vercel | Entrega os arquivos do site. A partida não passa por ela |
+| Texturas do Pixel Perfection | As geradas por código pareciam artificiais. Essas são desenhadas à mão, combinam entre si e têm licença livre |
+| Interface moderna em blocos | Painéis escuros cor de pedra, âmbar como único destaque e canto cortado em degraus. As abas e o botão de jogar seguem a organização do CS atual |
 | Pixel art 16×16 em formas variadas | Cara de Minecraft, mas com arcos, telhados, barris e quinas cortadas |
-| Movimento no jeito do CS 1.6 | Correr vale 250 unidades, e atrito, aceleração no ar e corte de velocidade ao pular (300) seguem as proporções de lá. Segurar espaço não emenda pulos e o W não acelera no ar. Já existiu uma versão mais fácil e rápida, e o grupo pediu pra voltar ao original |
-| Nada de capturar teclas do sistema (`keyboard.lock`) | No Wayland isso desliga volume, brilho e atalhos. Por isso agachar é no C, e nunca no Ctrl |
+| Movimento no jeito do CS 1.6 | A corrida normal vale 250 unidades, e atrito e aceleração seguem as proporções de lá |
+| Bhop fácil: segurar W e espaço acelera até 360 | Testamos o do 1.6 puro, que exige acertar o tempo do pulo, e o grupo preferiu o fácil. Antes ele ia até 384 com uma corrida 25% mais rápida |
+| Corrida com fôlego, ligada por Ctrl ou X | É a dona que pediu o Ctrl. Um toque liga e outro desliga, pra ele não ficar segurado junto do W (Ctrl+W fecha a aba). O X existe pra quem joga em janela |
+| Nada de capturar teclas do sistema (`keyboard.lock`) | No Wayland isso desliga volume, brilho e atalhos. Por isso agachar é no C |
 | Jogar sozinho é ser host de uma sala vazia | Um caminho só pras regras, então o que funciona sozinho funciona na sala |
 | Nome de inimigo só com a mira em cima | Nome flutuando entregaria a posição de todo mundo |
 | Shader próprio em vez dos materiais do Three | A luz já vem gravada na malha, e sobra quase nada por pixel |
