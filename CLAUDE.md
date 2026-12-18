@@ -1,4 +1,4 @@
-# cs do claude
+# shitty counter strike (shitty CS)
 
 FPS 3D de navegador inspirado em Counter-Strike, pra um grupo de amigos jogar junto. Várias pessoas mexem neste repo, cada uma com o próprio Claude, então a documentação é a memória compartilhada do projeto.
 
@@ -25,8 +25,8 @@ Responda em português do Brasil. Quem está pedindo pode ser iniciante: expliqu
 src/main.ts     entrada: abre o menu na hora e carrega o resto por trás
 src/app.ts      liga as partes do jogo
 src/loop.ts     loop de quadros, com e sem vsync
-src/session/     a partida: host, convidado e sala. Sozinho também é host
-src/net/         mensagens, PeerJS e suavização dos outros jogadores
+src/session/    a partida: host, convidado e sala. Sozinho também é host
+src/net/        mensagens, PeerJS e suavização dos outros jogadores
 src/sim/        regras do jogo: movimento, colisão e surf
 src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
 src/map/        um arquivo por mapa, lista em index.ts e barreira em world.ts
@@ -54,13 +54,33 @@ public/         texturas e sons
 - `PlayerState.y` é a altura dos pés.
 - Um arquivo por responsabilidade. Números de ajuste do jogo ficam em `src/sim/config.ts`.
 - Código em inglês. Textos da tela e documentação em português.
-- Poucos comentários: só o que o código não mostra sozinho.
-- Estilo da interface: menus de PC do começo dos anos 2000. Janelas verde-oliva com borda em relevo, destaque âmbar, HUD verde, texto em minúsculas, sem emoji e sem cantos arredondados.
+- Estilo da interface: moderno e em blocos. Painel escuro cor de pedra com o canto cortado em degraus (`--notch`), âmbar como único destaque, Jersey 15 em títulos e números, Saira no resto, texto em minúsculas. Use as cores e classes que já existem em `src/ui/style.css`. Sem emoji, degradê, brilho ou vidro fosco.
 - Dependência nova só se resolver um problema real. Explique o motivo antes.
+
+## Código
+
+- **Poucos comentários.** Comente só o porquê que o código não mostra. Nada de narrar o que a linha faz, nem deixar código comentado ou `TODO` solto: o que falta vai pra `docs/TODO.md`.
+- **Nomes claros no lugar de comentário.** Se precisou explicar um trecho, tente primeiro um nome melhor ou uma função menor.
+- **Um arquivo por responsabilidade.** Passou de umas 250 linhas ou faz duas coisas? Divida.
+- **Mude só o necessário.** Não reformate, renomeie nem "melhore" o que está fora da tarefa.
+- **Siga o que já existe** antes de criar outro jeito de fazer a mesma coisa. Procure no repo primeiro.
+- **Sem `any`, sem `@ts-ignore`, sem desligar teste** pra passar no `check`. Se o teste está errado, corrija o teste e diga por quê.
+- **Regra nova do jogo vem com teste** em `tests/`.
+- **Nada de número mágico** no meio do código: dê um nome, ou coloque em `src/sim/config.ts`.
+
+## Commits e branches
+
+- Conventional Commits em inglês, no imperativo, minúsculo e sem ponto final: `feat: add smoke grenade`. Tipos: `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `chore`.
+- **Um assunto por commit.** Se o título precisa de "and" pra caber, são dois commits. Mudança de visual, regra de jogo e documentação vão separadas.
+- Cada commit tem que passar no `npm run check` sozinho.
+- Sem `Co-Authored-By` e sem assinatura de IA.
+- Antes de começar, `git pull --rebase`. Nunca use `push --force` na `main`.
+- Tarefa grande ou arriscada vai em branch com pull request (`feat/smoke-grenade`). A `main` publica sozinha pra todo mundo.
+- Não commite senha, chave, `dist/`, `node_modules/` nem arquivo de teste seu.
 
 ## Armadilhas conhecidas
 
-- Agachar é no C porque Ctrl+W fecha a aba. Nunca use `navigator.keyboard.lock()`: no Wayland ele corta volume, brilho e atalhos do sistema.
+- O Ctrl liga a corrida com um toque. Não use Ctrl **segurado** pra nada: Ctrl+W fecha a aba. E nunca use `navigator.keyboard.lock()`: no Wayland ele corta volume, brilho e atalhos do sistema.
 - Mudou mensagem de rede, mapa ou física? Aumente `PROTOCOL_VERSION` em `src/net/protocol.ts`.
 - O menu não pode parar a partida numa sala. Sozinho ele pausa.
 - Peça a trava do mouse **antes** da tela cheia. Entrar em tela cheia gasta a permissão que o clique deu.
@@ -78,5 +98,5 @@ public/         texturas e sons
 1. Rode `npm run check`. Se mudou algo visível, peça pra pessoa testar no navegador e diga o que olhar.
 2. Atualize `docs/TODO.md`: marque o que ficou pronto e anote o que descobriu que falta.
 3. Se tomou uma decisão que afeta os outros, registre em `docs/CONTEXTO.md`.
-4. Commit em Conventional Commits, em inglês (`feat:`, `fix:`, `docs:`), um assunto por commit, sem `Co-Authored-By`.
+4. Commite seguindo "Commits e branches" e dê push ao terminar cada parte.
 5. Diga com clareza o que não foi testado.
