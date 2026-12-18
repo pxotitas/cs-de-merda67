@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Joguinho de tiro 3D no navegador, feito pra jogar com os amigos." />
+    <title>cs de merda</title>
+    <link rel="icon" href="/textures/mushroom_red.png" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <svg id="crosshair" viewBox="0 0 22 22" aria-hidden="true" shape-rendering="crispEdges">
+      <path d="M10 0h2v7h-2zM10 15h2v7h-2zM0 10h7v2H0zM15 10h7v2h-7z" fill="#fff8ec" stroke="#2b241c" />
+    </svg>
+
+    <pre id="debug" hidden></pre>
+
+    <main id="menu">
+      <h1>cs de merda</h1>
+      <button id="play" type="button" disabled>carregando</button>
+      <p id="status" role="status"></p>
+
+      <fieldset aria-label="opções">
+        <div class="row">
+          <label for="sensitivity">sensibilidade do mouse</label>
+          <output for="sensitivity"></output>
+          <input id="sensitivity" type="range" min="0.1" max="3" step="0.05" />
+        </div>
+        <div class="row">
+          <label for="volume">volume</label>
+          <output for="volume"></output>
+          <input id="volume" type="range" min="0" max="1" step="0.05" />
+        </div>
+        <div class="row">
+          <label for="resolution">resolução</label>
+          <output for="resolution"></output>
+          <input id="resolution" type="range" min="0.4" max="1" step="0.05" />
+        </div>
+        <div class="row">
+          <label for="shadows">sombras</label>
+          <input id="shadows" type="checkbox" />
+        </div>
+      </fieldset>
+
+      <dl>
+        <dt>WASD</dt>
+        <dd>andar</dd>
+        <dt>espaço</dt>
+        <dd>pular</dd>
+        <dt>C</dt>
+        <dd>agachar</dd>
+        <dt>shift</dt>
+        <dd>andar sem fazer barulho</dd>
+        <dt>esc</dt>
+        <dd>abrir este menu</dd>
+      </dl>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
