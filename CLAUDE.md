@@ -25,7 +25,8 @@ Responda em português do Brasil. Quem está pedindo pode ser iniciante: expliqu
 src/main.ts     entrada: abre o menu na hora e carrega o resto por trás
 src/app.ts      liga as partes do jogo
 src/loop.ts     loop de quadros, com e sem vsync
-src/game.ts     loop de ticks fixos, respawn e sons do jogador local
+src/session/     a partida: host, convidado e sala. Sozinho também é host
+src/net/         mensagens, PeerJS e suavização dos outros jogadores
 src/sim/        regras do jogo: movimento, colisão e surf
 src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
 src/map/        um arquivo por mapa, lista em index.ts e barreira em world.ts
