@@ -74,7 +74,7 @@ O telão toca `public/video/baldi.mp4`, sem som e só durante o jogo.
 
 ## Peças
 
-- **Construção:** `awning`, `block`, `column`, `floor`, `island`, `opening` (arco, porta ou janela), `ramp` (surf), `roof`, `stairs` (com `smooth` vira rampa), `tower`
+- **Construção:** `awning`, `block`, `bridge` (ponte de tábuas), `column`, `corner` (quina da casa), `deck` (píer), `floor`, `island`, `opening` (arco, porta ou janela), `ramp` (surf), `ring` (cinta ou mureta em volta da laje), `roof`, `stairs` (com `smooth` vira rampa), `tower`, `wall` (parede com rodapé)
 - **Natureza:** `bush`, `hedge`, `hill`, `palm`, `plants`, `rock`, `tree`
 - **Móveis e objetos:** `barrel`, `bed`, `bench`, `cart`, `container`, `crate`, `fence`, `fountain`, `lamp`, `picture`, `pot`, `rug`, `sandbags`, `shelf`, `stall`, `table`, `tank`, `tomb`, `car`, `train`, `flag`, `cannon`, `coffin`, `goal`, `parasol`, `snowman`, `well`, `windmill`
 - **Da favela:** `barTable`, `chair`, `dish`, `payphone`, `pole`, `waterTank`
@@ -89,7 +89,10 @@ Moita, cerca viva, mato, tapete e caminho no chão não têm colisão.
 - `prop` põe qualquer modelo de `src/pieces/kit.json` no mapa, com colisão calculada: `{ kind: 'prop', model: 'sofa', at: [0, 0, 0] }`. Pra trazer outro do Kenney, acrescente uma linha em `MODELS`, no `scripts/build_kit.py`, e rode o script.
 - `building` é prédio de fundo com janelas.
 - `awning` precisa de parede dos dois lados, ou de `legs: true`.
-- `tests/mapDetails.test.ts` reclama de peça flutuando, fio sem poste e porta que dá pra parede.
+- Construção nova usa `walls`, `corners`, `ring` e `roofOf`, de `src/map/buildings.ts`, em vez de empilhar `block`. Eles já acertam quina, rodapé e beiral.
+- `bridge` deita 0,5 m em cada ponta: a beirada do apoio tem que ficar embaixo desse trecho. Objeto em cima dela sobe `BRIDGE_LIFT`.
+- Duas peças nunca dividem a mesma face no mesmo lugar, senão a imagem pisca. Afaste uma delas uns 3 cm.
+- `tests/mapDetails.test.ts` reclama de peça flutuando, peça atravessando outra, fio sem poste e porta que dá pra parede.
 
 ### Criar uma peça nova
 

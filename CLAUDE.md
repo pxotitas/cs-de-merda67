@@ -39,7 +39,7 @@ src/input/      teclado, mouse e teclas customizáveis
 src/audio/      sons
 src/ui/         menu, sala, arsenal, opções, HUD, radar e painel do F3
 supabase/       banco e função de cadastro das contas
-scripts/        pintura das texturas de 64 px e conversão dos modelos do Kenney
+scripts/        pintura das texturas de 64 px e das roupas, e conversão dos modelos do Kenney
 tests/          testes de sim, tiro, mapa, peças e rede
 public/         texturas e sons
 ```

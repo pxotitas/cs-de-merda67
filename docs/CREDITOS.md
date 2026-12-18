@@ -19,7 +19,7 @@ A licença pede que versões modificadas dessas texturas continuem em CC BY-SA 4
 
 ## Personagens (`public/characters`)
 
-[Blocky Characters](https://kenney.nl/assets/blocky-characters), de Kenney, em CC0. A malha está em `src/render/characterMesh.json`. As fantasias do extra são nossas, montadas em `src/render/trolls.ts`, e quatro usam um objeto dos kits abaixo.
+[Blocky Characters](https://kenney.nl/assets/blocky-characters), de Kenney, em CC0. A malha está em `src/render/characterMesh.json`. As fantasias do extra usam essa mesma malha com roupas nossas, em `trolls.webp`, pintadas por `scripts/paint_skins.py`. Os enfeites ficam em `src/render/trolls.ts`.
 
 ## Objetos e comida
 

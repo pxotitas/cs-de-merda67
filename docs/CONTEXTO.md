@@ -38,9 +38,11 @@ Começou inspirado no Counter-Strike, mas a ideia **não é ser um CS**: é um j
 | A sombra não gira com o sol | Ela é calculada uma vez por mapa. Girar custaria caro em placa fraca |
 | Comida e enfeite seguem o tema do mapa | Orelhão, boteco, coxinha e guaraná só na favela |
 | Sons de morte só em sequência, embaralhados | Começam na segunda morte sem morrer e não repetem até todos tocarem |
-| Fantasia não muda o lugar de acertar | Cabeção é só enfeite, senão escolher personagem viraria vantagem |
+| Fantasia não muda o lugar de acertar | Cabeça grande é só enfeite, senão escolher personagem viraria vantagem |
 | Textura de 64 px pintada por script | Mantém o desenho de 16 px e a licença, com mais detalhe do gráfico médio pra cima |
 | Modelos prontos do Kenney, sem textura | Os montados com caixas ficavam feios. Cada cor vira um quadradinho de uma paleta só, então não somam chamadas de desenho |
+| Fantasias no mesmo corpo dos outros bonecos | Quando cada uma tinha modelo próprio, pareciam de outro jogo. Agora são roupa pintada no molde do Kenney mais poucos enfeites |
+| Casas montadas com peças que se encaixam | Parede, quina, cinta e telhado são peças separadas, com as mesmas texturas de antes. A quina é uma peça só, do chão ao telhado, e por isso não abre fresta |
 | Sol e lua revidam quando levam tiro | Easter egg pedido pela dona. O host decide, e a vingança vale pra quem atirou, até com a proteção de nascer |
 | Contas no Supabase, só com nome e senha | Grátis e sem servidor nosso. Sem e-mail não há o que vazar, mas também não há como recuperar senha |
 

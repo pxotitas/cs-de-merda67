@@ -64,6 +64,9 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] Modelos novos de carro, trem, comida, neve, lápide e das dez fantasias
 - [x] Testes que acham peça flutuando, fio sem poste e porta que dá pra parede
 - [x] Atirar no sol ou na lua deixa tudo vermelho e eles revidam
+- [x] Fantasias refeitas no mesmo corpo dos outros, com bebezão e engravatado no lugar de cabeção e cabecinha
+- [x] Casas, muros, telhados, escadas e pontes refeitos, com teste que acha peça atravessando outra
+- [ ] Conferir os fps no MacBook com as casas novas
 - [ ] **Testar conta de verdade:** criar, sair, entrar em outro PC e ver se as opções vieram
 - [ ] **Testar amigos e sala pra amigos** com duas contas
 - [ ] **Equilibrar** as armas novas, e o tamanho dos mapas, jogando em grupo. Números em `src/sim/weapons.ts` e `config.ts`
