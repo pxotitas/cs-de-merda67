@@ -27,15 +27,16 @@ src/app.ts      liga as partes do jogo
 src/loop.ts     loop de quadros, com e sem vsync
 src/session/    a partida: host, convidado e sala. Sozinho também é host
 src/net/        mensagens, PeerJS e suavização dos outros jogadores
-src/sim/        regras do jogo: movimento, colisão e surf
+src/sim/        regras do jogo: movimento, surf, armas, recuo e acerto
+src/combat/     o host julga os tiros: dano, volta no tempo e eventos
 src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
 src/map/        um arquivo por mapa, lista em index.ts e barreira em world.ts
-src/render/     Three.js: cena, céu, materiais, câmera, braços, bonecos e telão
+src/render/     Three.js: cena, céu, materiais, câmera, armas, bonecos e telão
 src/browser/    tela cheia, mouse, tela sempre acesa e link
 src/input/      teclado e mouse
 src/audio/      sons
-src/ui/         menu, sala, opções, HUD, radar e painel do F3
-tests/          testes de sim, mapa, peças e rede
+src/ui/         menu, sala, arsenal, opções, HUD, radar e painel do F3
+tests/          testes de sim, tiro, mapa, peças e rede
 public/         texturas e sons
 ```
 
@@ -82,6 +83,8 @@ public/         texturas e sons
 
 - O Ctrl liga a corrida com um toque. Não use Ctrl **segurado** pra nada: Ctrl+W fecha a aba. E nunca use `navigator.keyboard.lock()`: no Wayland ele corta volume, brilho e atalhos do sistema.
 - Mudou mensagem de rede, mapa ou física? Aumente `PROTOCOL_VERSION` em `src/net/protocol.ts`.
+- A lista `WEAPONS` viaja pela rede pela posição: arma nova entra no fim, e precisa de modelo em `src/render/weaponModels.ts`.
+- Recuo e espalhamento saem de `stepCombat`, igual no host e no cliente. Nunca use `Math.random()` ali, senão o rastro mostra um tiro e o host julga outro.
 - O menu não pode parar a partida numa sala. Sozinho ele pausa.
 - Peça a trava do mouse **antes** da tela cheia. Entrar em tela cheia gasta a permissão que o clique deu.
 - `renderer.setPixelRatio` é sempre 1: o tamanho real vem de `src/render/resolution.ts`.

@@ -23,6 +23,8 @@ O PeerJS usa um servidor público só pra apresentar os navegadores. Depois os d
 | `src/session/hostSession.ts` | A partida de verdade. Jogar sozinho usa ela também |
 | `src/session/clientSession.ts` | A partida vista por um convidado, com previsão |
 | `src/session/room.ts` | Liga sessão e rede: entrada, saída, troca de mapa e de time |
+| `src/combat/` | Julgamento dos tiros no host e os eventos que saem dele |
+| `src/combatPresenter.ts` | Som, clarão e avisos na tela |
 | `src/render/avatar*.ts` | Boneco, esqueleto e nome |
 
 `src/session/hostSession.ts` e `clientSession.ts` não sabem nada de rede: recebem uma função que envia. É isso que deixa testar com rede de mentira.
@@ -38,7 +40,7 @@ O PeerJS usa um servidor público só pra apresentar os navegadores. Depois os d
 
 | Canal | Opção no PeerJS | Uso |
 |---|---|---|
-| `events` | `reliable: true` | `hello`, `team`, `welcome`, `reject`, `members`, `map` |
+| `events` | `reliable: true` | `hello`, `team`, `loadout`, `welcome`, `reject`, `members`, `map`, `kill` |
 | `state` | `reliable: false` | Entradas e posições, 30 vezes por segundo |
 
 No PeerJS 1.5, `reliable: false` desliga a **ordem**, mas ainda reenvia pacotes perdidos. Por isso toda mensagem de `state` leva um número, e as antigas são ignoradas.
@@ -51,7 +53,15 @@ No PeerJS 1.5, `reliable: false` desliga a **ordem**, mas ainda reenvia pacotes 
 - **Os outros** aparecem 100 ms no passado, entre dois snapshots.
 - Cada pacote repete as últimas 12 entradas, então perder alguns não atrapalha.
 - A mira é arredondada por `quantizeYaw` **antes** da previsão. Se cada lado usar um número diferente, a previsão erra sempre.
-- **Tiro (fase 3):** o host deve voltar os alvos pro instante que o atirador estava vendo, com limite de 200 ms.
+
+## Como o tiro funciona
+
+1. O cliente manda só teclas, mira e `seen`: o tick do host em que ele está vendo os outros.
+2. Ele já mostra o próprio tiro na hora (som, rastro, recuo), porque `stepCombat` dá o mesmo resultado dos dois lados.
+3. O host refaz o tiro. `Referee` põe cada alvo onde ele estava em `seen`, até 350 ms atrás (`COMBAT.maxRewind`), e decide o dano.
+4. O resultado volta no snapshot: `shots` dos outros, `hits` de quem acertou e `hurts` de quem levou. Morte vai em `kill`, pelo canal `events`.
+
+O limite de 350 ms cobre 100 ms da interpolação mais uns 250 ms de ping. Quem estiver pior que isso precisa mirar na frente do alvo.
 
 ## Cuidados
 

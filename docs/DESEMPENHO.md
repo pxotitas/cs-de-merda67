@@ -39,7 +39,7 @@ Triângulos desenhados nas vistas mais cheias, com os mapas do tamanho atual:
 | deserto | 44 mil | 25 mil (40 m) |
 | rampas | 17 mil | 6 mil (60 m) |
 
-Oito bonecos na tela somam uns 7 mil triângulos.
+Oito bonecos na tela somam uns 7 mil triângulos, e a arma de cada um mais uns 200. Cada jogador custa quatro desenhos: corpo, arma, sombra e nome. Buracos de bala, rastros e pedacinhos têm quantidade fixa em `effects.ts` e somam três desenhos.
 
 Falta medir fps em placa de vídeo de verdade. Anote aqui o que o F3 mostrar, com PC, navegador e resolução.
 

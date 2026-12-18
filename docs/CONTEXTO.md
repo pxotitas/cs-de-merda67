@@ -15,6 +15,10 @@ Um jogo no estilo Counter-Strike que abre por link no navegador, pra jogar com o
 | P2P, com um jogador de host | Sem servidor pra pagar ou manter |
 | PeerJS pra conectar | Já traz o servidor público que apresenta os jogadores entre si |
 | Vercel | Entrega os arquivos do site. A partida não passa por ela |
+| Armas com nome e desenho próprios | Nada de copiar o CS, e os nomes combinam com o jogo. As 18 são montadas por código, sem arquivo de modelo |
+| Mata-mata em times, com arma livre | Dá pra jogar já, sem esperar rounds e dinheiro da fase 4 |
+| A cruz mostra a abertura real da mira | Ela usa a mesma conta do tiro. O recuo também mexe a câmera, então a bala sai onde a cruz está |
+| Bonecos de treino sozinho | Dá pra testar arma sem chamar ninguém |
 | Texturas do Pixel Perfection | As geradas por código pareciam artificiais. Essas são desenhadas à mão, combinam entre si e têm licença livre |
 | Interface moderna em blocos | Painéis escuros cor de pedra, âmbar como único destaque e canto cortado em degraus. As abas e o botão de jogar seguem a organização do CS atual |
 | Pixel art 16×16 em formas variadas | Cara de Minecraft, mas com arcos, telhados, barris e quinas cortadas |

@@ -6,7 +6,7 @@ Joguinho de tiro 3D que roda no navegador, feito pra jogar com os amigos. Visual
 
 **Jogar:** https://shitty-cs.vercel.app
 
-**Estado atual:** fases 1 e 2 prontas. Dá pra andar por três mapas com até 10 pessoas na mesma sala, com bhop, surf e pulo agachado. Ainda não tem tiro. O que falta está em [docs/TODO.md](docs/TODO.md).
+**Estado atual:** fases 1, 2 e 3 prontas. Mata-mata em times com até 10 pessoas, três mapas, 15 armas e 3 facas, com bhop, surf e corrida. Ainda não tem rounds nem dinheiro. O que falta está em [docs/TODO.md](docs/TODO.md).
 
 ## Jogar com os amigos
 
@@ -33,7 +33,7 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | Abre o jogo e recarrega sozinho quando o código muda |
-| `npm test` | Roda os testes de movimento, mapa e rede |
+| `npm test` | Roda os testes de movimento, tiro, mapa e rede |
 | `npm run check` | Tipos, testes e build. Precisa passar antes de todo commit |
 
 ## Controles
@@ -41,6 +41,13 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 | Tecla | Ação |
 |---|---|
 | WASD | Andar |
+| Clique | Atirar |
+| Botão direito | Luneta, ou golpe forte da faca |
+| R | Recarregar |
+| 1, 2, 3 | Arma principal, pistola e faca |
+| Q | Arma anterior |
+| B | Arsenal |
+| Tab | Placar |
 | Espaço ou roda do mouse | Pular |
 | C | Agachar |
 | Ctrl ou X | Ligar e desligar a corrida (gasta fôlego) |
@@ -49,6 +56,7 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 | F11 | Entrar e sair da tela cheia |
 | F3 | Fps, posição, custo do render e ping |
 
+- **Tiro:** parado ou agachado a mira fecha, correndo ela abre. Cabeça vale quatro vezes mais. Jogando sozinho, há quatro bonecos de treino do outro lado do mapa.
 - **Bhop:** segure W e espaço. Cada pulo emendado sai mais rápido, até 360 de velocidade, e a mira faz a curva. Soltando o W, segurando A ou D e virando a mira pro mesmo lado dá pra passar disso.
 - **Corrida:** em janela, prefira o X, porque Ctrl+W fecha a aba do navegador.
 - **Surf:** caia na rampa, solte o W e segure A ou D na direção dela.
@@ -67,7 +75,7 @@ O repo já tem o contexto de que o Claude precisa. Ele só tem que conseguir ler
 
 Um bom primeiro pedido:
 
-> Leia o CLAUDE.md e o docs/TODO.md. Quero fazer a tarefa 3.1. Antes de escrever código, me explica o plano em poucas linhas e pergunta o que estiver em dúvida.
+> Leia o CLAUDE.md e o docs/TODO.md. Quero fazer a tarefa 4.1. Antes de escrever código, me explica o plano em poucas linhas e pergunta o que estiver em dúvida.
 
 O que ajuda o Claude a acertar:
 

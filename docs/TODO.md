@@ -1,6 +1,6 @@
 # To-do
 
-**Fase atual: 3 (tiro).** A fase 2 só falta ser testada em internets diferentes. Faça as fases em ordem. Dentro de uma fase, a ordem da lista é a sugerida.
+**Fase atual: 4 (regras de CS).** Das fases 2 e 3 só falta testar em internets diferentes.
 
 Pra pegar uma tarefa, escreva seu nome no fim da linha, assim: `(fulano)`. Marque `[x]` só quando o critério de pronto estiver cumprido.
 
@@ -33,24 +33,23 @@ Leia `REDE.md` antes.
 - [x] **2.4 Movimento fluido.** Testado com atraso, variação e perda simulados em `net.test.ts`.
 - [x] **2.5 Casos chatos.** Alguém cai, o host sai ou congela, sala cheia, sala inexistente e versão diferente.
 
-Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai, e expulsar alguém da sala.
+Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 
-## Fase 3: tiro
+## Fase 3: tiro (pronta)
 
-Sons prontos em `public/sounds`: `shot`, `shot_auto`, `weapon_change`, `hit`, `death`.
-
-- [ ] **3.1 Arma na mão.** Modelo, recuo, clarão e recarga.
-- [ ] **3.2 Acerto.** O host decide, com dano maior na cabeça e compensação de atraso. *Pronto quando:* há testes de raio contra parede e jogador.
-- [ ] **3.3 Vida, morte e respawn.**
-- [ ] **3.4 HUD.** Vida, munição, quem matou quem e placar no Tab.
-- [ ] **3.5 Som em 3D.** Tiros e passos dos outros vêm da direção certa.
+- [x] **3.1 Arma na mão.** Modelos próprios, recuo, clarão, recarga e luneta.
+- [x] **3.2 Acerto.** O host decide, com dano por parte do corpo e compensação de atraso. Testes em `combat.test.ts` e `net.test.ts`.
+- [x] **3.3 Vida, morte e respawn.** 3 segundos pra voltar, 2 de proteção.
+- [x] **3.4 HUD.** Vida, munição, quem matou quem, marcador de acerto e placar no Tab.
+- [x] **3.5 Som em 3D.** Tiros e passos vêm da direção certa.
+- [x] **Arsenal.** 15 armas de fogo e 3 facas, escolhidas no menu ou no B.
+- [ ] Equilibrar as armas depois de jogar em grupo. Os números estão em `src/sim/weapons.ts`.
 
 ## Fase 4: regras de CS
 
 - [ ] **4.1 Rounds.** Sem respawn, tempo limite, vitória e troca de lado.
 - [ ] **4.2 Dinheiro e compra de armas.**
-- [ ] **4.3 Armas:** faca, pistola, submetralhadora, fuzil, escopeta e sniper.
-- [ ] **4.4 Espectador** depois de morrer.
+- [ ] **4.3 Espectador** depois de morrer.
 
 ## Fase 5: extras
 
