@@ -73,7 +73,7 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [ ] **Testar conta de verdade:** criar, sair, entrar em outro PC e ver se as opções vieram
 - [ ] **Testar amigos e sala pra amigos** com duas contas
 - [ ] **Equilibrar** as armas novas, e o tamanho dos mapas, jogando em grupo. Números em `src/sim/weapons.ts` e `config.ts`
-- [ ] Logo definitiva no lugar da ovelha
+- [x] Logo definitiva: ovelha de capacete na mira
 
 ## Fase 5: extras
 
@@ -93,6 +93,18 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [ ] **Desempenho.** Nível de gráficos mais baixo por padrão, e teste num celular de entrada.
 - [ ] **Tamanho e posição dos botões** nas opções.
 - [ ] **Equilíbrio.** Decidir se quem joga no toque ganha ajuda de mira contra quem usa mouse.
+
+## Fase 7: update de visual (em planejamento)
+
+A dona quer todo asset no nível da ovelha da logo: facetas, cor chapada, silhueta forte e cara com personalidade. Nada começa antes de ela aprovar a direção.
+
+- [ ] **7.1 Boneco piloto.** A ovelha da logo como personagem jogável. *Pronto quando:* a dona aprovar andando, atirando e agachada, e o fps no MacBook não cair.
+- [ ] **7.2 Base dos humanos.** Corpo, rosto e mãos novos, com peças de cabelo, roupa e chapéu pra montar cada um.
+- [ ] **7.3 Os outros 27 personagens,** em levas.
+- [ ] **7.4 Armas,** na mão e no chão.
+- [ ] **7.5 Objetos e construções,** um mapa por vez.
+
+Regras que continuam: o lugar de acertar não muda, e cada jogador segue custando quatro desenhos. Teto por boneco: uns 1.200 triângulos (hoje são uns 850).
 
 ## Bugs conhecidos
 
