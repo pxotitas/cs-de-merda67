@@ -11,6 +11,11 @@ Pra pegar uma tarefa, escreva seu nome no fim da linha, assim: `(fulano)`. Marqu
 - [x] Mapa `vila`, texturas e sons
 - [x] Menu, opções salvas e painel do F3
 - [x] Publicar na Vercel: https://cs-de-merda67.vercel.app
+- [x] Movimento de CS antigo: bhop, surf e pulo agachado
+- [x] Braços em primeira pessoa, radar, velocímetro e mira que abre
+- [x] Menu no estilo 1.6, tela cheia e jogo instalável
+- [x] Mapas `deserto` e `rampas`, móveis e esconderijos
+- [x] Barreira em volta dos mapas, quadros sorteados e telão no spawn
 - [ ] Medir o fps num PC fraco de verdade e anotar aqui
 
 ## Fase 2: multiplayer
@@ -44,7 +49,6 @@ Sons prontos em `public/sounds`: `shot`, `shot_auto`, `weapon_change`, `hit`, `d
 
 - [ ] Bomba: plantar e desarmar
 - [ ] Granada, fumaça e flash
-- [ ] Segundo mapa
 - [ ] Skins idiotas
 - [ ] Chat de texto
 

@@ -16,6 +16,8 @@ Um jogo no estilo Counter-Strike que abre por link no navegador, pra jogar com o
 | PeerJS pra conectar (fase 2) | Já traz o servidor público que apresenta os jogadores entre si |
 | Vercel | Entrega os arquivos do site. A partida não passa por ela |
 | Pixel art 16×16 em formas variadas | Cara de Minecraft, mas com arcos, telhados, barris e quinas cortadas |
+| Movimento no jeito do CS 1.6 | Bhop e surf vêm da mesma regra de aceleração no ar. Segurar espaço já emenda os pulos, pra ser fácil pra todo mundo |
+| Surf com controle mais forte que o ar comum | Com a aceleração normal ninguém se segura na rampa, e aumentar em tudo estragaria o tiroteio |
 | Mapa espelhado em 180° | Os dois times têm exatamente as mesmas condições |
 
 ## Alternativas descartadas

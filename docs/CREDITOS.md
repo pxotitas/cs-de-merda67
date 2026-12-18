@@ -8,7 +8,17 @@ Todo arquivo de terceiros precisa estar listado aqui antes de entrar no repo.
 |---|---|---|---|
 | `cobblestone`, `cobblestone_mossy`, `dirt`, `golden_poppy`, `grass`, `grass_top`, `mushroom_red`, `oak_log_side`, `oak_log_top`, `oak_planks`, `sand`, `stone`, `stone_bricks`, `stone_bricks_mossy`, `triplet_lily` | ARoachIFoundOnMyPillow (sola9), com JoeEnderman | CC0 no OpenGameArt; repositório de origem em MIT | [OpenGameArt](https://opengameart.org/content/more-blocks), [GitHub](https://github.com/sola9/cube_game) |
 | `dark_planks` | Versão escurecida de `oak_planks` | CC0 | Este projeto |
-| `burlap`, `lantern`, `leaves`, `metal`, `plaster`, `roof_tiles`, `water`, `wool_*` | Feitas pra este projeto | MIT, igual ao código | Este projeto |
+| `books`, `burlap`, `camo`, `clay`, `glove`, `hay`, `lantern`, `leaves`, `metal`, `plaster`, `roof_tiles`, `sandstone`, `sandstone_bricks`, `skin`, `water`, `wool_*` | Feitas pra este projeto | MIT, igual ao código | Este projeto |
+
+## Memes (`public/posters` e `public/video`)
+
+**Sem licença livre.** São easter eggs enviados pela dona do projeto, pra um jogo sem fins lucrativos entre amigos. Se alguém com direito sobre eles pedir, remova os arquivos.
+
+| Arquivo | O que é |
+|---|---|
+| `sorriso_ronaldo.jpg` | Foto do meme Sorriso Ronaldo |
+| `gato_sol.jpg` | Meme do gato sol, autoria desconhecida |
+| `baldi.mp4` | Montagem com o Baldi, personagem de Baldi's Basics (mystman12) |
 
 ## Sons (`public/sounds`)
 
@@ -21,7 +31,7 @@ Todos de [Kenney](https://kenney.nl), em CC0, convertidos pra MP3.
 
 ## Fontes
 
-Outfit e Pixelify Sans, em SIL Open Font License 1.1, pelos pacotes do Fontsource.
+Pixelify Sans, em SIL Open Font License 1.1, pelo pacote do Fontsource.
 
 ## Aviso MIT das texturas de sola9
 

@@ -2,11 +2,11 @@
 
 Joguinho de tiro 3D que roda no navegador, feito pra jogar com os amigos. Visual de pixel art em formas variadas, sem instalar nada.
 
-![Praça central do mapa vila](docs/vila.jpg)
+![O mapa vila visto de cima](public/maps/capa.jpg)
 
 **Jogar:** https://cs-de-merda67.vercel.app
 
-**Estado atual:** fase 1 pronta. Dá pra andar, pular, agachar e explorar o mapa sozinho. Ainda não tem multiplayer nem tiro. O que falta está em [docs/TODO.md](docs/TODO.md).
+**Estado atual:** fase 1 pronta. Dá pra explorar três mapas sozinho, com bhop, surf e pulo agachado. Ainda não tem multiplayer nem tiro. O que falta está em [docs/TODO.md](docs/TODO.md).
 
 ## Rodar no seu PC
 
@@ -32,13 +32,17 @@ Abra o endereço que aparecer no terminal (normalmente `http://localhost:5173`).
 | Tecla | Ação |
 |---|---|
 | WASD | Andar |
-| Espaço | Pular |
-| C | Agachar |
+| Espaço ou roda do mouse | Pular |
+| C | Agachar. Em tela cheia no Chrome e no Edge, também Ctrl |
 | Shift | Andar sem fazer barulho |
 | Esc | Menu e opções |
 | F3 | Fps, posição e custo do render |
 
-Se estiver lento, baixe a resolução ou desligue as sombras no menu.
+- **Bhop:** segure espaço, solte o W e vire o mouse pro mesmo lado da tecla A ou D.
+- **Surf:** caia na rampa, solte o W e segure A ou D na direção dela.
+- **Pulo agachado:** pule e agache no ar pra alcançar caixas mais altas.
+
+Se estiver lento, ligue o visual retrô ou desligue as sombras nas opções.
 
 ## Contribuir usando o Claude
 
@@ -82,4 +86,4 @@ O jogo é um site estático (framework Vite, build `npm run build`, saída `dist
 
 ## Licença
 
-Código sob [MIT](LICENSE). As texturas e os sons têm licença própria, listada nos créditos.
+Código sob [MIT](LICENSE). As texturas e os sons têm licença própria, listada nos créditos. Os memes dos quadros e do telão não são livres.

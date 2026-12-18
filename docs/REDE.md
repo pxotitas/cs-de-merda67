@@ -49,6 +49,8 @@ No PeerJS 1.5, `reliable: false` desliga a **ordem**, mas ainda reenvia pacotes 
 - **Aba do host em segundo plano:** o navegador quase congela timers e quadros. Dispare o loop do host por um Web Worker e avise o host pra não minimizar.
 - **Nunca confie no cliente:** valide tipo, tamanho e limites de tudo que chega, e limite as entradas aceitas por segundo.
 - **Pausa:** no multiplayer, abrir o menu não pode pausar a partida. Hoje `app.ts` só avança o jogo com o mouse travado.
+- **Mapa e quadros:** o host manda o `id` do mapa e a semente dos quadros (`createMapMesh`), senão cada um vê as imagens em paredes diferentes. Hoje a semente vem do relógio, em `app.ts`.
+- **Queda no mapa rampas:** o respawn de quem passa de `voidY` está em `game.ts`, e precisa passar pro host.
 - **Redes difíceis:** CGNAT e redes de escola podem bloquear a conexão direta. O PeerJS traz servidores TURN públicos por padrão, sem garantia. Se alguém do grupo não conectar, teste outro TURN antes de mexer no resto.
 - **Chave de TURN não vai pro repo.** Tudo que o site usa fica visível pra quem abre.
 
