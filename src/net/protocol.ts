@@ -2,11 +2,13 @@ import type { Team } from '../map/types';
 import type { HitEvent, HurtEvent, KillEvent, ShotEvent, Surface } from '../combat/events';
 import type { CombatState } from '../sim/combat';
 import type { PlayerInput, PlayerState } from '../sim/types';
+import { DROPS } from '../combat/drops';
+import { MATCH_LENGTH, type MatchView } from '../session/match';
 import { cleanCharacter } from '../sim/characters';
-import { WEAPONS, type Loadout, type Slot } from '../sim/weapons';
+import { SLOTS, WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 6;
+export const PROTOCOL_VERSION = 7;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 export const SNAPSHOT_TICKS = 2;
@@ -72,10 +74,22 @@ export interface Snapshot {
   hurts: [attacker: number, damage: number][];
   /** Um bit por comida do mapa que já foi comida. */
   snacks: number;
+  /** id, arma, x, y, z do que está voando. */
+  flying: Placed[];
+  /** id, arma, x, y, z do que explodiu agora há pouco. Repete em alguns snapshots, caso um se perca. */
+  blasts: Placed[];
+  /** Barris quebrados, pela posição na lista do mapa. */
+  broken: number[];
+  /** id, tipo, x, y, z do que caiu no chão. */
+  drops: Placed[];
+  match: MatchView | null;
 }
 
+/** id, tipo e posição. */
+export type Placed = [id: number, kind: number, x: number, y: number, z: number];
+
 const KEYS = { forward: 1, back: 2, left: 4, right: 8, jump: 16, crouch: 32, walk: 64, sprint: 128, fire: 256, alt: 512, reload: 1024 };
-/** A arma pedida ocupa os dois bits depois das teclas. */
+/** A arma pedida ocupa os três bits depois das teclas. */
 const SLOT_SHIFT = 11;
 const FULL_TURN = Math.PI * 2;
 
@@ -121,7 +135,7 @@ function unpackCommand([seq, keys, yaw, pitch]: PackedCommand): Command {
       fire: (keys & KEYS.fire) > 0,
       alt: (keys & KEYS.alt) > 0,
       reload: (keys & KEYS.reload) > 0,
-      slot: (keys >> SLOT_SHIFT) & 3,
+      slot: (keys >> SLOT_SHIFT) & 7,
     },
   };
 }
@@ -149,7 +163,9 @@ function unpackState([x, y, z, vx, vy, vz, flags, groundTicks, stamina]: PackedS
 }
 
 const STATE_LENGTH = 9;
-const SELF_LENGTH = 26;
+const SELF_LENGTH = 36;
+/** Começo da lista de armas dentro de self: vem logo depois da vida. */
+const LOADOUT_AT = STATE_LENGTH + 1;
 
 /** Tudo que o próprio jogador precisa pra refazer a previsão: corpo e arma. */
 export function packSelf(p: PlayerState, c: CombatState): number[] {
@@ -158,8 +174,8 @@ export function packSelf(p: PlayerState, c: CombatState): number[] {
     c.health,
     ...c.loadout,
     c.slot,
-    ...c.ammo.slice(0, 2),
-    ...c.reserve.slice(0, 2),
+    ...c.ammo,
+    ...c.reserve,
     c.wait,
     c.reload,
     c.zoom,
@@ -168,20 +184,27 @@ export function packSelf(p: PlayerState, c: CombatState): number[] {
     c.spray,
     c.kickPitch,
     c.kickYaw,
+    Number(c.jammed),
+    c.charge,
   ];
 }
 
 export function unpackSelf(data: readonly number[]): { player: PlayerState; combat: CombatState } {
-  const [health, primary, secondary, knife, slot, ammo0, ammo1, reserve0, reserve1, wait, reload, zoom, held, shots, spray, kickPitch, kickYaw] =
-    data.slice(STATE_LENGTH);
+  const rest = data.slice(LOADOUT_AT);
+  const take = (count: number) => rest.splice(0, count);
+  const loadout = take(SLOTS) as unknown as Loadout;
+  const [slot] = take(1);
+  const ammo = take(SLOTS);
+  const reserve = take(SLOTS);
+  const [wait, reload, zoom, held, shots, spray, kickPitch, kickYaw, jammed, charge] = rest;
   return {
     player: unpackState(data.slice(0, STATE_LENGTH) as PackedState),
     combat: {
-      health,
-      loadout: [primary, secondary, knife],
+      health: data[STATE_LENGTH],
+      loadout,
       slot: slot as Slot,
-      ammo: [ammo0, ammo1, 0],
-      reserve: [reserve0, reserve1, 0],
+      ammo,
+      reserve,
       wait,
       reload,
       zoom,
@@ -191,6 +214,8 @@ export function unpackSelf(data: readonly number[]): { player: PlayerState; comb
       spray,
       kickPitch,
       kickYaw,
+      jammed: jammed > 0,
+      charge,
     },
   };
 }
@@ -291,12 +316,20 @@ export function readHostEvent(data: unknown): HostEvent | null {
   }
 }
 
+const MAX_PLACED = 80;
+
+function isPlaced(data: unknown, kinds: number): boolean {
+  return Array.isArray(data) && data.length <= MAX_PLACED && data.every((entry) => isNumbers(entry, 5) && Number.isInteger(entry[1]) && entry[1] >= 0 && entry[1] < kinds);
+}
+
 export function readSnapshot(data: unknown): Snapshot | null {
   if (!isRecord(data) || !Number.isFinite(data.tick) || !Number.isFinite(data.epoch) || !Number.isFinite(data.ack)) return null;
-  if (!Number.isInteger(data.snacks)) return null;
+  if (!Number.isInteger(data.snacks) || !Array.isArray(data.broken) || !data.broken.every(Number.isInteger)) return null;
+  if (!isPlaced(data.flying, WEAPONS.length) || !isPlaced(data.blasts, WEAPONS.length) || !isPlaced(data.drops, DROPS.length)) return null;
+  if (!(data.match === null || isNumbers(data.match, MATCH_LENGTH))) return null;
   if (!isNumbers(data.respawn, 2) || !(data.self === null || isNumbers(data.self, SELF_LENGTH))) return null;
   if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 8) && WEAPONS[o[7]] !== undefined)) return null;
-  if (data.self && !isNumbers(data.self.slice(STATE_LENGTH + 1, STATE_LENGTH + 4).filter((w: number) => WEAPONS[w]), 3)) return null;
+  if (data.self && !isNumbers(data.self.slice(LOADOUT_AT, LOADOUT_AT + SLOTS).filter((w: number) => WEAPONS[w]), SLOTS)) return null;
   if (!Array.isArray(data.shots) || !data.shots.every((shot: number[]) => WEAPONS[shot?.[1]])) return null;
   for (const list of [data.shots, data.hits, data.hurts]) {
     if (!Array.isArray(list) || !list.every((entry: unknown) => Array.isArray(entry) && entry.every(Number.isFinite))) return null;

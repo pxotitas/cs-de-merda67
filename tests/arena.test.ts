@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest';
+import { Arena } from '../src/combat/arena';
+import { History } from '../src/combat/history';
+import { Referee, type Fighter } from '../src/combat/referee';
+import type { GameMap } from '../src/map/types';
+import { vila } from '../src/map/vila';
+import { createWorld } from '../src/map/world';
+import { cleanRules, DEFAULT_RULES, Match, PHASE } from '../src/session/match';
+import { createCombat } from '../src/sim/combat';
+import { BARREL, COMBAT, TICK, TICK_RATE } from '../src/sim/config';
+import { aimRay } from '../src/sim/hitscan';
+import { createPlayer, stepPlayer } from '../src/sim/player';
+import { IDLE_INPUT } from '../src/sim/types';
+import { DEFAULT_LOADOUT, weaponIndex } from '../src/sim/weapons';
+
+const field = (barrels: readonly number[] = []): GameMap => ({
+  ...vila,
+  pieces: barrels.map((z) => ({ kind: 'barrel', at: [0, 0, z] })),
+});
+
+function setup(barrels: readonly number[] = []) {
+  const map = field(barrels);
+  const world = createWorld(map);
+  const arena = new Arena(map, world, new Referee(world));
+  const fighter = (id: number, team: 'blue' | 'red', x: number, z: number): Fighter & { body: NonNullable<Fighter['body']> } => ({
+    id, team, history: new History(), combat: createCombat(DEFAULT_LOADOUT), shieldUntil: 0, body: { ...createPlayer(x, 0, z), grounded: true },
+  });
+  let tick = 1;
+  const run = (seconds: number, fighters: Fighter[]) => {
+    const total = { hits: [] as unknown[], kills: [] as { killer: number; victim: number }[] };
+    for (let i = 0; i < seconds * TICK_RATE; i++) {
+      const { hits, kills } = arena.step(tick++, fighters);
+      total.hits.push(...hits);
+      total.kills.push(...kills);
+    }
+    return total;
+  };
+  const launch = (owner: Fighter, id: string, yaw: number, pitch: number, power = 1) =>
+    arena.launch(owner, { weapon: weaponIndex(id), heavy: false, power, rays: [aimRay(owner.body!.x, 1.6, owner.body!.z, yaw, pitch)] }, tick);
+  return { world, arena, fighter, run, launch, now: () => tick };
+}
+
+describe('projéteis', () => {
+  it('rocket jump: atirar no chão joga pra cima, com pouco dano', () => {
+    const { world, fighter, run, launch } = setup();
+    const self = fighter(1, 'blue', 0, 0);
+    self.body.vy = 6;
+    self.body.grounded = false;
+    launch(self, 'rojao', 0, -Math.PI / 2 + 0.01);
+    run(0.1, [self]);
+    expect(self.body.vy).toBeGreaterThan(12);
+    expect(self.combat.health).toBeGreaterThan(55);
+    let top = 0;
+    for (let i = 0; i < 2 / TICK; i++) {
+      stepPlayer(self.body, IDLE_INPUT, world, TICK);
+      top = Math.max(top, self.body.y);
+    }
+    expect(top).toBeGreaterThan(4);
+  });
+
+  it('foguete na cara mata, e aliado não sente', () => {
+    const { fighter, run, launch } = setup();
+    const self = fighter(1, 'blue', 0, 0);
+    const [enemy, friend] = [fighter(2, 'red', 0, -12), fighter(3, 'blue', 1, -12)];
+    launch(self, 'rojao', 0, -0.03);
+    expect(run(1, [self, enemy, friend]).kills).toEqual([{ killer: 1, victim: 2, weapon: weaponIndex('rojao'), head: false }]);
+    expect(friend.combat.health).toBe(COMBAT.health);
+  });
+
+  it('abacate quica no chão antes de explodir', () => {
+    const { arena, fighter, run, launch } = setup();
+    const self = fighter(1, 'blue', 0, 0);
+    launch(self, 'abacate', 0, 0.1);
+    run(2, [self]);
+    const [[, , , y, z]] = arena.pack().flying;
+    expect(y).toBeGreaterThanOrEqual(0);
+    expect(z).toBeLessThan(-6);
+    run(0.4, [self]);
+    expect(arena.pack().flying).toHaveLength(0);
+  });
+
+  it('flecha cheia na cabeça mata, e meia puxada não', () => {
+    for (const [power, kills] of [[1, 1], [0.4, 0]]) {
+      const { fighter, run, launch } = setup();
+      launch(fighter(1, 'blue', 0, 0), 'arco', 0, 0.02, power);
+      expect(run(1, [fighter(1, 'blue', 0, 0), fighter(2, 'red', 0, -4)]).kills).toHaveLength(kills);
+    }
+  });
+
+  it('mola joga todo mundo sem machucar', () => {
+    const { fighter, run, launch } = setup();
+    const self = fighter(1, 'blue', 0, 0);
+    launch(self, 'mola', 0, -Math.PI / 2 + 0.01);
+    expect(run(0.3, [self]).hits).toHaveLength(0);
+    expect(self.body.vy).toBeGreaterThan(8);
+  });
+});
+
+describe('barris', () => {
+  it('tiro quebra, explode em cadeia, abre passagem e volta depois', () => {
+    const { world, arena, fighter, run, now } = setup([-5, -7]);
+    const shooter = fighter(1, 'blue', 0, 8);
+    const victim = fighter(2, 'red', 0, -9);
+    const before = world.solid.length;
+    const ray = aimRay(0, 0.5, 0, 0, 0);
+    arena.strike(1, { weapon: weaponIndex('cabuloso'), heavy: false, power: 1, rays: [ray] }, [{ x: 0, y: 0.5, z: -4.61, surface: 'wall' }], now());
+    const { hits } = run(1, [shooter, victim]);
+    expect(arena.pack().broken).toEqual([0, 1]);
+    expect(world.solid.length).toBe(before - 2);
+    expect(hits.length).toBeGreaterThan(0);
+    run(BARREL.backTicks / TICK_RATE + 1, [shooter]);
+    expect(arena.pack().broken).toEqual([]);
+    expect(world.solid.length).toBe(before);
+  });
+});
+
+describe('partida', () => {
+  const rules = { ...DEFAULT_RULES, rounds: 3, minutes: 1 };
+  const both = (blue: boolean, red: boolean) => [{ team: 'blue' as const, alive: blue }, { team: 'red' as const, alive: red }];
+
+  it('mata-mata: o tempo acaba, quem matou mais leva, e 2 a 0 encerra', () => {
+    const match = new Match(rules);
+    let tick = 0;
+    const events: string[] = [];
+    const run = (seconds: number) => {
+      for (let i = 0; i < seconds * TICK_RATE; i++) {
+        const event = match.step(++tick, both(true, true));
+        if (event) events.push(event);
+      }
+    };
+    match.count('red');
+    run(61);
+    expect(match.view(tick).slice(0, 7)).toEqual([PHASE.pause, 0, 1, 3, expect.any(Number), 0, 1]);
+    run(7);
+    expect(events).toEqual(['restart']);
+    match.count('red');
+    run(60);
+    expect(match.view(tick)[0]).toBe(PHASE.over);
+    run(9);
+    expect(events[1]).toBe('finish');
+  });
+
+  it('eliminação: acaba quando um time morre inteiro', () => {
+    const match = new Match({ ...rules, mode: 'eliminação' });
+    expect(match.respawns).toBe(false);
+    match.step(1, both(true, true));
+    expect(match.view(1)[0]).toBe(PHASE.playing);
+    match.step(2, both(true, false));
+    expect(match.view(2).slice(0, 7)).toEqual([PHASE.pause, 1, 1, 3, 6, 1, 0]);
+  });
+
+  it('regras tortas viram o padrão', () => {
+    expect(cleanRules(null)).toEqual(DEFAULT_RULES);
+    expect(cleanRules({ rounds: 999, minutes: -3, mode: 'x' })).toEqual({ ...DEFAULT_RULES, rounds: 15 });
+  });
+});

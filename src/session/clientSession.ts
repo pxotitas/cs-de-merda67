@@ -1,4 +1,5 @@
 import { traceShot, type Target } from '../combat/trace';
+import { BarrelField } from '../map/barrelField';
 import type { GameMap } from '../map/types';
 import { createWorld } from '../map/world';
 import { Interpolation, type RemoteView } from '../net/interpolation';
@@ -10,7 +11,7 @@ import { stepSoldier } from '../sim/soldier';
 import type { PlayerState, World } from '../sim/types';
 import { DEFAULT_LOADOUT, WEAPONS, type Loadout } from '../sim/weapons';
 import { TickClock } from './clock';
-import type { LocalInput, Session, SessionHooks } from './session';
+import type { LocalInput, LooseThings, Session, SessionHooks } from './session';
 import { pickSpawn } from './spawns';
 
 const DELAY = 0.1;
@@ -34,6 +35,10 @@ export class ClientSession implements Session {
   combat: CombatState = createCombat(DEFAULT_LOADOUT);
   ping = 0;
   snacksTaken = 0;
+  loose: LooseThings = { flying: [], broken: [], drops: [] };
+  match: Snapshot['match'] = null;
+  private readonly field: BarrelField;
+  private newestBlast = 0;
   private readonly clock = new TickClock();
   private readonly interpolation = new Interpolation(DELAY);
   private pending: (Command & { sentAt: number })[] = [];
@@ -56,6 +61,7 @@ export class ClientSession implements Session {
   ) {
     this.members = members;
     this.world = createWorld(map);
+    this.field = new BarrelField(map, this.world);
     const team = members.find((m) => m.id === selfId)?.team ?? 'blue';
     const spawn = pickSpawn(map, team, []);
     this.player = createPlayer(spawn.x, spawn.y, spawn.z);
@@ -104,6 +110,10 @@ export class ClientSession implements Session {
 
   /** Mostra o próprio tiro na hora. O dano só vem quando o host confirma. */
   private preview(shot: Shot): void {
+    if (WEAPONS[shot.weapon].projectile) {
+      this.hooks.onShot({ shooter: this.selfId, weapon: shot.weapon, ends: [] });
+      return;
+    }
     const own = this.members.find((m) => m.id === this.selfId)?.team;
     const targets = this.others().flatMap((view): Target[] => {
       const enemy = this.members.find((m) => m.id === view.id)?.team !== own;
@@ -118,6 +128,14 @@ export class ClientSession implements Session {
     if (snapshot.epoch !== this.epoch || snapshot.tick <= this.newestTick) return;
     this.newestTick = snapshot.tick;
     this.snacksTaken = snapshot.snacks;
+    this.loose = snapshot;
+    this.match = snapshot.match;
+    this.field.setBroken(snapshot.broken);
+    for (const [id, weapon, x, y, z] of snapshot.blasts) {
+      if (id <= this.newestBlast) continue;
+      this.newestBlast = id;
+      this.hooks.onBlast({ weapon, x, y, z });
+    }
     const now = this.now();
     this.interpolation.push(snapshot.tick * TICK, now, snapshot.others);
     for (const shot of snapshot.shots) this.hooks.onShot(unpackShot(shot));

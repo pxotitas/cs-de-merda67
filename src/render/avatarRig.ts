@@ -19,7 +19,12 @@ const HOLD: Record<WeaponKind, readonly [number, number, number]> = {
   fuzil: [0.18, 0.4, -0.46],
   escopeta: [0.18, 0.4, -0.46],
   sniper: [0.18, 0.42, -0.46],
+  lançador: [0.2, 0.46, -0.4],
+  arco: [0.02, 0.5, -0.34],
   faca: [0.3, 0.28, -0.45],
+  granada: [0.3, 0.42, -0.42],
+  bugiganga: [0.24, 0.3, -0.45],
+  cenário: [0, 0, 0],
 };
 /** Agachado: pernas abertas e encolhidas, até dar a altura do jogador agachado. */
 const CROUCH_HIP = BODY.hip - (PLAYER.height - PLAYER.crouchHeight) * 0.84;

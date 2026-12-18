@@ -1523,6 +1523,125 @@ body:not(.playing) #hud {
   color: var(--red);
 }
 
+#haze,
+#glare {
+  position: fixed;
+  inset: 0;
+  background: #8f8c86;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#glare {
+  background: #fff;
+}
+
+#match {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 18px 8px;
+  background: rgb(12 6 5 / 0.8);
+  text-align: center;
+  translate: -50% 0;
+  clip-path: var(--notch);
+}
+
+#match span {
+  display: grid;
+  min-width: 78px;
+  font-size: 14px;
+}
+
+#match b,
+#match time {
+  color: inherit;
+  font: 400 30px/1 var(--display);
+}
+
+#match.ending time {
+  color: #ff5b3d;
+}
+
+#jam {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  padding: 4px 14px;
+  background: var(--accent);
+  color: var(--ground);
+  font-weight: 700;
+  translate: -50% 0;
+  animation: wobble 700ms linear infinite;
+}
+
+#pull {
+  position: absolute;
+  top: calc(50% + 34px);
+  left: 50%;
+  width: 90px;
+  height: 7px;
+  background: rgb(0 0 0 / 0.6);
+  opacity: 0;
+  translate: -50% 0;
+}
+
+#pull i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+}
+
+#round-banner {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  text-align: center;
+  translate: -50% 0;
+}
+
+#round-banner strong {
+  display: block;
+  color: var(--accent);
+  font: 400 72px/1 var(--logo);
+  text-shadow: 3px 3px 0 #000;
+  white-space: nowrap;
+}
+
+#round-banner[data-team='blue'] strong {
+  color: var(--blue);
+}
+
+#round-banner[data-team='red'] strong {
+  color: var(--red);
+}
+
+#round-banner p {
+  display: inline-block;
+  margin: 10px 0 0;
+  padding: 3px 12px;
+  background: rgb(12 6 5 / 0.8);
+}
+
+#rules .row {
+  min-height: 42px;
+}
+
+#slots b {
+  position: absolute;
+  left: 6px;
+  bottom: 0;
+  font-size: 15px;
+}
+
+#slots .spent {
+  opacity: 0.2;
+}
+
 #slots {
   position: absolute;
   right: 24px;
@@ -1536,8 +1655,9 @@ body:not(.playing) #hud {
 }
 
 #slots li {
+  position: relative;
   width: 92px;
-  height: 34px;
+  height: 31px;
   padding: 2px 6px;
   background: rgb(12 6 5 / 0.55);
   opacity: 0.6;

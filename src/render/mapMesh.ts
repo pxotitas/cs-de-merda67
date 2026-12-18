@@ -120,7 +120,8 @@ function facesAway(map: GameMap) {
 
 export function createMapMesh(map: GameMap, assets: Assets, materials: MapMaterials, seed: number): MapMesh {
   const random = seeded(map.pieces.length);
-  const hidden = new HiddenFaces(map.pieces, map.ground !== null);
+  const fixed = map.pieces.filter((piece) => piece.kind !== 'barrel');
+  const hidden = new HiddenFaces(fixed, map.ground !== null);
   const away = facesAway(map);
   const skip: ConstructorParameters<typeof Mesher>[0]['skip'] = (a, b, c, n) => away(a, n) || hidden.isHidden(a, b, c, n);
   const rejects: number[] = [];
@@ -144,7 +145,7 @@ export function createMapMesh(map: GameMap, assets: Assets, materials: MapMateri
       else (near ? solid : outer).add(part, style);
     }
   };
-  for (const piece of [...map.pieces, ...pickPosters(map, seed)]) addPiece(piece, true);
+  for (const piece of [...fixed, ...pickPosters(map, seed)]) addPiece(piece, true);
   for (const piece of map.scenery) addPiece(piece, map.ground === null);
 
   const solids = toMeshes(solid.build(), materials.solid);

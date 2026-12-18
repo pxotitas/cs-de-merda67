@@ -8,6 +8,7 @@ const MAX_LAG = 0.8;
 /** Altura dos olhos de quem morreu, e quanto a cabeça tomba. */
 const DEAD_EYE = 0.35;
 const DEAD_ROLL = 0.5;
+const SHAKE = 0.05;
 
 /** Câmera em primeira pessoa: interpola entre ticks e suaviza degrau e agachada. */
 export class PlayerCamera {
@@ -16,11 +17,17 @@ export class PlayerCamera {
   private stride = 0;
   private dip = 0;
   private fall = 0;
+  private shake = 0;
 
   reset(): void {
     this.last = null;
     this.lag = 0;
     this.fall = 0;
+  }
+
+  /** strength de 0 a 1. */
+  jolt(strength: number): void {
+    this.shake = Math.max(this.shake, strength);
   }
 
   update(
@@ -51,6 +58,8 @@ export class PlayerCamera {
     this.fall = dead ? Math.min(1, this.fall + dt * 2.6) : 0;
     const drop = (eye - now.y - DEAD_EYE) * this.fall;
     camera.position.set(mix(before.x, now.x) + correction.x, eye + this.lag + correction.y + bob - this.dip - drop, mix(before.z, now.z) + correction.z);
-    camera.rotation.set(look.pitch, look.yaw, this.fall * DEAD_ROLL);
+    this.shake *= Math.exp(-6 * dt);
+    const wobble = (speed: number) => Math.sin(performance.now() * speed) * this.shake * SHAKE;
+    camera.rotation.set(look.pitch + wobble(0.051), look.yaw + wobble(0.043), this.fall * DEAD_ROLL + wobble(0.037));
   }
 }

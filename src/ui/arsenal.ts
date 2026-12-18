@@ -1,5 +1,5 @@
 import { loadText, saveText } from '../browser/storage';
-import { cleanLoadout, WEAPONS, type Loadout, type Weapon } from '../sim/weapons';
+import { cleanLoadout, MELEE, WEAPONS, type Loadout, type Weapon } from '../sim/weapons';
 import { find } from './dom';
 
 const KEY = 'loadout';
@@ -7,8 +7,11 @@ const GROUPS: readonly { title: string; kinds: readonly Weapon['kind'][] }[] = [
   { title: 'fuzis', kinds: ['fuzil'] },
   { title: 'submetralhadoras', kinds: ['submetralhadora'] },
   { title: 'escopetas e snipers', kinds: ['escopeta', 'sniper'] },
-  { title: 'pistolas', kinds: ['pistola'] },
-  { title: 'facas', kinds: ['faca'] },
+  { title: 'esquisitas', kinds: ['lançador', 'arco'] },
+  { title: 'secundária', kinds: ['pistola'] },
+  { title: 'corpo a corpo', kinds: ['faca'] },
+  { title: 'granada', kinds: ['granada'] },
+  { title: 'bugiganga', kinds: ['bugiganga'] },
 ];
 
 /** Notas de 0 a 1 só pra comparar as armas entre si. */
@@ -17,9 +20,12 @@ function ratings(w: Weapon): [label: string, value: number][] {
     ['dano', Math.min(1, (w.damage * w.pellets) / 120)],
     ['cadência', Math.min(1, w.rpm / 860)],
   ];
-  if (w.slot === 2) return common;
+  const weight: [string, number] = ['leveza', (w.speed - 0.7) / 0.4];
+  if (w.slot === MELEE) return [...common, weight];
+  if (w.slot > MELEE) return w.damage > 0 ? [['dano', Math.min(1, w.damage / 120)], ['alcance', w.projectile!.radius / 6]] : [];
+  if (w.projectile) return [...common, weight];
   const accuracy = w.kind === 'sniper' ? 1 : 1 - Math.min(0.9, w.spread / 0.05);
-  return [...common, ['precisão', accuracy], ['controle', 1 - Math.min(0.9, (w.kick + w.sway) / 0.07)], ['leveza', (w.speed - 0.75) / 0.25]];
+  return [...common, ['precisão', accuracy], ['controle', 1 - Math.min(0.9, (w.kick + w.sway) / 0.07)], weight, ['confiança', 1 - w.jam / 0.022]];
 }
 
 function savedLoadout(): Loadout {
@@ -30,7 +36,7 @@ function savedLoadout(): Loadout {
   }
 }
 
-/** Escolha das armas. Cada lugar (principal, pistola, faca) aceita uma. */
+/** Escolha das armas. Cada um dos cinco lugares aceita uma. */
 export class Arsenal {
   loadout: Loadout;
   onChange: (loadout: Loadout) => void = () => {};
@@ -99,11 +105,11 @@ export class Arsenal {
       row.append(Object.assign(document.createElement('dt'), { textContent: label }), detail);
       return row;
     });
-    if (weapon.slot !== 2) {
+    if (weapon.slot !== MELEE) {
       const row = document.createElement('div');
       row.append(
-        Object.assign(document.createElement('dt'), { textContent: 'balas' }),
-        Object.assign(document.createElement('dd'), { textContent: `${weapon.mag} + ${weapon.reserve}` }),
+        Object.assign(document.createElement('dt'), { textContent: weapon.slot > MELEE ? 'usos' : 'balas' }),
+        Object.assign(document.createElement('dd'), { textContent: weapon.slot > MELEE ? String(weapon.mag + weapon.reserve) : `${weapon.mag} + ${weapon.reserve}` }),
       );
       rows.push(row);
     }

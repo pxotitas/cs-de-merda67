@@ -22,6 +22,24 @@ const SOUNDS = [
   'step',
   'steps',
   'eat',
+  'bow',
+  'explosion',
+  'flashbang',
+  'jam',
+  'launcher',
+  'match_over',
+  'pickup',
+  'rocket',
+  'round_over',
+  'round_start',
+  'smoke',
+  'spring',
+  'throw',
+  'ui_key',
+  'unjam',
+  'voice_final',
+  'voice_over',
+  'voice_tie',
   'spawn',
   'ui_ask',
   'ui_back',
@@ -46,7 +64,7 @@ const SOUNDS = [
   'voice_loser',
   'weapon_change',
 ] as const satisfies readonly (ShotSound | string)[];
-export type SoundName = (typeof SOUNDS)[number] | 'ambience';
+export type SoundName = (typeof SOUNDS)[number] | 'ambience' | 'night' | 'radio';
 
 export interface Point {
   x: number;
@@ -63,11 +81,19 @@ export interface SoundOptions {
   reach?: number;
 }
 
+const DAY_GAIN = 0.25;
+const NIGHT_GAIN = 0.3;
+
 export class GameAudio {
   private readonly context = new AudioContext();
   private readonly master = this.context.createGain();
   private readonly buffers = new Map<SoundName, AudioBuffer>();
   private steps: GainNode | null = null;
+  private day: AudioParam | null = null;
+  private crickets: AudioParam | null = null;
+  private night = 0;
+  private radios: readonly Point[] = [];
+  private playing: GainNode[] = [];
 
   constructor() {
     // Segura a soma de muitos tiros, que sem isso estoura e chia.
@@ -94,11 +120,26 @@ export class GameAudio {
     this.wake();
     if (this.steps) return;
     this.steps = this.start('steps', { gain: 0 }, true);
-    // O som ambiente é o maior arquivo, então só baixa depois que o jogo já abriu.
-    this.fetchSound('ambience').then(
-      () => this.start('ambience', { gain: 0.25 }, true),
-      () => undefined,
-    );
+    // Os sons longos só baixam depois que o jogo já abriu.
+    const later = (name: SoundName, begin: () => void) => this.fetchSound(name).then(begin, () => undefined);
+    void later('ambience', () => (this.day = this.start('ambience', { gain: DAY_GAIN * (1 - this.night) }, true).gain));
+    void later('night', () => (this.crickets = this.start('night', { gain: NIGHT_GAIN * this.night }, true).gain));
+    void later('radio', () => this.setRadios(this.radios));
+  }
+
+  /** 0 é dia, 1 é noite: passarinho vira grilo. */
+  setNight(night: number): void {
+    if (night === this.night) return;
+    this.night = night;
+    this.day?.setTargetAtTime(DAY_GAIN * (1 - night), this.context.currentTime, 0.5);
+    this.crickets?.setTargetAtTime(NIGHT_GAIN * night, this.context.currentTime, 0.5);
+  }
+
+  /** Radinhos tocando parados no mapa. */
+  setRadios(radios: readonly Point[]): void {
+    this.radios = radios;
+    for (const node of this.playing) node.disconnect();
+    this.playing = this.buffers.has('radio') ? radios.map((at) => this.start('radio', { gain: 0.5, at, reach: 1.6 }, true)) : [];
   }
 
   set volume(value: number) {

@@ -1,5 +1,5 @@
 import type { KillEvent } from '../combat/events';
-import { findMap } from '../map';
+import { findMap, MAPS } from '../map';
 import type { GameMap } from '../map/types';
 import { ClientTransport, HostTransport, NetError, type Guest } from '../net/peer';
 import {
@@ -17,6 +17,7 @@ import { cleanCharacter } from '../sim/characters';
 import { cleanLoadout } from '../sim/weapons';
 import { ClientSession } from './clientSession';
 import { HostSession } from './hostSession';
+import type { MatchRules } from './match';
 import type { LocalInput, Session, SessionHooks } from './session';
 import { newSeed } from './solo';
 
@@ -86,6 +87,7 @@ class HostRoom implements Room {
 
   constructor(
     map: GameMap,
+    private readonly rules: MatchRules,
     private readonly self: Required<Identity>,
     private readonly local: LocalInput,
     private readonly hooks: SessionHooks,
@@ -124,7 +126,14 @@ class HostRoom implements Room {
         }
       },
       onKill: (kill) => this.announce(kill),
-    });
+      // Espera o tick acabar: trocar a partida no meio dele deixaria metade de cada uma.
+      onMatchOver: () => queueMicrotask(() => this.changeMap(this.nextMap())),
+    }, false, this.rules);
+  }
+
+  private nextMap(): GameMap {
+    const others = MAPS.filter(({ id }) => id !== this.session.map.id);
+    return others[Math.floor(Math.random() * others.length)];
   }
 
   private announce(kill: KillEvent): void {
@@ -366,8 +375,8 @@ class ClientRoom implements Room {
   }
 }
 
-export async function hostRoom(map: GameMap, self: Identity, local: LocalInput, hooks: SessionHooks, events: RoomEvents, gate: Gate): Promise<Room> {
-  const room = new HostRoom(map, identityOf(self), local, hooks, events, gate);
+export async function hostRoom(map: GameMap, rules: MatchRules, self: Identity, local: LocalInput, hooks: SessionHooks, events: RoomEvents, gate: Gate): Promise<Room> {
+  const room = new HostRoom(map, rules, identityOf(self), local, hooks, events, gate);
   await room.open();
   return room;
 }

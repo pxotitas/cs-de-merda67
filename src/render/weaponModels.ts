@@ -13,7 +13,7 @@ const M = 'gun_metal';
 const WOOD = 'oak_planks';
 const DARK_WOOD = 'dark_planks';
 
-/** Origem na mão direita, cano pra -z, em metros. */
+/** Origem na mão direita, cano pra -z, em metros. As armas esquisitas ficam em oddModels.ts. */
 export const WEAPON_MODELS: Record<string, WeaponModel> = {
   cuspideira: {
     support: [-0.035, -0.04, -0.01],

@@ -75,7 +75,8 @@ export class CombatFeedback {
     };
     const row = document.createElement('li');
     row.classList.toggle('mine', killer === selfId || victim === selfId);
-    row.append(label(killer), Object.assign(new Image(), { src: this.icons[weapon], alt: 'matou' }));
+    if (killer !== victim) row.append(label(killer));
+    row.append(Object.assign(new Image(), { src: this.icons[weapon], alt: 'matou' }));
     if (head) row.append(Object.assign(document.createElement('b'), { textContent: 'na cabeça' }));
     row.append(label(victim));
     this.feed.append(row);
@@ -86,15 +87,17 @@ export class CombatFeedback {
     this.streak = this.life = 0;
     this.diedAt = performance.now();
     this.deathTitle.textContent = 'morreu';
-    this.deathText.textContent = `${members.find((m) => m.id === killer)?.name ?? 'alguém'} te pegou${head ? ' na cabeça' : ''}`;
+    const name = members.find((m) => m.id === killer)?.name;
+    this.deathText.textContent = killer === selfId ? 'parabéns, foi você mesmo' : name ? `${name} te pegou${head ? ' na cabeça' : ''}` : 'foi um acidente';
     this.deathIcon.src = this.icons[weapon];
   }
 
-  update(dead: boolean): void {
+  /** waiting: só volta no próximo round. */
+  update(dead: boolean, waiting: boolean): void {
     if (this.death.hidden !== !dead) this.death.hidden = !dead;
     if (!dead) return;
     const left = Math.max(1, Math.ceil(COMBAT.respawnTime - (performance.now() - this.diedAt) / 1000));
-    const title = `volta em ${left}`;
+    const title = waiting ? 'espera o round acabar' : `volta em ${left}`;
     if (this.deathTitle.textContent !== title) this.deathTitle.textContent = title;
   }
 

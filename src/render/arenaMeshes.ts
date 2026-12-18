@@ -1,0 +1,107 @@
+import { Group, Mesh, Vector3, type BufferGeometry, type ShaderMaterial } from 'three';
+import { DROPS, type DropKind } from '../combat/drops';
+import type { GameMap } from '../map/types';
+import { barrelsOf } from '../map/world';
+import { partsOf } from '../pieces';
+import { chamferBox, lathe } from '../pieces/geometry';
+import type { Part } from '../pieces/types';
+import type { LooseThings } from '../session/session';
+import { WEAPONS } from '../sim/weapons';
+import { Mesher } from './mesher';
+import { SUN_DIRECTION } from './sun';
+import { weaponGeometry } from './weaponMesh';
+
+const DROP_PARTS: Record<DropKind, () => Part[]> = {
+  munição: () => [
+    { geometry: chamferBox(0.42, 0.26, 0.28, 0.04), material: 'camo' },
+    { geometry: chamferBox(0.44, 0.07, 0.3, 0.02, 0, 0.1), material: 'hay' },
+  ],
+  coxinha: () => [{ geometry: lathe([[0.1, 0], [0.19, 0.06], [0.2, 0.15], [0.12, 0.27], [0.03, 0.42]], 8, 4), material: 'coxinha' }],
+  granadas: () => [
+    { geometry: lathe([[0.08, 0], [0.16, 0.1], [0.13, 0.24], [0.05, 0.32]], 8, 4), material: 'leaves' },
+    { geometry: chamferBox(0.06, 0.08, 0.06, 0.01, 0, 0.32), material: 'gun_metal' },
+  ],
+};
+/** Coisa voando fica maior que o real, senão ninguém vê chegando. */
+const FLYING_SCALE = 1.7;
+/** Quanto do caminho até a posição nova anda por segundo. */
+const CHASE = 26;
+
+function merge(parts: readonly Part[]): BufferGeometry {
+  const mesher = new Mesher({ sun: SUN_DIRECTION });
+  for (const part of parts) mesher.add(part, { tint: 1, shadeFrom: null });
+  return mesher.build()[0].geometry;
+}
+
+/** O que se mexe no mapa: barris inteiros, projéteis no ar e o que caiu no chão. */
+export class ArenaMeshes {
+  readonly group = new Group();
+  private readonly dropGeometry = DROPS.map((kind) => merge(DROP_PARTS[kind]()));
+  private readonly barrels: Mesh;
+  private readonly moving = new Map<number, Mesh>();
+  private readonly dropped = new Map<number, Mesh>();
+  private map: GameMap | null = null;
+  private shownBroken = '';
+
+  constructor(private readonly material: ShaderMaterial) {
+    this.barrels = new Mesh(undefined, material);
+    this.group.add(this.barrels);
+  }
+
+  setMap(map: GameMap): void {
+    this.map = map;
+    for (const list of [this.moving, this.dropped]) {
+      for (const mesh of list.values()) mesh.removeFromParent();
+      list.clear();
+    }
+    this.buildBarrels([]);
+  }
+
+  /** Refaz a malha só quando um barril quebra ou volta: são poucos, e assim custam um desenho só. */
+  private buildBarrels(broken: readonly number[]): void {
+    this.shownBroken = broken.join();
+    this.barrels.geometry.dispose();
+    const left = barrelsOf(this.map!).filter((_, i) => !broken.includes(i));
+    this.barrels.visible = left.length > 0;
+    if (left.length > 0) this.barrels.geometry = merge(left.flatMap(partsOf));
+  }
+
+  update({ flying, broken, drops }: LooseThings, dt: number, seconds: number): void {
+    if (broken.join() !== this.shownBroken) this.buildBarrels(broken);
+    this.sync(this.moving, flying, (weapon) => weaponGeometry(weapon));
+    this.sync(this.dropped, drops, (kind) => this.dropGeometry[kind]);
+    const ease = 1 - Math.exp(-CHASE * dt);
+    for (const [id, weapon, x, y, z] of flying) {
+      const mesh = this.moving.get(id)!;
+      const to = new Vector3(x, y, z);
+      const way = to.clone().sub(mesh.position);
+      mesh.position.addScaledVector(way, ease);
+      mesh.scale.setScalar(FLYING_SCALE);
+      const spins = WEAPONS[weapon].projectile!.bounce > 0 || WEAPONS[weapon].projectile!.effect === 'spring';
+      if (spins) mesh.rotation.set(seconds * 9 + id, seconds * 6, 0);
+      // A frente dos modelos é -z, e lookAt aponta o +z da malha.
+      else if (way.lengthSq() > 1e-4) mesh.lookAt(mesh.position.clone().sub(way));
+    }
+    for (const [id, , x, y, z] of drops) {
+      const mesh = this.dropped.get(id)!;
+      mesh.position.set(x, y + 0.14 + Math.sin(seconds * 2.4 + id) * 0.05, z);
+      mesh.rotation.y = seconds * 1.8 + id;
+    }
+  }
+
+  private sync(meshes: Map<number, Mesh>, list: LooseThings['flying'], geometryOf: (kind: number) => BufferGeometry): void {
+    const present = new Set(list.map(([id]) => id));
+    for (const [id, mesh] of meshes) {
+      if (present.has(id)) continue;
+      mesh.removeFromParent();
+      meshes.delete(id);
+    }
+    for (const [id, kind, x, y, z] of list) {
+      if (meshes.has(id)) continue;
+      const mesh = new Mesh(geometryOf(kind), this.material);
+      mesh.position.set(x, y, z);
+      meshes.set(id, mesh);
+      this.group.add(mesh);
+    }
+  }
+}

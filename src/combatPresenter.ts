@@ -1,12 +1,12 @@
 import { Vector3 } from 'three';
-import type { GameAudio } from './audio/audio';
-import type { CombatHooks, HitEvent, HurtEvent, KillEvent, ShotEvent } from './combat/events';
+import type { GameAudio, SoundName } from './audio/audio';
+import type { BlastEvent, CombatHooks, HitEvent, HurtEvent, KillEvent, ShotEvent } from './combat/events';
 import type { RemoteView } from './net/interpolation';
 import type { Member } from './net/protocol';
 import type { Stage } from './render/stage';
 import { currentWeapon, type CombatState } from './sim/combat';
 import { MOVE } from './sim/config';
-import { WEAPONS, type ShotSound } from './sim/weapons';
+import { MELEE, WEAPONS, type BlastEffect, type ShotSound } from './sim/weapons';
 import type { CombatFeedback } from './ui/combatFeedback';
 
 /** Volume de perto, e a distância em que cai pela metade. */
@@ -19,7 +19,20 @@ const LOUDNESS: Record<ShotSound, [gain: number, reach: number]> = {
   shotgun: [0.85, 14],
   sniper: [0.9, 22],
   knife: [0.5, 2],
+  rocket: [0.8, 14],
+  launcher: [0.8, 10],
+  bow: [0.7, 5],
+  throw: [0.5, 3],
 };
+/** Som, volume e distância de cada tipo de explosão. */
+const BLAST_SOUNDS: Record<BlastEffect, [sound: SoundName, gain: number, reach: number]> = {
+  blast: ['explosion', 1, 16],
+  flash: ['flashbang', 0.9, 14],
+  smoke: ['smoke', 0.7, 6],
+  spring: ['spring', 0.9, 9],
+  arrow: ['impact', 0.8, 4],
+};
+const SHAKE_RANGE = 14;
 /** Um por morte sem morrer, na ordem. Da nona em diante repete o último. */
 const KILL_SOUNDS = ['kill_1', 'kill_2', 'kill_3', 'kill_4', 'kill_5', 'kill_6', 'kill_7', 'kill_8', 'kill_9'] as const;
 const STEP_LENGTH = 2.1;
@@ -37,12 +50,16 @@ export class CombatPresenter implements CombatHooks {
   private slot = 0;
   private reloading = false;
   private clicked = false;
+  private jammed = false;
+  private meals = 0;
 
   constructor(
     private readonly stage: Stage,
     private readonly audio: GameAudio,
     private readonly feedback: CombatFeedback,
     private readonly view: () => PresenterView,
+    private readonly onShake: (strength: number) => void,
+    private readonly onFlash: (at: Vector3, radius: number) => void,
   ) {}
 
   onShot({ shooter, weapon, ends }: ShotEvent): void {
@@ -53,9 +70,20 @@ export class CombatPresenter implements CombatHooks {
     if (own) this.stage.viewModel.fire(weapon);
     if (!from) return;
     this.audio.play(sound, { gain, pitch: pitch * (0.97 + Math.random() * 0.06), reach, at: own ? undefined : from });
-    this.stage.effects.shot(from, ends, slot === 2);
+    this.stage.effects.shot(from, ends, slot === MELEE);
     const wall = ends.find((end) => end.surface === 'wall');
     if (wall) this.audio.play('impact', { gain: 0.5, at: wall, reach: 2.5 });
+  }
+
+  onBlast({ weapon, x, y, z }: BlastEvent): void {
+    const { effect, radius } = WEAPONS[weapon].projectile!;
+    const at = new Vector3(x, y, z);
+    const [sound, gain, reach] = BLAST_SOUNDS[effect];
+    this.audio.play(sound, { gain, reach, at, pitch: 0.92 + Math.random() * 0.16 });
+    this.stage.blasts.burst(effect, at, radius);
+    const distance = this.stage.camera.position.distanceTo(at);
+    if (effect === 'blast') this.onShake(Math.max(0, 1 - distance / SHAKE_RANGE));
+    if (effect === 'flash') this.onFlash(at, radius);
   }
 
   /** Um pouco à frente, à direita e abaixo dos olhos. */
@@ -81,7 +109,7 @@ export class CombatPresenter implements CombatHooks {
   onKill(kill: KillEvent): void {
     const { members, selfId, others } = this.view();
     this.feedback.kill(kill, members, selfId);
-    if (kill.killer === selfId) {
+    if (kill.killer === selfId && kill.victim !== selfId) {
       this.feedback.hit('kill');
       const life = this.feedback.countKill(kill.head);
       this.audio.play(KILL_SOUNDS[Math.min(life, KILL_SOUNDS.length) - 1], { gain: 0.7 });
@@ -91,9 +119,9 @@ export class CombatPresenter implements CombatHooks {
     if (at || kill.victim === selfId) this.audio.play('death', { gain: 0.6, at, reach: 5 });
   }
 
-  update(combat: CombatState, yaw: number): void {
+  update(combat: CombatState, yaw: number, waiting: boolean): void {
     this.audio.listen(this.stage.camera.position, yaw);
-    this.feedback.update(combat.health <= 0);
+    this.feedback.update(combat.health <= 0, waiting);
     this.ownWeaponSounds(combat);
     this.footsteps();
   }
@@ -105,7 +133,12 @@ export class CombatPresenter implements CombatHooks {
     const reloading = combat.reload > 0;
     if (reloading && !this.reloading) this.audio.play('reload', { gain: 0.5, pitch: (RELOAD_SOUND_LENGTH / weapon.reload) ** 0.5 });
     this.reloading = reloading;
-    const clicking = combat.fireHeld && weapon.slot !== 2 && combat.ammo[combat.slot] === 0 && combat.reserve[combat.slot] === 0;
+    if (combat.jammed !== this.jammed) this.audio.play(combat.jammed ? 'jam' : 'unjam', { gain: 0.8 });
+    this.jammed = combat.jammed;
+    const eaten = weapon.heal > 0 && combat.slot === this.slot && combat.ammo[combat.slot] < this.meals;
+    if (eaten) this.audio.play('eat', { gain: 0.8 });
+    this.meals = weapon.heal > 0 ? combat.ammo[combat.slot] : 0;
+    const clicking = combat.fireHeld && weapon.slot !== MELEE && combat.ammo[combat.slot] === 0 && combat.reserve[combat.slot] === 0;
     if (clicking && !this.clicked) this.audio.play('empty', { gain: 0.5 });
     this.clicked = clicking;
   }

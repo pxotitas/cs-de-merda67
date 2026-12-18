@@ -3,6 +3,7 @@ import { projectUv } from '../pieces/geometry';
 import { WEAPONS } from '../sim/weapons';
 import { Mesher } from './mesher';
 import { SUN_DIRECTION } from './sun';
+import { ODD_MODELS } from './oddModels';
 import { WEAPON_MODELS, type WeaponModel } from './weaponModels';
 
 /** Pixels por metro acima do mapa: a arma fica colada na câmera. */
@@ -10,7 +11,8 @@ const PIXELS = 7;
 const cache = new Map<number, BufferGeometry>();
 
 export function modelOf(weapon: number): WeaponModel {
-  return WEAPON_MODELS[WEAPONS[weapon].id];
+  const { id } = WEAPONS[weapon];
+  return WEAPON_MODELS[id] ?? ODD_MODELS[id];
 }
 
 /** Malha da arma, montada na primeira vez que alguém usa. */

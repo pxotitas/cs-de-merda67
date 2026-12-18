@@ -33,7 +33,16 @@ export interface KillEvent {
   head: boolean;
 }
 
+/** Algo que voava chegou no fim: explodiu, cegou, fez fumaça ou cravou. */
+export interface BlastEvent {
+  weapon: number;
+  x: number;
+  y: number;
+  z: number;
+}
+
 export interface CombatHooks {
+  onBlast(event: BlastEvent): void;
   onShot(event: ShotEvent): void;
   /** O jogador daqui levou dano. */
   onHurt(event: HurtEvent): void;

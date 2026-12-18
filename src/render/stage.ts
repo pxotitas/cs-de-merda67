@@ -10,6 +10,8 @@ import { nightAt } from './daylight';
 import { drawIcons, type Icons } from './icons';
 import { QUALITY, type Graphics } from './quality';
 import { computeViewport, type ResolutionOptions, type Viewport } from './resolution';
+import { ArenaMeshes } from './arenaMeshes';
+import { Blasts } from './blasts';
 import { SnackMeshes } from './snacks';
 import { createSky } from './sky';
 import { SunShadow } from './sun';
@@ -27,6 +29,8 @@ export class Stage {
   readonly effects = new Effects();
   readonly avatars: Avatars;
   readonly snacks: SnackMeshes;
+  readonly arena: ArenaMeshes;
+  readonly blasts = new Blasts();
   viewport: Viewport;
   private readonly scene = new Scene();
   private readonly lighting;
@@ -36,7 +40,7 @@ export class Stage {
   private mesh: MapMesh | null = null;
   private map: GameMap | null = null;
   private viewDistance = Infinity;
-  private night = 0;
+  night = 0;
   private readonly fog = new Fog('#ffffff');
   private readonly inFlight: WebGLSync[] = [];
 
@@ -62,8 +66,9 @@ export class Stage {
     this.viewModel = new ViewModel(createBlockMaterial(this.lighting, {}), createBlockMaterial(this.lighting, { textures: assets.skins }));
     this.avatars = new Avatars(this.lighting, assets.skins);
     this.snacks = new SnackMeshes(this.materials.solid);
+    this.arena = new ArenaMeshes(this.materials.solid);
     this.backdrop.setStickers(assets.sun, assets.moon);
-    this.scene.add(this.backdrop.mesh, this.snacks.group, this.avatars.group, this.effects.group);
+    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.blasts.group, this.avatars.group, this.effects.group);
     this.scene.fog = this.fog;
     this.viewport = this.resize();
   }
@@ -82,6 +87,8 @@ export class Stage {
     this.mesh = mesh;
     this.map = map;
     this.snacks.set(map.snacks);
+    this.arena.setMap(map);
+    this.blasts.clear();
     this.setNight(nightAt(Date.now()));
     this.lighting.fogRange.value = [...map.atmosphere.fog];
     this.castShadow();
@@ -97,6 +104,7 @@ export class Stage {
     if (!this.map) return;
     applyAtmosphere(this.lighting, this.map.atmosphere, night);
     this.backdrop.setNight(night);
+    this.blasts.setNight(night);
     this.fog.color.copy(this.lighting.fogColor.value);
     this.backdrop.setHaze(this.lighting.fogColor.value, 1 - this.lighting.fogRange.value[1] / this.map.atmosphere.fog[1]);
   }

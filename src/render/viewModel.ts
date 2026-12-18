@@ -12,8 +12,9 @@ import {
 } from 'three';
 import { currentWeapon, type CombatState } from '../sim/combat';
 import { RUN_SPEED, SPRINT, TICK_RATE } from '../sim/config';
+import { FIRST_CONSUMABLE } from '../sim/weapons';
 import type { PlayerState } from '../sim/types';
-import type { WeaponKind } from '../sim/weapons';
+import type { ShotSound, WeaponKind } from '../sim/weapons';
 import { applyLook, type Look } from './blockMaterial';
 import { armGeometry } from './characterModel';
 import { modelOf, weaponGeometry } from './weaponMesh';
@@ -25,10 +26,20 @@ const REST: Record<WeaponKind, Pose> = {
   fuzil: [0.17, -0.2, -0.6],
   escopeta: [0.17, -0.2, -0.6],
   sniper: [0.18, -0.22, -0.62],
+  lançador: [0.17, -0.2, -0.56],
+  arco: [0.1, -0.16, -0.5],
   faca: [0.2, -0.19, -0.58],
+  granada: [0.2, -0.2, -0.56],
+  bugiganga: [0.16, -0.19, -0.54],
+  cenário: [0, 0, 0],
 };
 const FLASH_TIME = 0.045;
 const SWING_TIME = 0.28;
+/** Distância da arma ao mirar, e quanto a alça fica acima do cano. */
+const AIM_Z = -0.44;
+const SIGHT = 0.048;
+/** Estas não soltam clarão. */
+const QUIET = new Set<ShotSound>(['silenced', 'bow', 'throw', 'knife']);
 
 /** Arma e braços em primeira pessoa, numa cena própria pra nunca atravessarem a parede. */
 export class ViewModel {
@@ -48,6 +59,8 @@ export class ViewModel {
   private sprint = 0;
   private raise = 1;
   private recoil = 0;
+  private aim = 0;
+  private pull = 0;
   private swing = 0;
   private flashFor = 0;
   private sway = { x: 0, y: 0 };
@@ -107,7 +120,8 @@ export class ViewModel {
   update(player: PlayerState, combat: CombatState, look: { yaw: number; pitch: number }, dt: number): void {
     const weapon = currentWeapon(combat);
     this.hold(combat.loadout[combat.slot]);
-    this.rig.visible = this.visible && combat.health > 0 && combat.zoom === 0;
+    const empty = weapon.slot >= FIRST_CONSUMABLE && combat.ammo[combat.slot] === 0;
+    this.rig.visible = this.visible && combat.health > 0 && !(combat.zoom > 0 && weapon.scope) && !empty;
 
     const ease = (speed: number) => 1 - Math.exp(-speed * dt);
     const speed = Math.hypot(player.vx, player.vz);
@@ -118,10 +132,12 @@ export class ViewModel {
     this.sprint += (Number(sprinting) - this.sprint) * ease(9);
     this.raise -= this.raise * ease(9);
     this.recoil -= this.recoil * ease(16);
+    this.aim += (Number(combat.zoom > 0) - this.aim) * ease(18);
+    this.pull += ((weapon.charge > 0 ? combat.charge / (weapon.charge * TICK_RATE) : 0) - this.pull) * ease(22);
     this.swing = Math.max(0, this.swing - dt);
     this.flashFor = Math.max(0, this.flashFor - dt);
     this.stride += Math.min(speed, 8) * dt * 1.9;
-    this.flash.visible = this.flashFor > 0 && weapon.sound !== 'silenced';
+    this.flash.visible = this.flashFor > 0 && !QUIET.has(weapon.sound);
 
     const clamp = (value: number) => Math.max(-0.05, Math.min(0.05, value));
     this.sway.x += (clamp((look.yaw - this.lastLook.yaw) * 0.5) - this.sway.x) * ease(12);
@@ -135,15 +151,20 @@ export class ViewModel {
     const tilt = Math.sin(Math.min(1, reload * 1.15) * Math.PI) ** 0.6 || 0;
     const slash = Math.sin((this.swing / SWING_TIME) * Math.PI);
 
-    const [x, y, z] = REST[weapon.kind];
+    const [restX, restY, restZ] = REST[weapon.kind];
+    const { aim } = this;
+    const x = restX * (1 - aim);
+    const y = restY + (-modelOf(this.weapon).muzzle[0] - SIGHT - restY) * aim;
+    const z = restZ + (AIM_Z - restZ) * aim + this.pull * 0.07;
+    const jolt = combat.jammed ? Math.sin(performance.now() * 0.05) * 0.004 : 0;
     this.rig.position.set(
-      x + this.sway.x + step * 0.008 - this.sprint * 0.05 - slash * 0.16,
+      x + jolt + this.sway.x + step * 0.008 * (1 - aim) - this.sprint * 0.05 - slash * 0.16,
       y + this.sway.y + breath - bounce * 0.008 + this.air * 0.02 - this.raise * 0.3 - this.sprint * 0.03 - tilt * 0.05 + slash * 0.04,
       z + this.recoil * 0.055 - slash * 0.14,
     );
     this.rig.rotation.set(
       this.recoil * 0.07 - this.raise * 0.7 - this.sprint * 0.35 + tilt * 0.25 - slash * 0.3,
-      0.03 + this.sprint * 0.75 + slash * 0.9,
+      0.03 * (1 - aim) + this.sprint * 0.75 + slash * 0.9,
       this.sprint * 0.25 + tilt * 0.4 + slash * 0.5,
     );
 

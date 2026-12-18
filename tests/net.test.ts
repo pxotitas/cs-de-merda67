@@ -8,11 +8,12 @@ import type { LocalInput, SessionHooks } from '../src/session/session';
 import { eyeOf } from '../src/sim/combat';
 import { MOVE, TICK } from '../src/sim/config';
 import { IDLE_INPUT, type PlayerInput } from '../src/sim/types';
+import { cleanLoadout, weaponIndex } from '../src/sim/weapons';
 
 const idle = IDLE_INPUT;
 const keys = (input: Partial<PlayerInput>): LocalInput => ({ read: () => ({ input: { ...idle, ...input }, pitch: 0 }) });
 const nothing = () => {};
-const quiet: SessionHooks = { onRespawn: nothing, onStep: nothing, onShot: nothing, onHurt: nothing, onHit: nothing, onKill: nothing };
+const quiet: SessionHooks = { onRespawn: nothing, onStep: nothing, onShot: nothing, onHurt: nothing, onHit: nothing, onKill: nothing, onBlast: nothing };
 
 interface Network {
   /** Atraso de ida, em segundos. */
@@ -150,6 +151,31 @@ describe('tiro pela rede', () => {
     expect(kills).toBeGreaterThanOrEqual(1);
     expect(hostSeat.member.deaths).toBe(kills);
     expect(guestSeat.member.kills).toBe(kills);
+  });
+
+  it('projétil do convidado sai no host, voa até ele e avisa a explosão uma vez só', () => {
+    const presses: Partial<PlayerInput> = {};
+    const blasts: number[] = [];
+    const input: LocalInput = { read: () => ({ pitch: -0.2, input: { ...idle, yaw: Math.PI, ...presses } }) };
+    const { host, client, member, run } = connect(vila, { delay: 0.05, loss: 0.1 }, input, { onBlast: ({ weapon }) => blasts.push(weapon) });
+    host.setLoadout(member.id, cleanLoadout([weaponIndex('arco')]));
+    run(1.5);
+    presses.fire = true;
+    run(1.1);
+    presses.fire = false;
+    run(0.15);
+    expect(client.loose.flying.map(([, weapon]) => weapon)).toEqual([weaponIndex('arco')]);
+    run(2);
+    expect(blasts).toEqual([weaponIndex('arco')]);
+    presses.slot = 4;
+    run(0.1);
+    presses.slot = 0;
+    run(0.6);
+    presses.fire = true;
+    run(0.1);
+    presses.fire = false;
+    run(3);
+    expect(blasts).toEqual([weaponIndex('arco'), weaponIndex('abacate')]);
   });
 
   it('a arma prevista no cliente é igual à do host', () => {

@@ -18,12 +18,15 @@ import { placeCamera, VIEWPOINTS, type Viewpoint } from './render/viewpoint';
 import { setScreenPlaying } from './render/screen';
 import { Stage } from './render/stage';
 import type { Gate, Room, RoomEvents } from './session/room';
+import type { MatchRules } from './session/match';
 import type { Session, SessionHooks } from './session/session';
 import { currentWeapon, spreadOf } from './sim/combat';
 import { createSolo } from './session/solo';
 import { playStepSounds } from './stepSounds';
 import { Arsenal } from './ui/arsenal';
+import { Blindness } from './ui/blindness';
 import { CombatFeedback } from './ui/combatFeedback';
+import { MatchHud } from './ui/matchHud';
 import { Wardrobe } from './ui/wardrobe';
 import { DebugPanel } from './ui/debug';
 import { find } from './ui/dom';
@@ -52,7 +55,7 @@ export interface App {
   loadMap(map: GameMap): void;
   play(): Promise<void>;
   leave(): void;
-  createRoom(map: GameMap, name: string, gate: Gate): Promise<void>;
+  createRoom(map: GameMap, rules: MatchRules, name: string, gate: Gate): Promise<void>;
   joinRoom(code: string, name: string, ticket: string | null): Promise<void>;
   /** Relê armas e personagem salvos, quando a conta traz outros. */
   reloadChoices(): void;
@@ -78,6 +81,8 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const wardrobe = new Wardrobe(icons.characters);
   const scoreboard = new Scoreboard(icons.characters);
   const feedback = new CombatFeedback(icons.weapons);
+  const matchHud = new MatchHud(audio);
+  const blindness = new Blindness();
   const radar = new Radar();
   const antialiasAtStart = settings.antialias;
 
@@ -97,7 +102,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     selfId: session.selfId,
     members: session.members,
     others,
-  }));
+  }), (strength) => playerCamera.jolt(strength), (at, radius) => blindness.flash(stage.camera, session.world, at, radius));
 
   const hooks: SessionHooks = {
     onRespawn(yaw) {
@@ -109,6 +114,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     onHurt: (event) => presenter.onHurt(event),
     onHit: (event) => presenter.onHit(event),
     onKill: (event) => presenter.onKill(event),
+    onBlast: (event) => presenter.onBlast(event),
   };
 
   function advance(): void {
@@ -134,12 +140,16 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     stage.viewModel.update(player, combat, controls.look, dt);
     const forward = camera.getWorldDirection(camera.position.clone());
     // Com a luneta, a câmera volta pros olhos: de fora não dá pra mirar longe.
-    const shown = combat.zoom > 0 ? 'primeira' : viewpoint;
+    const shown = combat.zoom > 0 && currentWeapon(combat).scope ? 'primeira' : viewpoint;
     stage.viewModel.visible = shown === 'primeira';
     placeCamera(camera, shown, session.world);
     const bodies = shown === 'primeira' ? others : [...others, ownBody()];
     stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt);
     showSnacks();
+    stage.arena.update(session.loose, dt, performance.now() / 1000);
+    stage.blasts.update(dt);
+    blindness.update(dt, stage.blasts.thickness(camera.position));
+    audio.setNight(stage.night);
     stage.effects.update(dt);
     stage.render(true);
   }
@@ -204,7 +214,9 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       setScreenPlaying(stage.nearestScreen() < SCREEN_RANGE);
     }
     drawFrame(dt);
-    presenter.update(combat, controls.look.yaw);
+    const waiting = session.match?.[1] === 1;
+    presenter.update(combat, controls.look.yaw, waiting);
+    matchHud.update(session.match, ownTeam());
     debug.update(dt, performance.now() - begin, player, stage, self()?.ping ?? 0);
     if (settings.resolution === 'auto' && autoScale.track(dt * 1000)) stage.setResolution(resolution(), settings.crisp);
     if (settings.fps !== 'vsync') stage.markFrame();
@@ -235,6 +247,9 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     stage.avatars.clear();
     stage.effects.clear();
     feedback.clear();
+    blindness.clear();
+    matchHud.clear();
+    audio.setRadios(next.map.pieces.filter((piece) => piece.kind === 'barTable').map(({ at: [x, y, z] }) => ({ x, y: y + 0.9, z })));
     next.arm(arsenal.loadout);
     if (changed) stage.setMap(next.map, next.seed);
     radar.setWorld(next.world, next.map.halfSize);
@@ -347,7 +362,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     },
     play,
     leave: goHome,
-    createRoom: async (map, name, gate) => enterRoom((await network()).hostRoom(map, { name, character: wardrobe.character }, controls, hooks, roomEvents, gate)),
+    createRoom: async (map, rules, name, gate) => enterRoom((await network()).hostRoom(map, rules, { name, character: wardrobe.character }, controls, hooks, roomEvents, gate)),
     joinRoom: async (code, name, ticket) => enterRoom((await network()).joinRoom(code, { name, character: wardrobe.character, ticket }, controls, hooks, roomEvents)),
     leaveRoom: closeRoom,
     reloadChoices() {

@@ -63,10 +63,21 @@ export const COMBAT = {
   armoryTime: 15,
   /** Quanto o host volta no tempo pra conferir um tiro, no máximo. */
   maxRewind: 0.35,
-  zoomSpeed: 0.6,
-  zoomSpread: 0.06,
+  /** Mirando pela luneta, e mirando pela arma mesmo. */
+  scopeSpeed: 0.6,
+  scopeSpread: 0.06,
+  aimSpeed: 0.78,
+  aimSpread: 0.35,
   crouchSpread: 0.75,
-  airSpread: 1.6,
+  /** Quanto andar e pular abrem a mira. 1 é o valor cheio de cada arma. */
+  moveSpread: 0.45,
+  airSpread: 0.5,
+  /** Multiplica a chance de pinar de todas as armas. */
+  jamRate: 1,
+  /** Segundos destravando a arma que pinou. */
+  jamClear: 0.7,
+  /** Menos que isto de puxada o arco não solta. */
+  minCharge: 0.15,
   heavyKnife: 2,
   heavyKnifeWait: 2.2,
   /** Por tick. */
@@ -80,4 +91,25 @@ export const SNACK = {
   heal: { coxinha: 50, guarana: 25 },
   reach: 0.95,
   backTicks: 25 * TICK_RATE,
+};
+
+export const BLAST = {
+  /** Parte do dano que sobra na beirada. */
+  edge: 0.25,
+  /** Dano em si mesmo, pra dar pra voar com o rojão sem morrer na primeira. */
+  self: 0.35,
+  /** Sempre joga um pouco pra cima. */
+  lift: 0.35,
+  headArrow: 2.2,
+};
+
+/** Barris: levam tiro, explodem e às vezes soltam alguma coisa. */
+export const BARREL = {
+  health: 35,
+  /** Ticks até o barril do lado explodir junto. */
+  chain: 7,
+  backTicks: 40 * TICK_RATE,
+  dropChance: 0.6,
+  dropTicks: 25 * TICK_RATE,
+  dropHeal: 35,
 };

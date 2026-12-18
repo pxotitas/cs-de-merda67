@@ -18,6 +18,7 @@
   <body>
     <canvas id="game"></canvas>
 
+    <div id="haze" aria-hidden="true"></div>
     <div id="hud">
       <div id="radar" aria-hidden="true"><canvas></canvas></div>
       <svg id="crosshair" viewBox="-24 -24 48 48" aria-hidden="true">
@@ -41,7 +42,11 @@
           <div id="ammo"><strong></strong><span></span></div>
         </div>
       </div>
-      <ol id="slots" aria-hidden="true"><li></li><li></li><li></li></ol>
+      <ol id="slots" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+      <div id="match" hidden></div>
+      <div id="jam" role="status" hidden>pinou! recarrega pra destravar</div>
+      <div id="pull" aria-hidden="true"><i></i></div>
+      <div id="round-banner" hidden><strong></strong><p></p></div>
       <div id="death" hidden>
         <strong></strong>
         <p><span></span><img alt="" /></p>
@@ -51,6 +56,8 @@
         <div id="speed">0</div>
       </div>
     </div>
+
+    <div id="glare" aria-hidden="true"></div>
 
     <section id="scoreboard" class="panel" aria-label="placar" hidden></section>
 
@@ -104,6 +111,13 @@
                 <label><input type="radio" name="visibility" value="public" /> pública</label>
               </fieldset>
               <p id="visibility-hint"></p>
+              <details id="rules">
+                <summary></summary>
+                <div class="row"><label for="rule-mode">modo</label><select id="rule-mode"><option value="mata-mata">mata-mata: renasce na hora</option><option value="eliminação">eliminação: morreu, espera</option></select></div>
+                <div class="row"><label for="rule-rounds">rounds</label><select id="rule-rounds"><option>1</option><option>3</option><option>5</option><option>7</option><option>10</option><option>15</option></select></div>
+                <div class="row"><label for="rule-minutes">minutos por round</label><select id="rule-minutes"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option><option>20</option></select></div>
+                <label class="check">trocar de mapa no fim <input id="rule-change-map" type="checkbox" /></label>
+              </details>
               <button id="create-room" type="button" class="solid">criar uma sala</button>
               <div class="field join">
                 <label for="room-code">código da sala</label>

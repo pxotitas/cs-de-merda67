@@ -1,5 +1,6 @@
 import { currentWeapon, type CombatState } from '../sim/combat';
-import { UNITS_PER_METER } from '../sim/config';
+import { TICK_RATE, UNITS_PER_METER } from '../sim/config';
+import { FIRST_CONSUMABLE, MELEE, WEAPONS } from '../sim/weapons';
 import type { PlayerState } from '../sim/types';
 import { find } from './dom';
 import type { Settings } from './settings';
@@ -29,6 +30,9 @@ export class Hud {
   private readonly reserve = find<HTMLElement>('#ammo span');
   private readonly slots = [...document.querySelectorAll<HTMLLIElement>('#slots li')];
   private readonly vitals = find<HTMLElement>('#vitals');
+  private readonly notice = find<HTMLElement>('#jam');
+  private readonly pull = find<HTMLElement>('#pull');
+  private readonly pullBar = find<HTMLElement>('#pull i');
   private gap = 0;
   private shownGap = -1;
   private shownStamina = 1;
@@ -46,6 +50,7 @@ export class Hud {
   update(player: PlayerState, combat: CombatState, spread: number, dt: number): void {
     this.aim(combat, spread, dt);
     this.vitals.hidden = combat.health <= 0;
+    this.showHelp(combat);
     this.updateHealth(combat.health);
     this.updateWeapon(combat);
     this.updateStamina(player);
@@ -53,11 +58,11 @@ export class Hud {
   }
 
   private aim(combat: CombatState, spread: number, dt: number): void {
-    const { kind } = currentWeapon(combat);
-    const scoped = combat.zoom > 0;
+    const weapon = currentWeapon(combat);
+    const scoped = combat.zoom > 0 && weapon.scope;
     this.scope.hidden = !scoped;
     // Sniper sem luneta não tem mira, senão ninguém usaria a luneta.
-    this.root.classList.toggle('scoped', scoped || kind === 'sniper' || combat.health <= 0);
+    this.root.classList.toggle('scoped', scoped || weapon.kind === 'sniper' || combat.health <= 0);
     this.gap += (Math.min(60, spread * 0.6) - this.gap) * (1 - Math.exp(-22 * dt));
     const gap = Math.round(this.gap * 2) / 2;
     if (gap !== this.shownGap) this.crosshair.style.setProperty('--gap', `${gap}px`);
@@ -74,9 +79,17 @@ export class Hud {
     this.health.classList.toggle('low', value <= LOW_HEALTH);
   }
 
+  /** Arma pinada e arco puxado. */
+  private showHelp({ jammed, charge, loadout, slot }: CombatState): void {
+    if (this.notice.hidden === jammed) this.notice.hidden = !jammed;
+    const full = WEAPONS[loadout[slot]].charge * TICK_RATE;
+    this.pull.style.opacity = charge > 0 ? '1' : '0';
+    if (charge > 0) this.pullBar.style.transform = `scaleX(${charge / full})`;
+  }
+
   private updateWeapon(combat: CombatState): void {
     const weapon = currentWeapon(combat);
-    const melee = weapon.slot === 2;
+    const melee = weapon.slot === MELEE;
     text(this.weaponName, combat.reload > 0 ? 'recarregando' : weapon.name);
     this.ammo.hidden = melee;
     const before = this.loaded.textContent;
@@ -85,13 +98,16 @@ export class Hud {
     text(this.reserve, String(combat.reserve[combat.slot]));
     this.ammo.classList.toggle('low', combat.ammo[combat.slot] <= weapon.mag * LOW_AMMO);
 
-    const loadout = `${combat.loadout.join()}:${combat.slot}`;
+    const left = combat.loadout.map((_, slot) => (slot >= FIRST_CONSUMABLE ? combat.ammo[slot] + combat.reserve[slot] : -1));
+    const loadout = `${combat.loadout.join()}:${combat.slot}:${left.join()}`;
     if (loadout === this.shownLoadout) return;
     this.shownLoadout = loadout;
     this.weaponName.animate({ transform: ['translateX(24px)', 'none'], opacity: [0, 1] }, { duration: 160, easing: 'steps(4)' });
     this.slots.forEach((slot, i) => {
       slot.classList.toggle('on', i === combat.slot);
+      slot.classList.toggle('spent', left[i] === 0);
       slot.replaceChildren(Object.assign(new Image(), { src: this.icons[combat.loadout[i]], alt: '' }));
+      if (left[i] >= 0) slot.append(Object.assign(document.createElement('b'), { textContent: String(left[i]) }));
     });
   }
 

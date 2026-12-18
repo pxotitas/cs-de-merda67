@@ -1,17 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { History } from '../src/combat/history';
 import { Referee, type Fighter } from '../src/combat/referee';
 import { box } from '../src/pieces/geometry';
-import { createCombat, spreadOf, stepCombat, type CombatState } from '../src/sim/combat';
+import { carrySpeed, createCombat, spreadOf, stepCombat, type CombatState } from '../src/sim/combat';
 import { COMBAT, TICK, TICK_RATE } from '../src/sim/config';
 import { aimRay, tracePlayer, traceWorld } from '../src/sim/hitscan';
 import { createPlayer } from '../src/sim/player';
 import { IDLE_INPUT, type PlayerInput } from '../src/sim/types';
-import { cleanLoadout, DEFAULT_LOADOUT, WEAPONS, type Loadout } from '../src/sim/weapons';
+import { cleanLoadout, DEFAULT_LOADOUT, MELEE, weaponIndex, WEAPONS, type Loadout } from '../src/sim/weapons';
 import { splitColliders } from '../src/sim/world';
 
-const weaponIndex = (id: string) => WEAPONS.findIndex((w) => w.id === id);
-const armed = (primary: string): Loadout => [weaponIndex(primary), DEFAULT_LOADOUT[1], DEFAULT_LOADOUT[2]];
+const armed = (primary: string): Loadout => [weaponIndex(primary), ...DEFAULT_LOADOUT.slice(1)] as unknown as Loadout;
 const standing = () => ({ ...createPlayer(0, 0, 0), grounded: true });
 
 function hold(c: CombatState, input: Partial<PlayerInput>, seconds: number): number {
@@ -20,28 +19,33 @@ function hold(c: CombatState, input: Partial<PlayerInput>, seconds: number): num
   return shots;
 }
 
+// Pinar tem teste próprio: aqui atrapalharia as contas de bala.
+beforeEach(() => {
+  COMBAT.jamRate = 0;
+});
+
 describe('arsenal', () => {
-  it('tem 15 armas de fogo e 3 facas, com nomes diferentes', () => {
-    expect(WEAPONS.filter((w) => w.slot !== 2)).toHaveLength(15);
-    expect(WEAPONS.filter((w) => w.slot === 2)).toHaveLength(3);
-    expect(new Set(WEAPONS.map((w) => w.id)).size).toBe(18);
+  it('tem armas pros cinco lugares, com nomes diferentes', () => {
+    const inSlot = (slot: number) => WEAPONS.filter((w) => w.slot === slot && w.kind !== 'cenário').length;
+    expect([0, 1, 2, 3, 4].map(inSlot)).toEqual([14, 4, 5, 3, 3]);
+    expect(new Set(WEAPONS.map((w) => w.id)).size).toBe(WEAPONS.length);
   });
 
   it('recusa arma no lugar errado', () => {
-    expect(cleanLoadout([weaponIndex('peixeira'), 99, 'x'])).toEqual(DEFAULT_LOADOUT);
+    expect(cleanLoadout([weaponIndex('peixeira'), 99, 'x', weaponIndex('marmita'), weaponIndex('barril')])).toEqual(DEFAULT_LOADOUT);
     expect(cleanLoadout(armed('vespa'))).toEqual(armed('vespa'));
     expect(cleanLoadout(null)).toEqual(DEFAULT_LOADOUT);
   });
 
-  it.each(WEAPONS.map((w, i) => [w.name, i] as const))('%s atira no ritmo certo', (_, index) => {
+  it.each(WEAPONS.map((w, i) => [w.name, i] as const).filter(([, i]) => !WEAPONS[i].charge && !WEAPONS[i].heal && WEAPONS[i].kind !== 'cenário'))('%s atira no ritmo certo', (_, index) => {
     const weapon = WEAPONS[index];
     const loadout = DEFAULT_LOADOUT.map((old, slot) => (slot === weapon.slot ? index : old)) as unknown as Loadout;
     const c = createCombat(loadout);
     hold(c, { slot: weapon.slot + 1 }, weapon.draw + 0.1);
     let shots = 0;
     for (let i = 0; i < TICK_RATE; i++) shots += hold(c, { fire: weapon.auto || i % 2 === 0 }, TICK);
-    const limit = weapon.mag || Infinity;
-    expect(shots).toBeGreaterThanOrEqual(Math.min(limit, Math.floor(weapon.rpm / 60) * 0.85));
+    const limit = weapon.slot > MELEE ? weapon.mag + weapon.reserve : weapon.mag || Infinity;
+    expect(shots).toBeGreaterThanOrEqual(Math.min(weapon.mag || limit, Math.floor(weapon.rpm / 60) * 0.85));
     expect(shots).toBeLessThanOrEqual(Math.min(limit, Math.ceil(weapon.rpm / 60) + 1));
   });
 });
@@ -87,9 +91,54 @@ describe('gatilho', () => {
   it('correndo e no ar a mira abre, agachado fecha', () => {
     const c = createCombat(armed('cabuloso'));
     const still = spreadOf(c, standing());
-    expect(spreadOf(c, { ...standing(), vx: 4.5 })).toBeGreaterThan(still * 5);
-    expect(spreadOf(c, { ...standing(), grounded: false })).toBeGreaterThan(still * 5);
+    expect(spreadOf(c, { ...standing(), vx: 4.5 })).toBeGreaterThan(still * 3);
+    expect(spreadOf(c, { ...standing(), grounded: false })).toBeGreaterThan(still * 3);
     expect(spreadOf(c, { ...standing(), crouched: true })).toBeLessThan(still);
+  });
+});
+
+describe('pinar, mirar e puxar', () => {
+  it('a arma pina, não atira e só volta destravando', () => {
+    COMBAT.jamRate = 1;
+    const c = createCombat(armed('pao-duro'));
+    hold(c, { fire: true }, 120);
+    expect(c.jammed).toBe(true);
+    expect(hold(c, { fire: true }, 2)).toBe(0);
+    hold(c, { reload: true }, TICK);
+    expect(c.jammed).toBe(false);
+    COMBAT.jamRate = 0;
+    expect(hold(c, { fire: true }, 2)).toBeGreaterThan(0);
+  });
+
+  it('segurar pra mirar fecha a mira e pesa no passo', () => {
+    const c = createCombat(armed('cabuloso'));
+    hold(c, {}, 1);
+    const [loose, fast] = [spreadOf(c, standing()), carrySpeed(c)];
+    hold(c, { alt: true }, TICK);
+    expect(c.zoom).toBe(1);
+    expect(spreadOf(c, standing())).toBeLessThan(loose);
+    expect(carrySpeed(c)).toBeLessThan(fast);
+    hold(c, {}, TICK);
+    expect(c.zoom).toBe(0);
+  });
+
+  it('o arco atira ao soltar, mais forte quanto mais puxado', () => {
+    const c = createCombat(armed('arco'));
+    hold(c, {}, 1);
+    expect(hold(c, { fire: true }, 0.45)).toBe(0);
+    expect(stepCombat(c, standing(), IDLE_INPUT, 0)?.power).toBeCloseTo(0.5);
+  });
+
+  it('a marmita cura, acaba e volta pra arma principal', () => {
+    const c = createCombat(DEFAULT_LOADOUT);
+    c.health = 20;
+    hold(c, { slot: 5 }, 1);
+    hold(c, { fire: true }, TICK);
+    expect(c.health).toBe(80);
+    hold(c, {}, 1);
+    expect(c.slot).toBe(0);
+    hold(c, { slot: 5 }, TICK);
+    expect(c.slot).toBe(0);
   });
 });
 
@@ -128,7 +177,7 @@ describe('juiz', () => {
     const shoot = (world = splitColliders([])) => {
       const height = part === 'head' ? 1.63 : 1.2;
       const rays = Array.from({ length: WEAPONS[weaponIndex(primary)].pellets }, () => aimRay(0, height, 0, 0, 0));
-      return new Referee(world).judge(shooter, { weapon: weaponIndex(primary), heavy: false, rays }, 100, 100, [shooter, victim]);
+      return new Referee(world).judge(shooter, { weapon: weaponIndex(primary), heavy: false, rays, power: 1 }, 100, 100, [shooter, victim]);
     };
     return { shooter, victim, shoot };
   }
@@ -169,7 +218,7 @@ describe('juiz', () => {
     expect(history.at(999)?.x).toBeCloseTo(5.9);
     const shooter: Fighter = { id: 1, team: 'blue', history, combat: createCombat(DEFAULT_LOADOUT), shieldUntil: 0 };
     const victim: Fighter = { ...shooter, id: 2, team: 'red', combat: createCombat(DEFAULT_LOADOUT) };
-    const shot = { weapon: weaponIndex('cabuloso'), heavy: false, rays: [aimRay(0, 1.2, 0, 0, 0)] };
+    const shot = { weapon: weaponIndex('cabuloso'), heavy: false, rays: [aimRay(0, 1.2, 0, 0, 0)], power: 1 };
     expect(new Referee(splitColliders([])).judge(shooter, shot, 0, 59, [victim]).hits).toHaveLength(0);
   });
 });

@@ -20,10 +20,10 @@ export interface PlayerInput {
   walk: boolean;
   sprint: boolean;
   fire: boolean;
-  /** Luneta, ou golpe forte da faca. */
+  /** Mirar, ou golpe forte da faca. */
   alt: boolean;
   reload: boolean;
-  /** Arma pedida neste tick: 1 a 3, ou 0 pra nenhuma. */
+  /** Arma pedida neste tick: 1 a 5, ou 0 pra nenhuma. */
   slot: number;
 }
 

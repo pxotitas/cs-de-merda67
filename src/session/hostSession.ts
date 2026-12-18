@@ -1,6 +1,7 @@
 import type { HitEvent, HurtEvent, KillEvent, ShotEvent } from '../combat/events';
+import { Arena } from '../combat/arena';
 import { History } from '../combat/history';
-import { Referee, type Fighter } from '../combat/referee';
+import { Referee, type Fighter, type Verdict } from '../combat/referee';
 import type { GameMap, Team } from '../map/types';
 import { createWorld } from '../map/world';
 import { Interpolation, type RemoteView } from '../net/interpolation';
@@ -22,9 +23,10 @@ import { createPlayer } from '../sim/player';
 import { SnackShelf } from '../sim/snacks';
 import { stepSoldier } from '../sim/soldier';
 import type { PlayerState, World } from '../sim/types';
-import { DEFAULT_LOADOUT, type Loadout } from '../sim/weapons';
+import { DEFAULT_LOADOUT, FIRST_CONSUMABLE, WEAPONS, type Loadout } from '../sim/weapons';
 import { TickClock } from './clock';
-import type { LocalInput, Session, SessionHooks } from './session';
+import { Match, type MatchRules } from './match';
+import type { LocalInput, LooseThings, Session, SessionHooks } from './session';
 import { pickSpawn } from './spawns';
 
 /** Folga de entradas por cliente: aceita rajada da rede, mas ninguém anda mais rápido que o relógio. */
@@ -67,6 +69,8 @@ export interface HostOutput {
   /** Chamado a cada snapshot, com uma função que monta a versão de cada cliente. */
   onSnapshot(forMember: (id: number) => Snapshot | null): void;
   onKill(kill: KillEvent): void;
+  /** Acabou o último round. Quem manda na sala troca de mapa ou recomeça. */
+  onMatchOver?(): void;
 }
 
 /** A partida de verdade. Roda no navegador do host e decide posição, dano e placar. */
@@ -80,6 +84,8 @@ export class HostSession implements Session {
   private readonly interpolation = new Interpolation(HOST_DELAY);
   private readonly referee: Referee;
   private readonly shelf: SnackShelf;
+  private readonly arena: Arena;
+  private rounds: Match | null;
   private frame: Frame = { shots: [], hits: [] };
   private tickCount = 0;
   private nextId = 1;
@@ -93,10 +99,14 @@ export class HostSession implements Session {
     private readonly output: HostOutput = { onSnapshot: () => {}, onKill: () => {} },
     /** No treino, trocar de arma vale sempre na hora. */
     private readonly practice = false,
+    private readonly rules: MatchRules | null = null,
   ) {
     this.world = createWorld(map);
     this.referee = new Referee(this.world);
     this.shelf = new SnackShelf(map.snacks);
+    this.arena = new Arena(map, this.world, this.referee);
+    this.arena.onBlast = (weapon, at) => hooks.onBlast({ weapon, ...at });
+    this.rounds = rules && new Match(rules);
     this.seats.set(0, this.createSeat(0, self.name, self.character));
     const spawn = pickSpawn(map, 'blue', []);
     this.before = createPlayer(spawn.x, spawn.y, spawn.z);
@@ -118,6 +128,14 @@ export class HostSession implements Session {
 
   get snacksTaken(): number {
     return this.shelf.taken(this.tickCount);
+  }
+
+  get loose(): LooseThings {
+    return this.arena.pack();
+  }
+
+  get match(): Snapshot['match'] {
+    return this.rounds?.view(this.tickCount) ?? null;
   }
 
   get members(): Member[] {
@@ -264,13 +282,48 @@ export class HostSession implements Session {
       seat.combat.health = this.shelf.eat(seat.state, seat.combat.health, this.tickCount);
       seat.history.record(this.tickCount, seat.state);
       const gone = seat.combat.health <= 0 && this.tickCount >= seat.respawnAt;
-      if (gone || seat.state.y < this.map.voidY) this.spawn(seat);
+      if (gone || seat.state.y < this.map.voidY) this.fellOrReturned(seat, gone);
+      if (this.practice) this.restock(seat.combat);
     }
+    this.settle(this.arena.step(this.tickCount, this.fighters()));
+    this.stepMatch();
     if (this.tickCount % SNAPSHOT_TICKS !== 0) return;
     const now = this.tickCount * TICK;
     this.interpolation.push(now, now, this.packOthers(0));
     this.output.onSnapshot((id) => this.snapshotFor(id));
     this.frame = { shots: [], hits: [] };
+  }
+
+  /** Na eliminação, quem cai do mapa morre até o próximo round. */
+  private fellOrReturned(seat: Seat, returned: boolean): void {
+    if (!returned && seat.combat.health > 0 && this.rounds && !this.rounds.respawns) {
+      seat.combat.health = 0;
+      seat.member.deaths++;
+      seat.respawnAt = Infinity;
+    }
+    if (returned || !this.rounds || this.rounds.respawns) this.spawn(seat);
+  }
+
+  /** No treino as granadas não acabam. */
+  private restock({ ammo, reserve, loadout }: CombatState): void {
+    for (let slot = FIRST_CONSUMABLE as number; slot < loadout.length; slot++) {
+      if (ammo[slot] + reserve[slot] === 0) reserve[slot] = WEAPONS[loadout[slot]].mag;
+    }
+  }
+
+  private stepMatch(): void {
+    if (!this.rounds) return;
+    const entrants = [...this.seats.values()].flatMap(({ state, member, combat }) => (state ? [{ team: member.team, alive: combat.health > 0 }] : []));
+    const event = this.rounds.step(this.tickCount, entrants);
+    if (!event) return;
+    if (event === 'finish') {
+      if (this.rules!.changeMap && this.output.onMatchOver) {
+        this.output.onMatchOver();
+      }
+      this.rounds = new Match(this.rules!, this.tickCount);
+      for (const { member } of this.seats.values()) Object.assign(member, { kills: 0, deaths: 0 });
+    }
+    for (const seat of this.seats.values()) if (seat.state) this.spawn(seat);
   }
 
   private stepLocal(seat: Seat, state: PlayerState): void {
@@ -298,29 +351,49 @@ export class HostSession implements Session {
     }
   }
 
+  private fighterOf({ member, combat, history, shieldUntil, state }: Seat): Fighter {
+    return { id: member.id, team: member.team, combat, history, shieldUntil, body: state ?? undefined };
+  }
+
+  private fighters(): Fighter[] {
+    return [...this.seats.values()].filter((seat) => seat.state).map((seat) => this.fighterOf(seat));
+  }
+
   private resolve(shooter: Seat, shot: Shot): void {
     shooter.shieldUntil = 0;
-    const fighterOf = ({ member, combat, history, shieldUntil }: Seat): Fighter => ({
-      id: member.id,
-      team: member.team,
-      combat,
-      history,
-      shieldUntil,
-    });
-    const fighters = [...this.seats.values()].filter((seat) => seat.state).map(fighterOf);
-    const verdict = this.referee.judge(fighterOf(shooter), shot, shooter.seen, this.tickCount, fighters);
-    this.frame.shots.push(verdict.shot);
-    this.frame.hits.push(...verdict.hits);
-    this.hooks.onShot(verdict.shot);
-    for (const hit of verdict.hits) {
-      if (hit.attacker === this.selfId) this.hooks.onHit(hit);
+    const self = this.fighterOf(shooter);
+    if (WEAPONS[shot.weapon].projectile) {
+      this.arena.launch(self, shot, this.tickCount);
+      this.show({ shooter: self.id, weapon: shot.weapon, ends: [] });
+      return;
+    }
+    const verdict = this.referee.judge(self, shot, shooter.seen, this.tickCount, this.fighters());
+    this.arena.strike(self.id, shot, verdict.shot.ends, this.tickCount);
+    this.show(verdict.shot);
+    this.settle(verdict);
+  }
+
+  private show(shot: ShotEvent): void {
+    this.frame.shots.push(shot);
+    this.hooks.onShot(shot);
+  }
+
+  /** Avisa quem bateu e quem apanhou, e conta as mortes. */
+  private settle({ hits, kills }: Pick<Verdict, 'hits' | 'kills'>): void {
+    this.frame.hits.push(...hits);
+    for (const hit of hits) {
+      if (hit.attacker === this.selfId && hit.victim !== this.selfId) this.hooks.onHit(hit);
       if (hit.victim === this.selfId) this.hooks.onHurt(hit);
     }
-    for (const kill of verdict.kills) {
-      shooter.member.kills++;
+    for (const kill of kills) {
       const victim = this.seats.get(kill.victim)!;
+      const killer = this.seats.get(kill.killer);
+      if (killer && killer !== victim) {
+        killer.member.kills++;
+        this.rounds?.count(killer.member.team);
+      }
       victim.member.deaths++;
-      victim.respawnAt = this.tickCount + COMBAT.respawnTime * TICK_RATE;
+      victim.respawnAt = this.rounds && !this.rounds.respawns ? Infinity : this.tickCount + COMBAT.respawnTime * TICK_RATE;
       this.hooks.onKill(kill);
       this.output.onKill(kill);
     }
@@ -345,9 +418,11 @@ export class HostSession implements Session {
       respawn: [seat.respawns, seat.spawnYaw],
       self: seat.state && packSelf(seat.state, seat.combat),
       snacks: this.snacksTaken,
+      ...this.arena.pack(),
+      match: this.match,
       others: this.packOthers(id),
       shots: this.frame.shots.filter((shot) => shot.shooter !== id).map(packShot),
-      hits: this.frame.hits.filter((hit) => hit.attacker === id).map(packHit),
+      hits: this.frame.hits.filter((hit) => hit.attacker === id && hit.victim !== id).map(packHit),
       hurts: this.frame.hits.filter((hit) => hit.victim === id).map(packHurt),
     };
   }

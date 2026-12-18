@@ -20,6 +20,7 @@ import { showFailure } from './ui/failure';
 import { KeysForm } from './ui/keysForm';
 import { bindMapPicker } from './ui/mapPicker';
 import { Menu } from './ui/menu';
+import { RulesForm } from './ui/rulesForm';
 import { RoomPanel } from './ui/roomPanel';
 import { loadSettings } from './ui/settings';
 import { bindSettings } from './ui/settingsForm';
@@ -71,11 +72,12 @@ async function start(): Promise<void> {
   });
   find('#share').addEventListener('click', async () => menu.say(await shareLink()));
 
+  const rules = new RulesForm();
   const account = new Account();
   const panel = new RoomPanel({
     create: async (name, visibility) => {
       await ready;
-      await app!.createRoom(wanted, name, createGate(account, visibility));
+      await app!.createRoom(wanted, rules.rules, name, createGate(account, visibility));
     },
     join: async (text, name) => {
       await ready;

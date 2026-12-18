@@ -1,7 +1,7 @@
 import type { CombatHooks } from '../combat/events';
 import type { GameMap } from '../map/types';
 import type { RemoteView } from '../net/interpolation';
-import type { Command, Member } from '../net/protocol';
+import type { Command, Member, Snapshot } from '../net/protocol';
 import type { CombatState } from '../sim/combat';
 import type { PlayerState, World } from '../sim/types';
 import type { Loadout } from '../sim/weapons';
@@ -10,6 +10,9 @@ import type { Loadout } from '../sim/weapons';
 export interface LocalInput {
   read(): Omit<Command, 'seq'>;
 }
+
+/** O que está solto no mapa agora. */
+export type LooseThings = Pick<Snapshot, 'flying' | 'broken' | 'drops'>;
 
 /** Avisos pra quem desenha e toca som. */
 export interface SessionHooks extends CombatHooks {
@@ -34,6 +37,9 @@ export interface Session {
   readonly combat: CombatState;
   /** Um bit por comida do mapa que já foi comida. */
   readonly snacksTaken: number;
+  readonly loose: LooseThings;
+  /** Rounds e tempo, ou null no treino. */
+  readonly match: Snapshot['match'];
   /** Quanto do próximo tick já passou (0 a 1). */
   readonly alpha: number;
   /** Sobra de correção do host, que some aos poucos pra câmera não pular. */

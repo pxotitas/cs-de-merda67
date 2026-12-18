@@ -20,9 +20,13 @@ function barrier([x, z]: GameMap['halfSize']): Collider[] {
   ];
 }
 
+export const barrelsOf = (map: GameMap) => map.pieces.filter((piece) => piece.kind === 'barrel');
+
+/** Os barris ficam no fim de solid, na ordem de barrelsOf, pra BarrelField tirar os que quebraram. */
 export function createWorld(map: GameMap): World {
   const ground: Collider[] = map.ground
     ? [{ minX: -200, maxX: 200, minY: -5, maxY: 0, minZ: -200, maxZ: 200 }]
     : [];
-  return splitColliders([...ground, ...barrier(map.halfSize), ...map.pieces.flatMap(collidersOf)]);
+  const fixed = map.pieces.filter((piece) => piece.kind !== 'barrel');
+  return splitColliders([...ground, ...barrier(map.halfSize), ...fixed.flatMap(collidersOf), ...barrelsOf(map).flatMap(collidersOf)]);
 }
