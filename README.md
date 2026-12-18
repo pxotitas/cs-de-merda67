@@ -1,4 +1,4 @@
-<img src="public/ui/ovelha.webp" width="128" alt="Ovelha emo, a logo provisória do jogo" />
+<img src="public/ui/logo.svg" width="160" alt="Logo: ovelha roxa low poly de capacete, dentro de uma mira amarela" />
 
 # shitty fps shooter
 

@@ -21,6 +21,10 @@ A licença pede que versões modificadas dessas texturas continuem em CC BY-SA 4
 
 [Blocky Characters](https://kenney.nl/assets/blocky-characters), de Kenney, em CC0. A malha está em `src/render/characterMesh.json`. As fantasias do extra usam essa mesma malha com roupas nossas, em `trolls.webp`, pintadas por `scripts/paint_skins.py`. Os enfeites ficam em `src/render/trolls.ts`.
 
+## Logo (`public/ui/logo.svg` e `public/icons`)
+
+Desenho nosso, em vetor: ovelha roxa low poly na mira.
+
 ## Objetos e comida
 
 Carros, comidas, lápides, neve, canhão, móveis e enfeites são de [Kenney](https://kenney.nl), em CC0: Car Kit, Food Kit, Furniture Kit, Graveyard Kit, Holiday Kit, Pirate Kit, Castle Kit, Survival Kit, Watercraft Kit, City Kit Roads. Ficam em `src/pieces/kit.json` e `kitMesh.json`, convertidos por `scripts/build_kit.py` a partir do repositório [shorepine/kenney](https://github.com/shorepine/kenney). O pastel, o foguete e a flecha são nossos.
@@ -34,7 +38,7 @@ Carros, comidas, lápides, neve, canhão, móveis e enfeites são de [Kenney](ht
 | `sorriso_ronaldo.jpg` | Foto do meme Sorriso Ronaldo |
 | `gato_sol.jpg` | Meme do gato sol, autoria desconhecida |
 | `cachorro_maca`, `cachorro_chapeu`, `mercado`, `bandeira_trans`, `corinthians`, `snoopy` (`.jpg`) | Imagens da pasta da dona. Corinthians e Snoopy são marcas dos seus donos |
-| `ovelha.jpg`, `ovelha.webp` e os ícones | Ovelha emo, logo **provisória**, autoria desconhecida |
+| `ovelha.jpg`, `ovelha.webp` | Ovelha emo, meme de autoria desconhecida. Só rola pela tela e aparece num quadro |
 | `sun.webp`, `moon.webp` | Sol e lua do céu, autoria desconhecida |
 | `kill_1` a `kill_9` (`.mp3`) | Sons de sequência de mortes: vine boom, notificações, trecho de Turn Down for What e outros |
 | `baldi.mp4` | Montagem com o Baldi, personagem de Baldi's Basics (mystman12) |
