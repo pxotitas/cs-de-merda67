@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 /** Cria a conta. É a única porta de cadastro: o banco recusa usuário que não passou por aqui. */
 const ORIGINS = [
-  /^https:\/\/shitty-(fps|cs)\.vercel\.app$/,
+  /^https:\/\/(shitty-(fps|cs)|cs-de-merda67)\.vercel\.app$/,
   /^https:\/\/cs-do-claude(-[a-z0-9-]+-pxotitas)?\.vercel\.app$/,
   /^http:\/\/(localhost|127\.0\.0\.1):\d+$/,
 ];
@@ -70,12 +70,13 @@ Deno.serve(async (request) => {
   const { error: limited } = await admin.rpc('count_signup', { ip_hash: await hash(ip) });
   if (limited) return answer(429, { error: 'muitas contas criadas daí. espera um pouco.' });
 
-  const { data, error } = await admin.auth.admin.createUser({
-    email: `${name.toLowerCase()}@shitty-fps.invalid`,
-    password,
-    email_confirm: true,
-    app_metadata: { origin: 'signup-function' },
-  });
+  const email = `${name.toLowerCase()}@shitty-fps.invalid`;
+  const { error: unexpected } = await admin.rpc('expect_signup', { user_email: email });
+  if (unexpected) {
+    console.error('expect_signup', unexpected.code, unexpected.message);
+    return answer(500, { error: 'não deu pra criar a conta agora.' });
+  }
+  const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (error || !data.user) {
     if (error?.code === 'email_exists') return answer(409, { error: 'esse nome já tem dono.' });
     console.error('createUser', error?.code, error?.message);
