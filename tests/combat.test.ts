@@ -53,6 +53,17 @@ describe('gatilho', () => {
     expect(c.ammo[0] + c.reserve[0]).toBe(0);
   });
 
+  it('faca descansa entre os golpes, e trocar de arma não pula o descanso', () => {
+    const c = createCombat(DEFAULT_LOADOUT);
+    hold(c, { slot: 3 }, TICK);
+    hold(c, {}, 1);
+    expect(hold(c, { fire: true }, 0.5)).toBe(1);
+    hold(c, { slot: 1 }, TICK);
+    hold(c, { slot: 3 }, TICK);
+    expect(hold(c, { fire: true }, 0.1)).toBe(0);
+    expect(hold(c, { fire: true }, 0.6)).toBe(1);
+  });
+
   it('semiautomática precisa soltar o botão', () => {
     const c = createCombat(DEFAULT_LOADOUT);
     hold(c, { slot: 2 }, 1);
@@ -165,10 +176,12 @@ describe('juiz', () => {
     return { shooter, victim, shoot };
   }
 
-  it('fuzil mata com um tiro na cabeça e três no peito', () => {
+  it('cabuloso mata com um tiro na cabeça, três no peito colado e quatro de longe', () => {
     expect(duel('cabuloso', 10, 'head').shoot().kills).toHaveLength(1);
-    const body = duel('cabuloso', 10, 'chest');
-    expect([1, 2, 3].map(() => body.shoot().kills.length)).toEqual([0, 0, 1]);
+    const close = duel('cabuloso', 2, 'chest');
+    expect([1, 2, 3].map(() => close.shoot().kills.length)).toEqual([0, 0, 1]);
+    const far = duel('cabuloso', 12, 'chest');
+    expect([1, 2, 3, 4].map(() => far.shoot().kills.length)).toEqual([0, 0, 0, 1]);
   });
 
   it('a sniper pesada resolve no peito, a leve não', () => {

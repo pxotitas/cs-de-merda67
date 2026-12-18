@@ -60,6 +60,8 @@ export function createCombat(loadout: Loadout): CombatState {
   };
 }
 
+/** Ticks entre um tiro e outro. */
+export const ticksPerShot = (rpm: number) => Math.round((TICK_RATE * 60) / rpm);
 const ticks = (seconds: number) => Math.round(seconds * TICK_RATE);
 
 export function currentWeapon(c: CombatState): Weapon {
@@ -114,7 +116,7 @@ function fire(c: CombatState, p: PlayerState, input: PlayerInput, pitch: number,
     );
   });
   c.shots++;
-  c.wait = Math.round((TICK_RATE * 60) / weapon.rpm) * (heavy ? COMBAT.heavyKnifeWait : 1);
+  c.wait = ticksPerShot(weapon.rpm) * (heavy ? COMBAT.heavyKnifeWait : 1);
   if (weapon.slot !== MELEE) {
     c.ammo[c.slot]--;
     c.kickPitch += weapon.kick * (1 + Math.min(c.spray, 10) * 0.06);
@@ -131,12 +133,14 @@ function spent(c: CombatState, slot: Slot): boolean {
 
 function select(c: CombatState, slot: Slot): void {
   if (slot === c.slot || spent(c, slot)) return;
+  // O descanso do golpe vale mesmo trocando de arma, senão trocar e voltar batia mais rápido.
+  const tired = currentWeapon(c).kind === 'faca' ? c.wait : 0;
   c.slot = slot;
   c.zoom = 0;
   c.reload = 0;
   c.spray = 0;
   c.charge = 0;
-  c.wait = ticks(currentWeapon(c).draw);
+  c.wait = Math.max(tired, ticks(currentWeapon(c).draw));
 }
 
 function canReload(c: CombatState): boolean {

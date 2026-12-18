@@ -112,7 +112,7 @@ export const WRATH = {
 
 /** Barris: levam tiro, explodem e às vezes soltam alguma coisa. */
 export const BARREL = {
-  health: 35,
+  health: 34,
   /** Ticks até o barril do lado explodir junto. */
   chain: 7,
   backTicks: 40 * TICK_RATE,

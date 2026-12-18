@@ -1,4 +1,4 @@
-import { currentWeapon, type CombatState } from '../sim/combat';
+import { currentWeapon, ticksPerShot, type CombatState } from '../sim/combat';
 import { TICK_RATE, UNITS_PER_METER } from '../sim/config';
 import { FIRST_CONSUMABLE, MELEE, WEAPONS } from '../sim/weapons';
 import type { PlayerState } from '../sim/types';
@@ -32,6 +32,8 @@ export class Hud {
   private readonly vitals = find<HTMLElement>('#vitals');
   private readonly pull = find<HTMLElement>('#pull');
   private readonly pullBar = find<HTMLElement>('#pull i');
+  private readonly marks = ['#crosshair', '#hitmarker', '#pull'].map((id) => find<HTMLElement>(id));
+  private shownPoint = '';
   private gap = 0;
   private shownGap = -1;
   private shownStamina = 1;
@@ -56,6 +58,16 @@ export class Hud {
     text(this.speed, String(Math.round(Math.hypot(player.vx, player.vz) * UNITS_PER_METER)));
   }
 
+  /** Onde a bala vai parar, em pixels a partir do centro. null: no centro mesmo. */
+  point(at: { x: number; y: number } | 'hidden' | null): void {
+    this.root.classList.toggle('blind', at === 'hidden');
+    const { x, y } = at === 'hidden' || at === null ? { x: 0, y: 0 } : at;
+    const shown = `${y.toFixed(1)}px 0 0 ${x.toFixed(1)}px`;
+    if (shown === this.shownPoint) return;
+    this.shownPoint = shown;
+    for (const mark of this.marks) mark.style.margin = shown;
+  }
+
   private aim(combat: CombatState, spread: number, dt: number): void {
     const weapon = currentWeapon(combat);
     const scoped = combat.zoom > 0 && weapon.scope;
@@ -78,11 +90,14 @@ export class Hud {
     this.health.classList.toggle('low', value <= LOW_HEALTH);
   }
 
-  /** Arco puxado. */
-  private showPull({ charge, loadout, slot }: CombatState): void {
-    const full = WEAPONS[loadout[slot]].charge * TICK_RATE;
-    this.pull.style.opacity = charge > 0 ? '1' : '0';
-    if (charge > 0) this.pullBar.style.transform = `scaleX(${charge / full})`;
+  /** Arco puxado, ou o braço descansando depois do golpe. */
+  private showPull({ charge, loadout, slot, wait }: CombatState): void {
+    const { charge: seconds, rpm } = WEAPONS[loadout[slot]];
+    const resting = slot === MELEE && wait > 0;
+    this.pull.classList.toggle('resting', resting);
+    this.pull.style.opacity = charge > 0 || resting ? '1' : '0';
+    if (resting) this.pullBar.style.transform = `scaleX(${1 - Math.min(1, wait / ticksPerShot(rpm))})`;
+    else if (charge > 0) this.pullBar.style.transform = `scaleX(${charge / (seconds * TICK_RATE)})`;
   }
 
   private updateWeapon(combat: CombatState): void {

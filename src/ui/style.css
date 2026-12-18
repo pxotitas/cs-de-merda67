@@ -1857,6 +1857,11 @@ body:not(.playing) #hud {
     radial-gradient(circle at center, transparent 43vh, #000 43.3vh);
 }
 
+#pull.resting i {
+  background: #d8d0c4;
+}
+
+#hud.blind :is(#crosshair, #hitmarker),
 #hud.scoped #crosshair {
   display: none;
 }
