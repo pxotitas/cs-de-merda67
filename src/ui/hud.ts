@@ -1,9 +1,7 @@
+import { RUN_SPEED, UNITS_PER_METER } from '../sim/config';
 import type { PlayerState } from '../sim/types';
 import { find } from './dom';
 import type { Settings } from './settings';
-
-/** Velocidade no jeito antigo: correndo normal dá 250. */
-const UNITS_PER_METER = 250 / 5.6;
 
 export class Hud {
   private readonly crosshair = find<SVGElement>('#crosshair');
@@ -19,7 +17,7 @@ export class Hud {
 
   update(player: PlayerState, dt: number): void {
     const speed = Math.hypot(player.vx, player.vz);
-    const target = Math.min(1, speed / 5.6) * 6 + (player.grounded ? 0 : 6) - (player.crouched ? 1.5 : 0);
+    const target = Math.min(1, speed / RUN_SPEED) * 6 + (player.grounded ? 0 : 6) - (player.crouched ? 1.5 : 0);
     this.gap += (target - this.gap) * (1 - Math.exp(-16 * dt));
     const gap = Math.round(this.gap * 2) / 2;
     if (gap !== this.shownGap) this.crosshair.style.setProperty('--gap', `${gap}px`);

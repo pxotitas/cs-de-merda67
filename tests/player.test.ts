@@ -34,7 +34,7 @@ describe('movimento', () => {
 
   it('anda pra frente na direção do yaw', () => {
     const { player } = run([ground], { forward: 1, yaw: Math.PI / 2 }, 1);
-    expect(player.x).toBeLessThan(-4);
+    expect(player.x).toBeLessThan(-3);
     expect(player.z).toBeCloseTo(0);
   });
 
@@ -72,7 +72,7 @@ describe('movimento', () => {
   it('passa agachado por baixo e não levanta dentro do teto', () => {
     const world = [ground, block(-8, -1, 3, 1.5)];
     expect(run(world, { forward: 1 }, 1).player.z).toBeGreaterThan(-1);
-    const { player } = run(world, { forward: 1, crouch: true }, 1.5);
+    const { player } = run(world, { forward: 1, crouch: true }, 2);
     expect(player.z).toBeLessThan(-2);
     stepPlayer(player, idle, splitColliders(world), TICK);
     expect(player.crouched).toBe(true);
@@ -95,56 +95,39 @@ describe('movimento', () => {
     expect(jump(true)).toBe(1.5);
   });
 
-  /** Segura W e espaço por um tempo e devolve a velocidade final. */
-  function hop(world: Collider[], seconds: number, player: PlayerState, input: Partial<PlayerInput> = {}) {
-    run(world, { forward: 1, jump: true, ...input }, seconds, player);
-    return Math.hypot(player.vx, player.vz);
-  }
+  const speedOf = (p: PlayerState) => Math.hypot(p.vx, p.vz);
 
-  it('bhop: segurando W e espaço, cada pulo emendado acelera até o limite', () => {
-    const { player } = run([ground], { forward: 1 }, 1);
-    expect(hop([ground], 1.6, player)).toBeGreaterThan(MOVE.runSpeed + 0.3);
-    expect(hop([ground], 5, player)).toBeCloseTo(MOVE.hopMaxSpeed, 1);
+  it('bhop: pular na hora certa só com W mantém a velocidade, sem ganhar', () => {
+    const { player } = run([ground], { forward: 1 }, 1.5);
+    run([ground], { forward: 1, jump: true }, 4, player);
+    expect(speedOf(player)).toBeCloseTo(MOVE.runSpeed, 1);
   });
 
-  it('correr no chão não passa da velocidade normal', () => {
-    const { player } = run([ground], { forward: 1 }, 3);
-    expect(Math.hypot(player.vx, player.vz)).toBeCloseTo(MOVE.runSpeed, 1);
-  });
-
-  it('bhop: quem bateu recupera a velocidade sem soltar o espaço', () => {
-    const player = { ...createPlayer(0, 0.5, 0), vz: -1 };
-    expect(hop([ground], 0.5, player)).toBeGreaterThan(MOVE.runSpeed * 0.95);
-  });
-
-  it('bhop: virando a mira com W, a trajetória acompanha sem perder velocidade', () => {
-    const { player } = run([ground], { forward: 1 }, 1);
-    const before = hop([ground], 3, player);
-    let yaw = 0;
+  it('bhop: girando a mira com A ganha velocidade, e o pulo corta no limite do 1.6', () => {
+    const { player } = run([ground], { forward: 1 }, 1.5);
     const world = splitColliders([ground]);
-    for (let i = 0; i < 1 / TICK; i++) {
-      yaw += Math.PI / 2 / (1 / TICK);
-      stepPlayer(player, { ...idle, forward: 1, jump: true, yaw }, world, TICK);
-    }
-    expect(Math.hypot(player.vx, player.vz)).toBeGreaterThanOrEqual(before - 0.1);
-    expect(player.vx / Math.hypot(player.vx, player.vz)).toBeLessThan(-0.9);
-  });
-
-  it('bhop: de lado e virando o mouse, passa do limite do W', () => {
-    const { player } = run([ground], { forward: 1 }, 1);
-    hop([ground], 6, player);
-    const world = splitColliders([ground]);
-    for (let i = 0; i < 3 / TICK; i++) {
+    let fastest = 0;
+    for (let i = 0; i < 4 / TICK; i++) {
       const yaw = Math.atan2(-player.vx, -player.vz) + 0.02;
       stepPlayer(player, { ...idle, right: -1, yaw, jump: true }, world, TICK);
+      fastest = Math.max(fastest, speedOf(player));
+      if (player.vy === MOVE.jumpSpeed - MOVE.gravity * TICK) {
+        expect(speedOf(player)).toBeLessThan(MOVE.jumpSpeedCap * 1.05);
+      }
     }
-    expect(Math.hypot(player.vx, player.vz)).toBeGreaterThan(MOVE.hopMaxSpeed + 1);
+    expect(fastest).toBeGreaterThan(MOVE.jumpSpeedCap);
+  });
+
+  it('bhop: quem erra o tempo perde velocidade no chão', () => {
+    const player = { ...createPlayer(0, 0, 0), grounded: true, vz: -MOVE.jumpSpeedCap };
+    run([ground], { forward: 1 }, 0.4, player);
+    expect(speedOf(player)).toBeLessThan(MOVE.runSpeed * 1.02);
   });
 
   it('raspar numa quina desvia em vez de parar', () => {
     const post: Collider = { minX: 0.1, maxX: 0.4, minY: 0, maxY: 3, minZ: -3, maxZ: -2.7 };
     const { player } = run([ground, post], { forward: 1 }, 1.2);
-    expect(player.z).toBeLessThan(-4);
+    expect(player.z).toBeLessThan(-3.5);
   });
 });
 

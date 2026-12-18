@@ -13,27 +13,28 @@ export const PLAYER = {
   cornerSlip: 0.42,
 };
 
+/** Correr vale 250 unidades, como no CS 1.6. As proporções abaixo são as de lá. */
+export const RUN_SPEED = 4.5;
+export const UNITS_PER_METER = 250 / RUN_SPEED;
+const units = (value: number) => value / UNITS_PER_METER;
+
 export const MOVE = {
-  runSpeed: 5.6,
-  walkSpeed: 2.8,
-  crouchSpeed: 2.2,
-  groundAccel: 10,
-  friction: 6.5,
-  stopSpeed: 2.2,
+  runSpeed: RUN_SPEED,
+  walkSpeed: units(130),
+  crouchSpeed: units(90),
+  groundAccel: 5,
+  friction: 4,
+  stopSpeed: units(75),
   airAccel: 10,
+  /** Limite do empurrão no ar. É dele que vêm o bhop e o surf: só virando a mira dá pra acelerar. */
+  airWishSpeed: units(30),
+  /** Pular acima disto corta a velocidade, igual ao 1.6. */
+  jumpSpeedCap: units(300),
   /** Encostado numa rampa de surf o controle é bem mais forte, senão ninguém sobe. */
   surfAccel: 60,
-  /** Limite do empurrão no ar. É ele que permite ganhar velocidade virando o mouse (bhop e surf). */
-  airWishSpeed: 0.75,
-  /** No ar, recupera até a velocidade de corrida e faz a curva junto com a mira. */
-  airControl: 5,
-  /** Pulo emendado em até este número de ticks no chão conta como bhop. */
-  hopWindow: 6,
-  hopGain: 0.45,
-  hopMaxSpeed: 8.6,
-  gravity: 19,
-  jumpSpeed: 6.8,
-  maxSpeed: 22,
+  gravity: 17,
+  jumpSpeed: 6.3,
+  maxSpeed: units(900),
   maxFall: 38,
   /** Inclinação (altura / comprimento) a partir da qual a rampa vira surf. */
   surfSlope: 1.05,
