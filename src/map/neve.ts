@@ -15,7 +15,7 @@ export const neve = plan({
     ...house({ at: [15.4, 12], size: [8, 9], wall: 'oak_planks', trim: 'dark_planks', west: 'door', south: 'door', north: 'window', roof: 'gable', roofing: 'snow' }),
     { kind: 'table', at: [-16.4, 0.06, 20.6], stools: true },
     { kind: 'bed', at: [17.6, 0.06, 9.4], cloth: 'wool_red' },
-    { kind: 'shelf', at: [14.4, 0.06, 15.9], turn: 2 },
+    { kind: 'shelf', at: [12.9, 0.06, 15.9], turn: 2 },
     { kind: 'rug', at: [-14, 0.06, 18.6], size: [2.6, 1.8], cloth: 'wool_red' },
     ...at('snowman', [-4.6, 15], [5.4, 21], [9, 4.4], [-18.6, 6], [21.6, 22]),
     ...[[-22, 12, 6], [22.4, 4, 6.4], [8.6, 26.6, 5.6], [-8, 27, 6], [-9.6, 9.4, 5.2], [22, 27, 6.6]].map(([x, z, height]): Piece => ({ kind: 'prop', model: 'pinheiro', at: [x, 0, z], scale: height / 5 })),

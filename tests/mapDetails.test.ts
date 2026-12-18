@@ -26,6 +26,20 @@ const SOFT: readonly Piece['kind'][] = ['island', 'hill', 'hedge', 'bush', 'rock
 /** Partes de construção se encaixam. */
 const STRUCTURE: readonly Piece['kind'][] = ['wall', 'opening', 'corner', 'ring', 'roof', 'tower', 'block'];
 
+/** Peças em que se pisa ou que ficam no alto. */
+const WALKABLE: readonly Piece['kind'][] = ['floor', 'stairs', 'bridge', 'deck', 'island', 'ramp', 'rug', 'plants', 'awning'];
+/** Parte do vão, no meio, que precisa ficar livre. */
+const CLEAR_WIDTH = 0.8;
+/** Raio de uma moita da cerca viva. */
+const HEDGE_RADIUS = 0.75;
+
+/** O corpo da peça, contando as plantas, que não têm colisão mas tapam a vista. */
+function bodyOf(piece: Piece): Collider[] {
+  if (piece.kind === 'hedge') return [placeCollider(box(piece.length + HEDGE_RADIUS, 2, HEDGE_RADIUS * 2), piece)];
+  if (piece.kind === 'bush') return [placeCollider(box((piece.size ?? 1) * 1.2, 1, (piece.size ?? 1) * 1.2), piece)];
+  return collidersOf(piece);
+}
+
 /** A menor das três medidas em que duas caixas se cruzam. */
 const overlap = (a: Collider, b: Collider) =>
   Math.min(Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX), Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY), Math.min(a.maxZ, b.maxZ) - Math.max(a.minZ, b.minZ));
@@ -70,6 +84,16 @@ describe.each(MAPS.map((map) => [map.name, map] as const))('acabamento de %s', (
       return !map.pieces.some((other) => other !== piece && collidersOf(other).some((c) => touches(end, c)));
     });
     expect(loose.map(where)).toEqual([]);
+  });
+
+  it('nada tapa a passagem de um arco ou porta', () => {
+    const things = map.pieces.filter(({ kind }) => !STRUCTURE.includes(kind) && !WALKABLE.includes(kind)).map((piece) => ({ piece, colliders: bodyOf(piece) }));
+    const blocked = map.pieces.flatMap((piece) => {
+      if (piece.kind !== 'opening' || piece.hole.sill) return [];
+      const lane = placeCollider(box(piece.hole.width * CLEAR_WIDTH, PLAYER.height, piece.size[2] + DOORSTEP * 2, 0, 0.1), piece);
+      return things.filter(({ colliders }) => colliders.some((c) => overlap(lane, c) > 0)).map((thing) => `${where(thing.piece)} tapa ${where(piece)}`);
+    });
+    expect(blocked).toEqual([]);
   });
 
   it('nenhuma porta dá direto numa parede', () => {

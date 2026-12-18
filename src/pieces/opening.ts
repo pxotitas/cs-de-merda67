@@ -2,7 +2,7 @@ import { ExtrudeGeometry, Path, Shape } from 'three';
 import type { SolidMaterial } from '../render/materials';
 import type { Collider } from '../sim/types';
 import { box, projectUv } from './geometry';
-import { archStones, brick, isWood, plinth, stoneFor, RELIEF } from './masonry';
+import { archStones, brick, CAP, capstone, isWood, plinth, stoneFor, RELIEF } from './masonry';
 import type { Part, PieceKind, Placement, Size } from './types';
 
 const ARCH_STEPS = 5;
@@ -11,7 +11,8 @@ const HEADROOM = 1.95;
 const FRAME = 0.18;
 /** A moldura entra um pouco no vão, pra tampar a emenda com a parede. */
 const FRAME_LAP = 0.03;
-const SHUTTER = { width: 0.62, thick: 0.07, gap: 0.04 };
+/** lap encosta a folha na moldura, pra não sobrar uma fresta de parede. */
+const SHUTTER = { width: 0.62, thick: 0.07, lap: FRAME_LAP + 0.01 };
 
 function archRise({ width, height }: Opening['hole']): number {
   return Math.max(0.2, Math.min(width / 2, height - HEADROOM));
@@ -26,6 +27,8 @@ export interface Opening extends Placement {
   trim?: SolidMaterial;
   /** Parede de andar de cima: sem rodapé. */
   raised?: boolean;
+  /** Pedra por cima, pra muro sem telhado. */
+  cap?: boolean;
 }
 
 /** Batentes, verga e, na janela, peitoril com apoio. */
@@ -43,16 +46,16 @@ function frame({ size: [w, , d], hole, material, trim }: Opening): Part[] {
   if (sill === 0) return [...parts, brick(stoneFor(material), hole.width, 0.05, d + 0.24)];
   parts.push(brick(trim, hole.width + FRAME * 3, 0.12, deep + 0.16, 0, sill - 0.12 + FRAME_LAP));
   const room = (w - hole.width) / 2 - FRAME * 1.5;
-  if (!isWood(trim) || isWood(material) || room < SHUTTER.width + SHUTTER.gap) return parts;
+  if (!isWood(trim) || isWood(material) || room < SHUTTER.width) return parts;
   return [...parts, ...shutters(trim, half, sill, hole.height, d)];
 }
 
 /** Folhas abertas contra a parede, dos dois lados dela. */
 function shutters(trim: SolidMaterial, half: number, sill: number, height: number, depth: number): Part[] {
-  const { width, thick, gap } = SHUTTER;
+  const { width, thick, lap } = SHUTTER;
   const face = depth / 2 + thick / 2;
   return [-1, 1].flatMap((side) => {
-    const x = side * (half + FRAME + gap + width / 2);
+    const x = side * (half + FRAME - lap + width / 2);
     return [-1, 1].flatMap((front) => [
       brick(trim, width, height, thick, x, sill, front * face),
       ...[0.18, 0.72].map((up) => brick('oak_planks', width, 0.1, 0.03, x, sill + height * up, front * (face + thick / 2))),
@@ -85,7 +88,8 @@ export const opening: PieceKind<Opening> = {
     return parts;
   },
   build: (piece) => {
-    const { size: [w, h, d], hole, material } = piece;
+    const { size: [w, full, d], hole, material, cap } = piece;
+    const h = cap ? full - CAP : full;
     const half = hole.width / 2;
     const sill = hole.sill ?? 0;
     const top = sill + hole.height;
@@ -112,6 +116,7 @@ export const opening: PieceKind<Opening> = {
       { geometry: projectUv(wall), material },
       ...(hole.round ? archStones(material, half, rise, top - rise, d) : []),
       ...frame(piece),
+      ...(cap ? [capstone(material, w, full, d)] : []),
       ...(piece.raised ? [] : plinth(material, w, d, sill > 0 ? 0 : hole.width)),
     ];
   },

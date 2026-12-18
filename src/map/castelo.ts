@@ -36,7 +36,7 @@ export const castelo = plan({
     { kind: 'cart', at: [-7, 0, 13], turn: 1, load: 'hay' },
     { kind: 'table', at: [17, 0, 25.4], stools: true },
     // Campo: ruínas, pedras e árvores.
-    { kind: 'opening', at: [-14, 0, 8], size: [7, 4, 0.9], hole: { width: 2.8, height: 3, round: true }, material: 'stone_bricks_mossy' },
+    { kind: 'opening', at: [-14, 0, 8], size: [7, 4, 0.9], hole: { width: 2.8, height: 3, round: true }, material: 'stone_bricks_mossy', cap: true },
     block([-18.6, 0, 9.6], [0.9, 2.4, 4], 'stone_bricks_mossy', 0.15),
     { kind: 'column', at: [13, 0, 9], height: 3.6, material: 'stone' },
     { kind: 'column', at: [17, 0, 9], height: 2, material: 'stone', broken: true },

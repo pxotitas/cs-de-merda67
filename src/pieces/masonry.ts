@@ -39,6 +39,13 @@ export function plinth(wall: SolidMaterial, width: number, depth: number, gap = 
     : [-1, 1].map((s) => brick(material, side - INSET * 2, PLINTH, depth + RELIEF * 2, (s * (gap + side)) / 2));
 }
 
+/** Altura da pedra que fecha o muro por cima. */
+export const CAP = 0.22;
+const CAP_OVERHANG = 0.12;
+
+export const capstone = (wall: SolidMaterial, width: number, top: number, depth: number): Part =>
+  brick(stoneFor(wall), width, CAP, depth + CAP_OVERHANG * 2, 0, top - CAP);
+
 const VOUSSOIRS = 7;
 const RING = 0.34;
 /** As pedras do arco saem mais que o rodapé e entram um pouco no vão, pra nenhuma face cair em cima da outra. */

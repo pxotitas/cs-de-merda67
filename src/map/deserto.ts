@@ -22,15 +22,15 @@ const walls: Piece[] = [
 /** Muro com cinco saídas. Separa o miolo, o bazar e o spawn. */
 function divider(z: number): Piece[] {
   return [
-    { kind: 'opening', at: [-15, 0, z], size: [4, 4.6, 1.2], hole: { width: 2.8, height: 3, round: true }, material: 'sandstone_bricks' },
+    { kind: 'opening', at: [-15, 0, z], size: [4, 4.6, 1.2], hole: { width: 2.8, height: 3, round: true }, material: 'sandstone_bricks', cap: true },
     { kind: 'wall', at: [-6.25, 0, z], size: [13.5, 4.6, 1], material: 'sandstone', cap: true },
-    { kind: 'opening', at: [3, 0, z], size: [5, 5.2, 1.4], hole: { width: 3.4, height: 3.6, round: true }, material: 'sandstone_bricks' },
+    { kind: 'opening', at: [3, 0, z], size: [5, 5.2, 1.4], hole: { width: 3.4, height: 3.6, round: true }, material: 'sandstone_bricks', cap: true },
     { kind: 'wall', at: [10.25, 0, z], size: [9.5, 4.6, 1], material: 'sandstone', cap: true },
-    { kind: 'opening', at: [17, 0, z], size: [4, 4.6, 1.2], hole: { width: 2.6, height: 2.8 }, material: 'sandstone_bricks', trim: 'dark_planks' },
+    { kind: 'opening', at: [17, 0, z], size: [4, 4.6, 1.2], hole: { width: 2.6, height: 2.8 }, material: 'sandstone_bricks', trim: 'dark_planks', cap: true },
     { kind: 'wall', at: [23.5, 0, z], size: [9, 4.6, 1], material: 'sandstone', cap: true },
     { kind: 'wall', at: [-22.5, 0, z], size: [11, 4.6, 1], material: 'sandstone', cap: true },
     ...[30, -30].flatMap((x): Piece[] => [
-      { kind: 'opening', at: [x, 0, z], size: [4, 4.2, 1.2], hole: { width: 2.6, height: 2.9, round: true }, material: 'sandstone_bricks' },
+      { kind: 'opening', at: [x, 0, z], size: [4, 4.6, 1.2], hole: { width: 2.6, height: 2.9, round: true }, material: 'sandstone_bricks', cap: true },
       { kind: 'wall', at: [x + Math.sign(x) * 4, 0, z], size: [4, 4.6, 1], material: 'sandstone', cap: true },
     ]),
   ];
@@ -94,7 +94,7 @@ const platform: Piece[] = [
   { kind: 'sandbags', at: [-16.2, 1.5, 2.5], length: 2.5 },
   { kind: 'barrel', at: [-23, 1.5, 8.9] },
   { kind: 'palm', at: [-21.5, 0, 16.6], height: 5.4 },
-  { kind: 'hay', at: [-17.2, 0, 17.6], turn: 3 },
+  { kind: 'hay', at: [-18.6, 0, 17.6], turn: 3 },
   { kind: 'pot', at: [-12.2, 0, 14.6] },
   { kind: 'pot', at: [-12.4, 0, 15.6], size: 1.2 },
 ];
@@ -117,7 +117,7 @@ const middle: Piece[] = [
   { kind: 'wall', at: [15, 0, 0], size: [5, 4.4, 1], material: 'sandstone', cap: true },
   { kind: 'wall', at: [22.4, 0, 0], size: [3.2, 4.4, 1], material: 'sandstone', cap: true },
   { kind: 'block', at: [26, 0, 0], size: [2.4, 1.2, 0.9], material: 'sandstone_bricks', cut: 0.14 },
-  { kind: 'opening', at: [31, 0, 0], size: [6, 4.4, 1], hole: { width: 3.4, height: 3.2, round: true }, material: 'sandstone_bricks' },
+  { kind: 'opening', at: [31, 0, 0], size: [6, 4.4, 1], hole: { width: 3.4, height: 3.2, round: true }, material: 'sandstone_bricks', cap: true },
 ];
 
 /** Pátio industrial, no leste: contêineres e tanques. */

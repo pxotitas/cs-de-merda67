@@ -15,9 +15,9 @@ export const cidade = plan({
   blue: [
     { kind: 'floor', at: [0, 0, 17.5], size: [11, 35], material: 'asphalt' },
     ...stripes,
-    ...twoStoryHouse({ at: [-14.6, 23], size: [10, 10], wall: 'brick_red', trim: 'stone', floor: 'tile', north: 'window', south: 'door', east: 'door', roof: 'flat' }),
+    ...twoStoryHouse({ at: [-14.6, 23], size: [10, 10], wall: 'brick_red', trim: 'stone', floor: 'oak_planks', north: 'window', south: 'door', east: 'door', roof: 'flat' }),
     ...twoStoryHouse({ at: [14.6, 10], size: [10, 10], wall: 'plaster', trim: 'gun_dark', floor: 'oak_planks', north: 'door', south: 'door', east: 'door', roof: 'flat' }),
-    ...terrace({ at: [15, 25.4], size: [8, 8], wall: 'stone', trim: 'dark_planks', floor: 'tile', west: 'door', south: 'door' }, 1),
+    ...terrace({ at: [15, 25.4], size: [8, 8], wall: 'stone', trim: 'dark_planks', floor: 'dark_planks', west: 'door', south: 'door' }, 1),
     ...terrace({ at: [-15.4, 9.4], size: [8, 8], wall: 'plaster', trim: 'wool_blue', floor: 'oak_planks', east: 'door', north: 'door' }, -1),
     { kind: 'awning', at: [-8.2, 2.9, 20], turn: 1, size: [4, 2.4], cloth: 'wool_red', legs: true },
     ...([[-2.8, 14, 'sedan', 'tinta vermelha', 0], [2.8, 20.4, 'taxi', 'tinta amarela', 2], [2.6, 8, 'sedan', 'tinta azul', 2], [-2.8, 25.6, 'kombi', 'tinta branca', 0], [-2.4, 4.4, 'jipe', 'tinta verde', 1]] as const).map(([x, z, model, paint, turn]): Piece => ({ kind: 'car', at: [x, 0, z], model, paint, turn })),
