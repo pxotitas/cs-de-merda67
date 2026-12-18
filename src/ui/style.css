@@ -522,6 +522,210 @@ ul {
   clip-path: var(--notch);
 }
 
+/* criar partida */
+
+#create {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 24px 24px 0;
+}
+
+.sections {
+  display: grid;
+  gap: 14px;
+  padding: 14px 20px 20px;
+}
+
+.sections h2:not(:first-child) {
+  margin-top: 14px;
+}
+
+#create-modes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#create-modes label {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 6px;
+  padding: 14px 12px 12px;
+  background: var(--raised);
+  cursor: pointer;
+  clip-path: var(--notch);
+}
+
+#create-modes label:hover {
+  background: var(--raised-hover);
+}
+
+#create-modes label:has(:checked) {
+  background: var(--accent);
+  color: var(--ground);
+}
+
+#create-modes label:has(:focus-visible),
+.map-tiles label:has(:focus-visible) {
+  outline: 3px solid var(--text);
+  outline-offset: -5px;
+}
+
+:is(#create-modes, .map-tiles) input {
+  position: absolute;
+  opacity: 0;
+}
+
+#create-modes svg {
+  width: 40px;
+  height: 40px;
+  fill: var(--accent);
+}
+
+#create-modes label:has(:checked) svg {
+  fill: var(--ground);
+}
+
+#create-modes strong {
+  font: 400 26px/1 var(--display);
+}
+
+#create-modes p {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+#create-modes small {
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.map-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.map-tiles label {
+  padding: 4px;
+  background: var(--raised);
+  cursor: pointer;
+  clip-path: var(--notch);
+}
+
+.map-tiles label:hover {
+  background: var(--raised-hover);
+}
+
+.map-tiles label:has(:checked) {
+  background: var(--accent);
+  color: var(--ground);
+}
+
+.map-tiles img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.map-tiles strong {
+  display: block;
+  padding: 3px 6px 2px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 40px;
+}
+
+.pair h3 {
+  margin-bottom: 6px;
+}
+
+#create-hint,
+#room-mode {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+#create-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 16px;
+  background: var(--ground);
+}
+
+#create-bar div {
+  flex: 1;
+}
+
+#create-summary {
+  font-weight: 700;
+}
+
+#create-status:empty {
+  display: none;
+}
+
+#create-status {
+  color: var(--accent);
+}
+
+.call {
+  min-height: 56px;
+  padding: 4px 26px;
+  background: var(--accent);
+  color: var(--ground);
+  font: 400 26px/1 var(--logo);
+  clip-path: var(--notch);
+}
+
+.call:hover:enabled {
+  background: var(--accent-hover);
+}
+
+.call:disabled {
+  background: var(--raised);
+  color: var(--muted);
+}
+
+.call:focus-visible {
+  outline: 3px solid var(--ground);
+  outline-offset: -7px;
+}
+
+@media (max-width: 1000px) {
+  #create {
+    padding: 12px 12px 0;
+  }
+
+  #create-modes {
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  }
+
+  #create-bar {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+}
+
 /* arsenal */
 
 #arsenal {
@@ -860,45 +1064,6 @@ input[type='password'] {
 #open-rooms ul {
   max-height: 136px;
   overflow: auto;
-}
-
-#visibility {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  margin: 0;
-  padding: 0;
-  border: 2px solid var(--line);
-}
-
-#visibility label {
-  padding: 7px 4px;
-  text-align: center;
-  cursor: pointer;
-}
-
-#visibility label:hover {
-  background: var(--raised);
-}
-
-#visibility label:has(:checked) {
-  background: var(--accent);
-  color: var(--ground);
-  font-weight: 700;
-}
-
-#visibility label:has(:focus-visible) {
-  outline: 2px solid var(--text);
-  outline-offset: -4px;
-}
-
-#visibility input {
-  position: absolute;
-  opacity: 0;
-}
-
-#visibility-hint {
-  color: var(--muted);
-  font-size: 15px;
 }
 
 #playing-as b {
@@ -1747,15 +1912,6 @@ body:not(.playing) #hud {
   margin: 0;
 }
 
-#rule-maps {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 16px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
 #chat {
   position: absolute;
   bottom: 128px;
@@ -1860,10 +2016,6 @@ body:not(.playing) #hud {
   margin: 10px 0 0;
   padding: 3px 12px;
   background: rgb(12 6 5 / 0.8);
-}
-
-#rules .row {
-  min-height: 42px;
 }
 
 #slots b {

@@ -76,6 +76,8 @@ export interface Room {
   readonly isHost: boolean;
   readonly session: Session;
   changeMap(map: GameMap): void;
+  /** Troca o modo e o mapa, e recomeça com todo mundo dentro. */
+  restart(map: GameMap, rules: MatchRules): void;
   switchTeam(): void;
   say(text: string, team: boolean): void;
   kick(id: number): void;
@@ -93,7 +95,7 @@ class HostRoom implements Room {
 
   constructor(
     map: GameMap,
-    private readonly rules: MatchRules,
+    private rules: MatchRules,
     private readonly self: Required<Identity>,
     private readonly local: LocalInput,
     private readonly hooks: SessionHooks,
@@ -274,6 +276,11 @@ class HostRoom implements Room {
     this.shareMembers();
   }
 
+  restart(map: GameMap, rules: MatchRules): void {
+    this.rules = rules;
+    this.changeMap(map);
+  }
+
   changeMap(map: GameMap): void {
     const next = this.createSession(map);
     next.adopt(this.session);
@@ -395,6 +402,8 @@ class ClientRoom implements Room {
   }
 
   changeMap(): void {}
+
+  restart(): void {}
 
   kick(): void {}
 

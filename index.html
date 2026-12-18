@@ -111,22 +111,7 @@
                 <label for="player-name">seu nome</label>
                 <input id="player-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" />
               </div>
-              <fieldset id="visibility" aria-label="quem pode entrar">
-                <label><input type="radio" name="visibility" value="private" checked /> privada</label>
-                <label><input type="radio" name="visibility" value="friends" /> amigos</label>
-                <label><input type="radio" name="visibility" value="public" /> pública</label>
-              </fieldset>
-              <p id="visibility-hint"></p>
-              <details id="rules">
-                <summary></summary>
-                <div class="row"><label for="rule-mode">modo</label><select id="rule-mode"><option>mata-mata</option><option>eliminação</option><option>casual</option><option>rouba-bandeira</option><option>escadinha</option></select></div>
-                <div class="row"><label for="rule-rounds">rounds</label><select id="rule-rounds"><option>1</option><option>3</option><option>5</option><option>7</option><option>10</option><option>15</option></select></div>
-                <div class="row"><label for="rule-minutes">minutos por round</label><select id="rule-minutes"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option><option>20</option></select></div>
-                <p id="rule-about"></p>
-                <label class="check">trocar de mapa no fim <input id="rule-change-map" type="checkbox" /></label>
-                <fieldset id="rule-maps" aria-label="mapas que entram na troca"></fieldset>
-              </details>
-              <button id="create-room" type="button" class="solid">criar uma sala</button>
+              <button id="open-create" type="button" class="solid big">criar partida</button>
               <div class="field join">
                 <label for="room-code">código da sala</label>
                 <input id="room-code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" />
@@ -147,6 +132,8 @@
               </div>
               <div class="team blue"><h4>azul</h4><ul id="team-blue"></ul></div>
               <div class="team red"><h4>vermelho</h4><ul id="team-red"></ul></div>
+              <p id="room-mode"></p>
+              <button id="edit-match" type="button" class="solid">mudar modo e mapa</button>
               <p id="room-hint"></p>
               <div class="actions">
                 <button id="switch-team" type="button" class="solid">trocar de time</button>
@@ -159,6 +146,40 @@
           <button id="home" type="button" class="quiet">voltar pro início</button>
           <p id="status" role="status"></p>
         </div>
+      </section>
+
+      <section id="create" class="page" aria-label="criar partida" hidden>
+        <div class="panel sections">
+          <h2>que jogo vai ser?</h2>
+          <fieldset id="create-modes" aria-label="modo"></fieldset>
+          <h2>onde?</h2>
+          <fieldset id="create-maps" class="map-tiles" aria-label="mapa do começo"></fieldset>
+          <label class="check">trocar de mapa no fim da partida <input id="create-change-map" type="checkbox" /></label>
+          <fieldset id="create-rotation" class="chips" aria-label="mapas que entram na troca"></fieldset>
+          <div class="pair">
+            <div>
+              <h3>rounds</h3>
+              <fieldset id="create-rounds" class="chips" aria-label="rounds"></fieldset>
+            </div>
+            <div>
+              <h3>minutos por round</h3>
+              <fieldset id="create-minutes" class="chips" aria-label="minutos por round"></fieldset>
+            </div>
+          </div>
+          <div id="create-who">
+            <h2>quem entra?</h2>
+            <fieldset id="create-visibility" class="chips" aria-label="quem pode entrar"></fieldset>
+            <p id="create-hint"></p>
+          </div>
+        </div>
+        <footer id="create-bar">
+          <button id="create-back" type="button" class="quiet">voltar</button>
+          <div>
+            <p id="create-summary"></p>
+            <p id="create-status" role="status"></p>
+          </div>
+          <button id="create-submit" type="button" class="call">criar partida</button>
+        </footer>
       </section>
 
       <section id="arsenal" class="page" aria-label="arsenal" hidden>
@@ -325,8 +346,7 @@
           <fieldset id="crosshair-shapes" class="chips" aria-label="formato"></fieldset>
           <div class="row">
             <label for="crosshair-color">cor</label>
-            <div id="crosshair-colors"></div>
-            <input id="crosshair-color" type="color" />
+            <div id="crosshair-colors"><input id="crosshair-color" type="color" /></div>
           </div>
             <div class="row slider">
               <label for="crosshair-size">tamanho</label>

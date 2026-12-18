@@ -25,7 +25,7 @@ export class CrosshairForm {
       label.append(input, shape);
       return label;
     }));
-    find('#crosshair-colors').append(...COLORS.map((color) => {
+    find('#crosshair-colors').prepend(...COLORS.map((color) => {
       const button = Object.assign(document.createElement('button'), { type: 'button', ariaLabel: `cor ${color}` });
       button.style.background = color;
       button.addEventListener('click', () => this.change({ color }));

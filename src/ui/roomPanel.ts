@@ -1,5 +1,4 @@
 import type { OpenRoom } from '../account/client';
-import type { Visibility } from '../account/gate';
 import { loadText, saveText } from '../browser/storage';
 import { findMap } from '../map';
 import type { Member } from '../net/protocol';
@@ -7,14 +6,10 @@ import { find } from './dom';
 
 const NAME_KEY = 'name';
 const TEAM_SIZE = 5;
-const HINTS: Record<Visibility, string> = {
-  private: 'só entra quem tiver o convite.',
-  friends: 'aparece pros seus amigos, e só eles entram.',
-  public: 'aparece pra qualquer um com conta. quem entra consegue descobrir seu IP, como em todo jogo direto entre PCs.',
-};
 
 export interface RoomActions {
-  create(name: string, visibility: Visibility): Promise<void>;
+  /** Abre a página de criar, ou de mudar a partida da sala. */
+  edit(): void;
   join(code: string, name: string): Promise<void>;
   leave(): void;
   switchTeam(): void;
@@ -30,7 +25,6 @@ export class RoomPanel {
   private readonly code = find<HTMLInputElement>('#room-code');
   private readonly status = find<HTMLElement>('#room-status');
   private readonly openRooms = find<HTMLElement>('#open-rooms');
-  private readonly choices = [...document.querySelectorAll<HTMLInputElement>('input[name=visibility]')];
   private readonly teams = { blue: find<HTMLElement>('#team-blue'), red: find<HTMLElement>('#team-red') };
   private isHost = false;
   private account: string | null = null;
@@ -46,50 +40,39 @@ export class RoomPanel {
       this.say('escreva o código da sala, ou crie uma.');
       this.code.focus();
     });
-    find('#create-room').addEventListener('click', () => {
-      this.attempt('criando a sala', (name) => actions.create(name, this.visibility));
-    });
-    for (const choice of this.choices) choice.addEventListener('change', () => this.explain());
+    find('#open-create').addEventListener('click', () => this.nameOrAsk() && actions.edit());
+    find('#edit-match').addEventListener('click', () => actions.edit());
     find('#leave-room').addEventListener('click', () => actions.leave());
     find('#switch-team').addEventListener('click', () => actions.switchTeam());
     find('#copy-invite').addEventListener('click', async () => this.say(await actions.copyInvite()));
-    this.explain();
-  }
-
-  private get visibility(): Visibility {
-    return this.choices.find((choice) => choice.checked)!.value as Visibility;
-  }
-
-  private explain(): void {
-    const { visibility } = this;
-    const locked = visibility !== 'private' && !this.account;
-    find('#visibility-hint').textContent = locked ? 'pra esse tipo de sala, entre na sua conta primeiro.' : HINTS[visibility];
-    find<HTMLButtonElement>('#create-room').disabled = locked;
   }
 
   join(code: string): void {
-    this.attempt('entrando na sala', (name) => this.actions.join(code, name));
-  }
-
-  private attempt(progress: string, action: (name: string) => Promise<void>): void {
-    const name = this.account ?? this.name.value.trim();
-    if (!name) {
-      this.say('escreva seu nome primeiro.');
-      this.name.focus();
-      return;
-    }
-    if (!this.account) saveText(NAME_KEY, name);
+    const name = this.nameOrAsk();
+    if (!name) return;
     this.setBusy(true);
-    this.say(progress);
-    action(name)
+    this.say('entrando na sala');
+    this.actions.join(code, name)
       .then(() => this.say(''))
       .catch((error: Error) => this.say(error.message))
       .finally(() => this.setBusy(false));
   }
 
+  /** Nome de quem joga, ou null depois de pedir pra pessoa escrever. */
+  nameOrAsk(): string | null {
+    const name = this.account ?? this.name.value.trim();
+    if (!name) {
+      this.say('escreva seu nome primeiro.');
+      this.name.focus();
+      return null;
+    }
+    if (!this.account) saveText(NAME_KEY, name);
+    this.say('');
+    return name;
+  }
+
   private setBusy(busy: boolean): void {
     for (const control of this.outside.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input, button')) control.disabled = busy;
-    if (!busy) this.explain();
   }
 
   say(message: string): void {
@@ -110,7 +93,6 @@ export class RoomPanel {
     line.hidden = name === null;
     if (name) line.replaceChildren('jogando como ', Object.assign(document.createElement('b'), { textContent: name }));
     this.openRooms.hidden = name === null;
-    this.explain();
   }
 
   setOpenRooms(rooms: readonly OpenRoom[]): void {
@@ -136,9 +118,16 @@ export class RoomPanel {
     this.isHost = room?.isHost ?? false;
     if (!room) return;
     find('#room-name').textContent = room.code;
+    find<HTMLElement>('#edit-match').hidden = !room.isHost;
     find('#room-hint').textContent = room.isHost
-      ? 'você escolhe o mapa. a partida roda no seu PC: se você sair, a sala fecha.'
-      : 'quem criou a sala escolhe o mapa.';
+      ? 'a partida roda no seu PC: se você sair, a sala fecha.'
+      : 'quem criou a sala escolhe o modo e o mapa.';
+  }
+
+  /** O que está rolando na sala. */
+  setMatch(text: string): void {
+    const line = find('#room-mode');
+    if (line.textContent !== text) line.textContent = text;
   }
 
   setMembers(members: readonly Member[], selfId: number): void {

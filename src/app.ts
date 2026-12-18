@@ -61,7 +61,8 @@ const network = () => import('./session/room');
 
 export interface AppEvents {
   onRoom(room: Room | null): void;
-  onMembers(members: readonly Member[], selfId: number): void;
+  /** mode: o modo da partida, ou null se ainda não chegou. */
+  onMembers(members: readonly Member[], selfId: number, mode: string | null): void;
   onMap(map: GameMap): void;
   /** A sala acabou sem o jogador pedir. */
   onRoomEnd(reason: string): void;
@@ -76,6 +77,8 @@ export interface App {
   joinRoom(code: string, name: string, ticket: string | null): Promise<void>;
   /** Relê armas e personagem salvos, quando a conta traz outros. */
   reloadChoices(): void;
+  /** Só o host: troca o modo e o mapa da sala. */
+  restartRoom(map: GameMap, rules: MatchRules): void;
   leaveRoom(): void;
   switchTeam(): void;
   kick(id: number): void;
@@ -254,6 +257,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     };
   }
 
+  const modeName = () => (session.match ? MODES[session.match[1]] : null);
   const self = () => session.members.find((member) => member.id === session.selfId);
   const ownTeam = () => self()?.team ?? 'blue';
 
@@ -269,7 +273,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     if (combat.health <= 0) dead.add(session.selfId);
     scoreboard.update(controls.scoreboard, session.members, session.selfId, {
       map: session.map.name,
-      mode: session.match ? MODES[session.match[1]] : 'treino',
+      mode: modeName() ?? 'treino',
       room: room?.code ?? null,
       seconds: (performance.now() - matchStart) / 1000,
       dead,
@@ -333,7 +337,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
 
   const roomEvents: RoomEvents = {
     onSession: useSession,
-    onMembers: (members) => events.onMembers(members, session.selfId),
+    onMembers: (members) => events.onMembers(members, session.selfId, modeName()),
     onChat: (from, text, team) => showChat(from, text, team),
     onEnd(reason) {
       closeRoom();
@@ -365,7 +369,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     started = false;
     background.setRunning(true);
     events.onRoom(room);
-    events.onMembers(room.session.members, room.session.selfId);
+    events.onMembers(room.session.members, room.session.selfId, modeName());
     menu.setState('home');
   }
 
@@ -452,6 +456,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     leave: goHome,
     createRoom: async (map, rules, name, gate) => enterRoom((await network()).hostRoom(map, rules, { name, character: wardrobe.character }, controls, hooks, roomEvents, gate)),
     joinRoom: async (code, name, ticket) => enterRoom((await network()).joinRoom(code, { name, character: wardrobe.character, ticket }, controls, hooks, roomEvents)),
+    restartRoom: (map, rules) => room?.restart(map, rules),
     leaveRoom: closeRoom,
     reloadChoices() {
       arsenal.refresh();

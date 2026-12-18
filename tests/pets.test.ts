@@ -17,7 +17,7 @@ describe('peixes de tênis', () => {
     const pets = new Pets(map, world);
     for (let tick = 1; tick <= 60 * TICK_RATE; tick++) pets.step(tick, []);
     expect(pets.pack()).toHaveLength(PETS.count);
-    for (const [, , x, y, z] of pets.pack()) {
+    for (const { x, y, z } of pets['list']) {
       expect(Math.abs(x)).toBeLessThan(map.halfSize[0]);
       expect(Math.abs(z)).toBeLessThan(map.halfSize[1]);
       expect(findFloor(world.solid, x, z, y + 0.1, y - 1)).not.toBeNull();

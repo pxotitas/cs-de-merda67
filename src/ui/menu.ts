@@ -2,7 +2,7 @@ import { find } from './dom';
 
 /** home: tela inicial. paused: por cima do jogo parado. closed: jogando. */
 export type MenuState = 'home' | 'paused' | 'closed';
-export type Page = 'play-page' | 'arsenal' | 'wardrobe' | 'account' | 'options' | 'aim' | 'keys' | 'credits';
+export type Page = 'play-page' | 'create' | 'arsenal' | 'wardrobe' | 'account' | 'options' | 'aim' | 'keys' | 'credits';
 
 export class Menu {
   private readonly root = find<HTMLElement>('#menu');
@@ -52,6 +52,8 @@ export class Menu {
 
   openPage(page: Page): void {
     this.root.dataset.page = page;
+    find<HTMLElement>('#create').hidden = page !== 'create';
+    this.root.scrollTop = 0;
     for (const tab of this.tabs) {
       const open = tab.dataset.page === page;
       if (open) tab.setAttribute('aria-current', 'page');

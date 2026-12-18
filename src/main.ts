@@ -21,7 +21,7 @@ import { showFailure } from './ui/failure';
 import { KeysForm } from './ui/keysForm';
 import { bindMapPicker } from './ui/mapPicker';
 import { Menu } from './ui/menu';
-import { RulesForm } from './ui/rulesForm';
+import { MatchForm } from './ui/matchForm';
 import { RoomPanel } from './ui/roomPanel';
 import { loadSettings } from './ui/settings';
 import { bindSettings } from './ui/settingsForm';
@@ -55,8 +55,10 @@ async function start(): Promise<void> {
       menu.setBusy(false);
     }, 60);
   };
+  const match = new MatchForm(wanted);
   const maps = bindMapPicker(MAPS, wanted, (map) => {
     wanted = map;
+    match.setMap(map);
     rememberMap(map.id);
     if (app) prepare();
   });
@@ -74,13 +76,9 @@ async function start(): Promise<void> {
   });
   find('#share').addEventListener('click', async () => menu.say(await shareLink()));
 
-  const rules = new RulesForm();
   const account = new Account();
   const panel = new RoomPanel({
-    create: async (name, visibility) => {
-      await ready;
-      await app!.createRoom(wanted, rules.rules, name, createGate(account, visibility));
-    },
+    edit: () => menu.openPage('create'),
     join: async (text, name) => {
       await ready;
       const code = cleanCode(text);
@@ -94,6 +92,27 @@ async function start(): Promise<void> {
     kick: (id) => app?.kick(id),
     copyInvite: shareLink,
   });
+  let inRoom = false;
+  match.onBack = () => menu.openPage('play-page');
+  match.onSubmit = async ({ map, rules, visibility }) => {
+    const name = panel.nameOrAsk();
+    if (!name) {
+      menu.openPage('play-page');
+      return;
+    }
+    match.setBusy(true);
+    match.say(inRoom ? 'trocando' : 'criando a sala');
+    try {
+      await ready;
+      if (inRoom) app!.restartRoom(map, rules);
+      else await app!.createRoom(map, rules, name, createGate(account, visibility));
+      match.say('');
+      menu.openPage('play-page');
+    } catch (error) {
+      match.say((error as Error).message);
+    }
+    match.setBusy(false);
+  };
   let markReady = () => {};
   const ready = new Promise<void>((resolve) => (markReady = resolve));
   const invited = cleanCode(roomFromLink());
@@ -108,6 +127,7 @@ async function start(): Promise<void> {
   });
   account.onChange = () => {
     panel.setAccount(account.name);
+    match.setAccount(account.name);
     accountPanel.show();
   };
   account.onSettings = () => {
@@ -121,14 +141,20 @@ async function start(): Promise<void> {
   const { createApp } = await import('./app');
   app = await createApp(settings, menu, audio, {
     onRoom(room) {
+      inRoom = room !== null;
       panel.setRoom(room);
+      match.setRoom(inRoom);
       menu.setRoom(room !== null);
       maps.setEnabled(!room || room.isHost);
       rememberRoom(room?.code ?? null);
     },
-    onMembers: (members, selfId) => panel.setMembers(members, selfId),
+    onMembers(members, selfId, mode) {
+      panel.setMembers(members, selfId);
+      panel.setMatch(mode ? `${mode} em ${wanted.name}` : `mapa: ${wanted.name}`);
+    },
     onMap(map) {
       wanted = map;
+      match.setMap(map);
       maps.show(map);
       rememberMap(map.id);
     },
