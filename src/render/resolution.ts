@@ -29,14 +29,17 @@ export interface ResolutionOptions {
   stretch: boolean;
   /** Fator do modo automático. */
   autoScale: number;
+  /** Quanto desenhar a mais que a tela, no nível ultra. */
+  supersample: number;
 }
 
 const MAX_RATIO = 2;
+const MAX_SIDE = 4096;
 
-export function computeViewport({ resolution, stretch, autoScale }: ResolutionOptions): Viewport {
+export function computeViewport({ resolution, stretch, autoScale, supersample }: ResolutionOptions): Viewport {
   const window = { cssWidth: innerWidth, cssHeight: innerHeight };
   if (resolution === 'auto' || resolution === 'janela') {
-    const ratio = Math.min(devicePixelRatio, MAX_RATIO) * (resolution === 'auto' ? autoScale : 1);
+    const ratio = Math.min(Math.min(devicePixelRatio, MAX_RATIO) * supersample * (resolution === 'auto' ? autoScale : 1), MAX_SIDE / Math.max(innerWidth, innerHeight));
     return { width: Math.round(innerWidth * ratio), height: Math.round(innerHeight * ratio), ...window };
   }
   const [width, height] = resolution.split('x').map(Number);

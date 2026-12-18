@@ -41,14 +41,35 @@ export class Backdrop {
         uniform vec3 fogColor;
         uniform float haze;
         varying vec3 direction;
+        #ifdef FRIED
+          /** Faixas de cor no céu, como GIF de 256 cores. */
+          vec3 fry(vec3 color) {
+            float gray = dot(color, vec3(0.3, 0.59, 0.11));
+            color = (mix(vec3(gray), color, 1.35) - 0.5) * 1.14 + 0.5;
+            float grain = fract(dot(floor(gl_FragCoord.xy), vec2(0.5, 0.25))) - 0.375;
+            return floor(clamp(color, 0.0, 1.0) * 17.0 + grain + 0.5) / 17.0;
+          }
+        #endif
         void main() {
           float low = 1.0 - smoothstep(0.1, 0.7, normalize(direction).y);
-          gl_FragColor = vec4(mix(textureCube(view, direction).rgb, sqrt(fogColor), haze * low), 1.0);
+          vec3 color = mix(textureCube(view, direction).rgb, sqrt(fogColor), haze * low);
+          #ifdef FRIED
+            color = fry(color);
+          #endif
+          gl_FragColor = vec4(color, 1.0);
         }`,
     });
     this.mesh = new Mesh(new BoxGeometry(2, 2, 2), material);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 10;
+  }
+
+  setFried(on: boolean): void {
+    const { material } = this.mesh;
+    if (on === 'FRIED' in material.defines) return;
+    if (on) material.defines.FRIED = '';
+    else delete material.defines.FRIED;
+    material.needsUpdate = true;
   }
 
   /** amount 0 a 1: quanto a neblina cobre o horizonte. */

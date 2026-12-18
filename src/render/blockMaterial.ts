@@ -13,6 +13,7 @@ export interface Lighting {
   fogRange: { value: [number, number] };
   shadowMap: { value: Texture | null };
   shadowMatrix: { value: Matrix4 };
+  time: { value: number };
 }
 
 const AMBIENT_POWER = 1.9 / Math.PI;
@@ -28,6 +29,7 @@ export function createLighting(blocks: DataArrayTexture): Lighting {
     fogRange: { value: [1, 2] },
     shadowMap: { value: null },
     shadowMatrix: { value: new Matrix4() },
+    time: { value: 0 },
   };
 }
 
@@ -60,6 +62,9 @@ const VERTEX = `
     varying vec3 vShadow;
   #endif
 
+  #ifdef WIND
+    uniform float time;
+  #endif
   #ifdef BONES
     attribute float bone;
     uniform mat4 bones[BONES];
@@ -76,6 +81,9 @@ const VERTEX = `
       vec3 shine = light;
     #endif
     vec4 world = model * vec4(position, 1.0);
+    #ifdef WIND
+      world.xz += vec2(sin(time * 1.9 + world.x * 0.7 + world.z), cos(time * 1.4 + world.z * 0.8)) * uv.y * 0.07;
+    #endif
     vec4 view = viewMatrix * world;
     gl_Position = projectionMatrix * view;
     vUv = uv;
@@ -104,6 +112,37 @@ const FRAGMENT = `
     #endif
   #endif
 
+  #ifdef FRIED
+    /** Imagem de CD pirata: cor estourada, poucos tons e granulado em grade. */
+    vec3 fry(vec3 color) {
+      float gray = dot(color, vec3(0.3, 0.59, 0.11));
+      color = mix(vec3(gray), color, 1.32);
+      color = (color - 0.5) * 1.14 + 0.5;
+      ivec2 cell = ivec2(gl_FragCoord.xy) & 3;
+      int order = ((cell.x ^ cell.y) << 1 | (cell.y & 1)) & 3;
+      float grain = (float(order * 4 + (((cell.x ^ cell.y) >> 1) << 1 | (cell.y >> 1))) + 0.5) / 16.0 - 0.5;
+      return floor(clamp(color, 0.0, 1.0) * 17.0 + grain + 0.5) / 17.0;
+    }
+  #endif
+
+  #if defined(WORLD) && defined(SHADOWS)
+    float sunlight() {
+      #if SOFT > 1
+        float texel = 1.1 / float(textureSize(shadowMap, 0).x);
+        float total = 0.0;
+        #if SOFT > 4
+          for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) total += texture(shadowMap, vShadow + vec3(x, y, 0) * vec3(texel, texel, 0.0));
+          return total / 9.0;
+        #else
+          for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) total += texture(shadowMap, vShadow + vec3(float(x) - 0.5, float(y) - 0.5, 0.0) * vec3(texel * 1.3, texel * 1.3, 0.0));
+          return total / 4.0;
+        #endif
+      #else
+        return texture(shadowMap, vShadow);
+      #endif
+    }
+  #endif
+
   void main() {
     float layer = vLayer;
     if (layer >= 64.0) {
@@ -116,13 +155,17 @@ const FRAGMENT = `
     #endif
     vec3 light = vAmbient + vSun;
     #if defined(WORLD) && defined(SHADOWS)
-      light = vAmbient + vSun * texture(shadowMap, vShadow);
+      light = vAmbient + vSun * sunlight();
     #endif
     vec3 color = texel.rgb * texel.rgb * light;
     #ifdef WORLD
       color = mix(color, fogColor, vFog);
     #endif
-    gl_FragColor = vec4(sqrt(color), 1.0);
+    color = sqrt(color);
+    #ifdef FRIED
+      color = fry(color);
+    #endif
+    gl_FragColor = vec4(color, 1.0);
   }`;
 
 export interface BlockMaterialOptions {
@@ -143,6 +186,7 @@ export function fogFor({ fog: [near, far] }: Atmosphere, viewDistance: number): 
 export function createBlockMaterial(lighting: Lighting, { cutout, world, bones, textures }: BlockMaterialOptions): ShaderMaterial {
   const defines: Record<string, string> = {};
   if (cutout) defines.CUTOUT = '';
+  defines.SOFT = '1';
   if (world) defines.WORLD = '';
   if (bones) defines.BONES = String(bones.length);
   return new ShaderMaterial({
@@ -154,9 +198,26 @@ export function createBlockMaterial(lighting: Lighting, { cutout, world, bones, 
   });
 }
 
-export function setShadowSampling(material: ShaderMaterial, on: boolean): void {
-  if (on === ('SHADOWS' in material.defines)) return;
-  if (on) material.defines.SHADOWS = '';
-  else delete material.defines.SHADOWS;
-  material.needsUpdate = true;
+export interface Look {
+  shadows: boolean;
+  shadowTaps: number;
+  wind: boolean;
+  /** Filtro de cor estourada. */
+  fried: boolean;
+}
+
+/** Liga e desliga partes do shader. Trocar recompila, então só mexe no que mudou. */
+export function applyLook(material: ShaderMaterial, look: Look): void {
+  const wanted: Record<string, string | null> = {
+    SHADOWS: look.shadows ? '' : null,
+    SOFT: String(look.shadowTaps),
+    WIND: look.wind && 'CUTOUT' in material.defines ? '' : null,
+    FRIED: look.fried ? '' : null,
+  };
+  for (const [name, value] of Object.entries(wanted)) {
+    if ((material.defines[name] ?? null) === value) continue;
+    if (value === null) delete material.defines[name];
+    else material.defines[name] = value;
+    material.needsUpdate = true;
+  }
 }

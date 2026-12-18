@@ -19,14 +19,13 @@ import {
 
 export const SUN_DIRECTION = new Vector3(26, 42, 18).normalize();
 
-const SIZE = 2048;
 const BIAS = new Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.4992, 0, 0, 0, 1);
 
 /** Sombra do sol, calculada uma única vez por mapa. */
 export class SunShadow {
   readonly matrix = new Matrix4();
   private readonly camera = new OrthographicCamera();
-  private readonly target: WebGLRenderTarget;
+  private target!: WebGLRenderTarget;
   private readonly material = new MeshBasicMaterial({
     colorWrite: false,
     side: DoubleSide,
@@ -35,11 +34,21 @@ export class SunShadow {
     polygonOffsetUnits: 2,
   });
 
-  constructor() {
-    const depth = new DepthTexture(SIZE, SIZE, UnsignedIntType);
+  constructor(size: number) {
+    this.resize(size);
+  }
+
+  /** Depois de mudar o tamanho, a sombra precisa ser calculada de novo. */
+  resize(size: number): void {
+    this.target?.dispose();
+    const depth = new DepthTexture(size, size, UnsignedIntType);
     depth.compareFunction = LessEqualCompare;
     depth.minFilter = depth.magFilter = LinearFilter;
-    this.target = new WebGLRenderTarget(SIZE, SIZE, { depthTexture: depth });
+    this.target = new WebGLRenderTarget(size, size, { depthTexture: depth });
+  }
+
+  get size(): number {
+    return this.target.width;
   }
 
   get texture(): Texture {
@@ -64,6 +73,5 @@ export class SunShadow {
     renderer.clear();
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
-    unseen.dispose();
   }
 }

@@ -1,8 +1,12 @@
 import { loadText, saveText } from '../browser/storage';
 import { FRAME_LIMITS, type FrameLimit } from '../loop';
+import { GRAPHICS, type Graphics } from '../render/quality';
 import { RESOLUTIONS, type Resolution } from '../render/resolution';
 
 export interface Settings {
+  graphics: Graphics;
+  /** Filtro de imagem de CD pirata. */
+  fried: boolean;
   sensitivity: number;
   volume: number;
   resolution: Resolution;
@@ -24,6 +28,8 @@ export type ToggleSetting = KeysOf<boolean>;
 
 const KEY = 'settings';
 const DEFAULTS: Settings = {
+  graphics: 'médio',
+  fried: true,
   sensitivity: 1,
   volume: 0.6,
   resolution: 'auto',
@@ -47,6 +53,7 @@ export function loadSettings(): Settings {
   }
   const settings = { ...DEFAULTS, ...saved };
   if (!RESOLUTIONS.includes(settings.resolution)) settings.resolution = DEFAULTS.resolution;
+  if (!GRAPHICS.includes(settings.graphics)) settings.graphics = DEFAULTS.graphics;
   if (!FRAME_LIMITS.includes(settings.fps)) settings.fps = DEFAULTS.fps;
   return settings;
 }

@@ -14,6 +14,7 @@ import { currentWeapon, type CombatState } from '../sim/combat';
 import { RUN_SPEED, SPRINT, TICK_RATE } from '../sim/config';
 import type { PlayerState } from '../sim/types';
 import type { WeaponKind } from '../sim/weapons';
+import { applyLook, type Look } from './blockMaterial';
 import { armGeometry } from './characterModel';
 import { modelOf, weaponGeometry } from './weaponMesh';
 
@@ -52,7 +53,7 @@ export class ViewModel {
   private sway = { x: 0, y: 0 };
   private lastLook = { yaw: 0, pitch: 0 };
 
-  constructor(material: ShaderMaterial, skin: ShaderMaterial) {
+  constructor(private readonly material: ShaderMaterial, private readonly skin: ShaderMaterial) {
     const arm = armGeometry(0);
     this.gun = new Mesh(undefined, material);
     this.right = new Mesh(arm, skin);
@@ -64,6 +65,10 @@ export class ViewModel {
     this.gun.add(this.flash);
     this.rig.add(this.gun, this.right, this.left);
     this.scene.add(this.rig);
+  }
+
+  setLook(look: Look): void {
+    for (const material of [this.material, this.skin]) applyLook(material, look);
   }
 
   /** Os braços usam a roupa do personagem escolhido. */

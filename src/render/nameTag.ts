@@ -8,7 +8,7 @@ const HEIGHT = 48;
 export function createNameTag(name: string, team: Team): Sprite {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d')!;
-  const font = "400 40px 'Jersey 15', monospace";
+  const font = "400 34px 'Amarante', monospace";
   context.font = font;
   canvas.width = Math.ceil(context.measureText(name).width) + 20;
   canvas.height = HEIGHT;

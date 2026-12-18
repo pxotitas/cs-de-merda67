@@ -3,10 +3,11 @@ import type { GameMap } from '../map/types';
 import type { Assets } from './assets';
 import { Avatars } from './avatars';
 import { Backdrop } from './backdrop';
-import { applyAtmosphere, createBlockMaterial, createLighting, fogFor, setShadowSampling } from './blockMaterial';
+import { applyAtmosphere, createBlockMaterial, createLighting, fogFor, applyLook } from './blockMaterial';
 import { createMapMesh, disposeMapMesh, type MapMesh } from './mapMesh';
 import { Effects } from './effects';
 import { drawIcons, type Icons } from './icons';
+import { QUALITY, type Graphics } from './quality';
 import { computeViewport, type ResolutionOptions, type Viewport } from './resolution';
 import { createSky } from './sky';
 import { SunShadow } from './sun';
@@ -27,7 +28,7 @@ export class Stage {
   private readonly scene = new Scene();
   private readonly lighting;
   private readonly materials;
-  private readonly shadow = new SunShadow();
+  private readonly shadow = new SunShadow(QUALITY.médio.shadowSize);
   private readonly backdrop = new Backdrop();
   private mesh: MapMesh | null = null;
   private map: GameMap | null = null;
@@ -76,9 +77,8 @@ export class Stage {
     this.map = map;
     applyAtmosphere(this.lighting, map.atmosphere);
     this.lighting.fogRange.value = [...map.atmosphere.fog];
-    this.shadow.render(this.renderer, mesh.casters, mesh.unseen, Math.hypot(...map.halfSize) + 6);
+    this.castShadow();
     this.backdrop.capture(this.renderer, [createSky(map.atmosphere)]);
-    mesh.group.add(mesh.casters);
     this.scene.add(mesh.group);
     this.applyFog();
     // Manda tudo pra placa de vídeo agora, senão o primeiro giro de câmera engasga.
@@ -129,9 +129,31 @@ export class Stage {
     this.camera.updateProjectionMatrix();
   }
 
-  setShadows(on: boolean): void {
-    for (const material of [this.materials.solid, this.materials.cutout]) setShadowSampling(material, on);
-    this.avatars.setShadows(on);
+  setLook({ graphics, shadows, fried }: { graphics: Graphics; shadows: boolean; fried: boolean }): void {
+    const { shadowSize, shadowTaps, anisotropy, wind } = QUALITY[graphics];
+    const look = { shadows, shadowTaps, wind, fried };
+    const { solid, cutout, outer } = this.materials;
+    for (const material of [solid, cutout]) applyLook(material, look);
+    applyLook(outer, { ...look, shadows: false });
+    this.viewModel.setLook({ ...look, shadows: false });
+    this.avatars.setLook(look);
+    this.backdrop.setFried(fried);
+    for (const texture of [this.assets.blocks, this.assets.skins]) {
+      if (texture.anisotropy === anisotropy) continue;
+      texture.anisotropy = anisotropy;
+      texture.needsUpdate = true;
+    }
+    if (shadowSize === this.shadow.size) return;
+    this.shadow.resize(shadowSize);
+    this.lighting.shadowMap.value = this.shadow.texture;
+    this.castShadow();
+  }
+
+  private castShadow(): void {
+    if (!this.mesh || !this.map) return;
+    const { casters, unseen, group } = this.mesh;
+    this.shadow.render(this.renderer, casters, unseen, Math.hypot(...this.map.halfSize) + 6);
+    group.add(casters);
   }
 
   setResolution(resolution: ResolutionOptions, crisp: boolean): void {
@@ -173,6 +195,7 @@ export class Stage {
     const { renderer } = this;
     const gl = renderer.getContext();
     this.cullByDistance();
+    this.lighting.time.value = performance.now() / 1000;
     this.avatars.hideBeyond(this.camera.position, this.lighting.fogRange.value[1]);
     renderer.info.reset();
     renderer.clear();

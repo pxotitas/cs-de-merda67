@@ -164,7 +164,8 @@ export function createMapMesh(map: GameMap, assets: Assets, materials: MapMateri
   return { group, casters, unseen, screens, chunks: [...solids, ...cutouts, ...outers] };
 }
 
-export function disposeMapMesh({ group }: MapMesh): void {
+export function disposeMapMesh({ group, unseen }: MapMesh): void {
+  unseen.dispose();
   group.removeFromParent();
   group.traverse((object) => {
     if (object instanceof Mesh) object.geometry.dispose();

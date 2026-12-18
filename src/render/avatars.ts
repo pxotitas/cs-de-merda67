@@ -5,7 +5,7 @@ import type { Member } from '../net/protocol';
 import { PLAYER } from '../sim/config';
 import { AvatarRig } from './avatarRig';
 import { characterGeometry } from './characterModel';
-import { createBlockMaterial, setShadowSampling, type Lighting } from './blockMaterial';
+import { createBlockMaterial, applyLook, type Lighting, type Look } from './blockMaterial';
 import { modelOf, weaponGeometry } from './weaponMesh';
 import { createNameTag, disposeNameTag } from './nameTag';
 
@@ -35,16 +35,16 @@ export class Avatars {
   private readonly blob = new CircleGeometry(0.36, 10).rotateX(-Math.PI / 2);
   private readonly blobMaterial = new MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.3, depthWrite: false });
   private readonly gunMaterial: ShaderMaterial;
-  private shadows = true;
+  private look: Look = { shadows: true, shadowTaps: 1, wind: false, fried: false };
 
   constructor(private readonly lighting: Lighting, private readonly skins: DataArrayTexture) {
     this.gunMaterial = createBlockMaterial(lighting, { world: true });
   }
 
-  setShadows(on: boolean): void {
-    this.shadows = on;
-    setShadowSampling(this.gunMaterial, on);
-    for (const { material } of this.avatars.values()) setShadowSampling(material, on);
+  setLook(look: Look): void {
+    this.look = look;
+    applyLook(this.gunMaterial, look);
+    for (const { material } of this.avatars.values()) applyLook(material, look);
   }
 
   /** Ponta do cano de alguém, pra sair dali o clarão e o rastro. */
@@ -59,7 +59,7 @@ export class Avatars {
   private create(look: string, { name, team, character }: Member): Avatar {
     const rig = new AvatarRig();
     const material = createBlockMaterial(this.lighting, { world: true, bones: rig.matrices, textures: this.skins });
-    setShadowSampling(material, this.shadows);
+    applyLook(material, this.look);
     const body = new Mesh(characterGeometry(character, team), material);
     const gun = new Mesh(undefined, this.gunMaterial);
     gun.matrixAutoUpdate = false;
