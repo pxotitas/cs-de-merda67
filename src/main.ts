@@ -1,13 +1,67 @@
 import '@fontsource-variable/pixelify-sans';
 import './ui/style.css';
-import { startApp } from './app';
+import type { App } from './app';
+import { GameAudio } from './audio/audio';
+import { canFullscreen, isFullscreen, setFullscreen } from './browser/fullscreen';
+import { mapFromLink, rememberMap, shareLink } from './browser/link';
+import { findMap, MAPS } from './map';
+import { find } from './ui/dom';
 import { showFailure } from './ui/failure';
+import { bindMapPicker } from './ui/mapPicker';
+import { Menu } from './ui/menu';
+import { loadSettings } from './ui/settings';
+import { bindSettings } from './ui/settingsForm';
+
+/** O menu aparece na hora; o motor 3D e os arquivos carregam por trás. */
+async function start(): Promise<void> {
+  const settings = loadSettings();
+  const form = bindSettings(settings);
+  let app: App | null = null;
+  let wanted = findMap(mapFromLink());
+  let pending: ReturnType<typeof setTimeout>;
+
+  const menu = new Menu(
+    () => void app?.play(),
+    () => app?.leave(),
+  );
+
+  /** Espera um instante pra imagem de fundo trocar antes de montar o mapa. */
+  const prepare = () => {
+    menu.setBusy(true);
+    clearTimeout(pending);
+    pending = setTimeout(() => {
+      app!.loadMap(wanted);
+      menu.setBusy(false);
+    }, 60);
+  };
+  bindMapPicker(MAPS, wanted, (map) => {
+    wanted = map;
+    rememberMap(map.id);
+    if (app) prepare();
+  });
+
+  const fullscreenButton = find<HTMLButtonElement>('#toggle-fullscreen');
+  fullscreenButton.hidden = !canFullscreen;
+  fullscreenButton.addEventListener('click', () => {
+    setFullscreen(!isFullscreen()).catch(() => menu.say('o navegador não deixou abrir em tela cheia.'));
+  });
+  document.addEventListener('fullscreenchange', () => {
+    fullscreenButton.textContent = isFullscreen() ? 'sair da tela cheia' : 'tela cheia';
+  });
+  find('#share').addEventListener('click', async () => menu.say(await shareLink()));
+
+  const { createApp } = await import('./app');
+  app = await createApp(settings, menu, new GameAudio());
+  app.applySettings();
+  form.onChange(() => app!.applySettings());
+  prepare();
+}
 
 if (document.createElement('canvas').getContext('webgl2')) {
-  startApp().catch((error: unknown) => {
+  start().catch((error: unknown) => {
     console.error(error);
-    showFailure('algo não carregou, recarrega a página');
+    showFailure('algo não carregou, recarrega a página.');
   });
 } else {
-  showFailure('o jogo precisa de WebGL 2: ligue a aceleração de hardware nas configurações do navegador');
+  showFailure('o jogo precisa de WebGL 2: ligue a aceleração de hardware nas configurações do navegador.');
 }

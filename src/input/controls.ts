@@ -1,4 +1,5 @@
-import { ctrlIsSafe } from '../browser/fullscreen';
+import { isCapturingKeys } from '../browser/fullscreen';
+import { isMouseLocked } from '../browser/mouse';
 import type { PlayerInput } from '../sim/types';
 
 const MAX_PITCH = Math.PI / 2 - 0.02;
@@ -7,7 +8,10 @@ const SETTLE_MS = 120;
 /** Apertar o pulo um pouco antes de cair ainda vale (em ticks). */
 const JUMP_BUFFER = 7;
 
-/** Teclado e mouse. Fora da tela cheia, agachar é só no C: Ctrl+W fecharia a aba. */
+/** O resto do teclado fica livre: F5, F11, volume, atalhos do sistema. */
+const GAME_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyC', 'Space', 'ShiftLeft', 'ControlLeft', 'Tab', 'Slash', 'Quote']);
+
+/** Teclado e mouse. O Ctrl só agacha com as teclas capturadas: senão Ctrl+W fecharia a aba. */
 export class Controls {
   readonly look = { yaw: 0, pitch: 0 };
   sensitivity = 1;
@@ -18,7 +22,10 @@ export class Controls {
   constructor(private readonly canvas: HTMLCanvasElement) {
     addEventListener('keydown', (e) => {
       if (!this.locked) return;
-      if (!e.metaKey) e.preventDefault();
+      // Com as teclas capturadas, o navegador entrega o Esc pro jogo em vez de soltar o mouse.
+      if (e.code === 'Escape') document.exitPointerLock();
+      if (!GAME_KEYS.has(e.code) || e.metaKey || e.altKey) return;
+      e.preventDefault();
       if (e.code === 'Space' && !e.repeat) this.jumpTicks = JUMP_BUFFER;
       this.keys.add(e.code);
     });
@@ -42,17 +49,7 @@ export class Controls {
   }
 
   get locked(): boolean {
-    return document.pointerLockElement === this.canvas;
-  }
-
-  /** Tenta o mouse sem aceleração do sistema; nem todo navegador aceita. */
-  async lock(): Promise<void> {
-    try {
-      await this.canvas.requestPointerLock({ unadjustedMovement: true });
-    } catch (error) {
-      if (!(error instanceof DOMException) || error.name !== 'NotSupportedError') throw error;
-      await this.canvas.requestPointerLock();
-    }
+    return isMouseLocked(this.canvas);
   }
 
   read(): PlayerInput {
@@ -65,7 +62,7 @@ export class Controls {
       right: axis('KeyD', 'KeyA'),
       yaw: this.look.yaw,
       jump,
-      crouch: this.keys.has('KeyC') || (ctrlIsSafe() && this.keys.has('ControlLeft')),
+      crouch: this.keys.has('KeyC') || (isCapturingKeys() && this.keys.has('ControlLeft')),
       walk: this.keys.has('ShiftLeft'),
     };
   }

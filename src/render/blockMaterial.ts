@@ -1,0 +1,131 @@
+import { Color, DoubleSide, FrontSide, Matrix4, ShaderMaterial, type DataArrayTexture, type Texture } from 'three';
+import type { Atmosphere } from '../map/types';
+
+/** Valores de luz compartilhados por tudo que usa textura de bloco. */
+export interface Lighting {
+  blocks: { value: DataArrayTexture };
+  sky: { value: Color };
+  bounce: { value: Color };
+  sun: { value: Color };
+  fogColor: { value: Color };
+  fogRange: { value: [number, number] };
+  shadowMap: { value: Texture | null };
+  shadowMatrix: { value: Matrix4 };
+}
+
+const AMBIENT_POWER = 1.9 / Math.PI;
+
+export function createLighting(blocks: DataArrayTexture): Lighting {
+  return {
+    blocks: { value: blocks },
+    sky: { value: new Color() },
+    bounce: { value: new Color() },
+    sun: { value: new Color() },
+    fogColor: { value: new Color() },
+    fogRange: { value: [1, 2] },
+    shadowMap: { value: null },
+    shadowMatrix: { value: new Matrix4() },
+  };
+}
+
+export function applyAtmosphere(lighting: Lighting, atmosphere: Atmosphere): void {
+  lighting.sky.value.set(atmosphere.ambient).multiplyScalar(AMBIENT_POWER);
+  lighting.bounce.value.set(atmosphere.bounce).multiplyScalar(AMBIENT_POWER);
+  lighting.sun.value.set(atmosphere.sun).multiplyScalar(atmosphere.sunPower / Math.PI);
+  lighting.fogColor.value.set(atmosphere.horizon);
+  lighting.fogRange.value = [...atmosphere.fog];
+}
+
+/*
+ * A luz é calculada por vértice; por pixel sobra uma leitura de textura e uma de sombra.
+ * Raiz e quadrado fazem o papel da conversão de cor sRGB, que é bem mais cara.
+ * light = (tom, quanto olha pra cima, quanto olha pro sol), tudo já gravado na malha.
+ */
+const VERTEX = `
+  attribute vec3 light;
+  attribute float layer;
+  uniform vec3 sky;
+  uniform vec3 bounce;
+  uniform vec3 sun;
+  varying vec2 vUv;
+  flat varying float vLayer;
+  varying vec3 vAmbient;
+  varying vec3 vSun;
+  #ifdef WORLD
+    uniform vec2 fogRange;
+    uniform mat4 shadowMatrix;
+    varying float vFog;
+    varying vec3 vShadow;
+  #endif
+
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vec4 view = viewMatrix * world;
+    gl_Position = projectionMatrix * view;
+    vUv = uv;
+    bool glows = layer >= 128.0;
+    vLayer = glows ? layer - 128.0 : layer;
+    vAmbient = glows ? vec3(1.0) : mix(bounce, sky, light.y) * light.x;
+    vSun = glows ? vec3(0.0) : sun * light.z * light.x;
+    #ifdef WORLD
+      vFog = smoothstep(fogRange.x, fogRange.y, length(view.xyz));
+      vShadow = (shadowMatrix * world).xyz;
+    #endif
+  }`;
+
+const FRAGMENT = `
+  uniform sampler2DArray blocks;
+  varying vec2 vUv;
+  flat varying float vLayer;
+  varying vec3 vAmbient;
+  varying vec3 vSun;
+  #ifdef WORLD
+    uniform vec3 fogColor;
+    varying float vFog;
+    #ifdef SHADOWS
+      uniform sampler2DShadow shadowMap;
+      varying vec3 vShadow;
+    #endif
+  #endif
+
+  void main() {
+    vec4 texel = texture(blocks, vec3(vUv, vLayer));
+    #ifdef CUTOUT
+      if (texel.a < 0.5) discard;
+    #endif
+    vec3 light = vAmbient + vSun;
+    #if defined(WORLD) && defined(SHADOWS)
+      light = vAmbient + vSun * texture(shadowMap, vShadow);
+    #endif
+    vec3 color = texel.rgb * texel.rgb * light;
+    #ifdef WORLD
+      color = mix(color, fogColor, vFog);
+    #endif
+    gl_FragColor = vec4(sqrt(color), 1.0);
+  }`;
+
+export interface BlockMaterialOptions {
+  cutout?: boolean;
+  /** Com neblina e sombra. Os braços não usam. */
+  world?: boolean;
+}
+
+export function createBlockMaterial(lighting: Lighting, { cutout, world }: BlockMaterialOptions): ShaderMaterial {
+  const defines: Record<string, string> = {};
+  if (cutout) defines.CUTOUT = '';
+  if (world) defines.WORLD = '';
+  return new ShaderMaterial({
+    uniforms: lighting as unknown as Record<string, { value: unknown }>,
+    defines,
+    vertexShader: VERTEX,
+    fragmentShader: FRAGMENT,
+    side: cutout ? DoubleSide : FrontSide,
+  });
+}
+
+export function setShadowSampling(material: ShaderMaterial, on: boolean): void {
+  if (on === ('SHADOWS' in material.defines)) return;
+  if (on) material.defines.SHADOWS = '';
+  else delete material.defines.SHADOWS;
+  material.needsUpdate = true;
+}

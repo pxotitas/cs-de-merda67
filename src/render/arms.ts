@@ -1,10 +1,8 @@
-import { DirectionalLight, Group, HemisphereLight, Mesh, PerspectiveCamera, Scene, type BufferGeometry } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Atmosphere } from '../map/types';
+import { Mesh, PerspectiveCamera, Scene, Vector3, type BufferGeometry, type ShaderMaterial, type WebGLRenderer } from 'three';
 import { chamferBox, lathe, projectUv } from '../pieces/geometry';
 import type { PlayerState } from '../sim/types';
-import type { Materials, SolidMaterial } from './materials';
-import { paint } from './paint';
+import type { SolidMaterial } from './materials';
+import { Mesher } from './mesher';
 
 const PIXELS = 7;
 
@@ -31,47 +29,43 @@ function armParts(): [SolidMaterial, BufferGeometry[]][] {
   ];
 }
 
-function createArm(materials: Materials): Group {
-  const arm = new Group();
-  for (const [name, geometries] of armParts()) {
+function createArmGeometry(): BufferGeometry {
+  const mesher = new Mesher({ sun: new Vector3(0.3, 0.8, 0.5).normalize() });
+  for (const [material, geometries] of armParts()) {
     for (const geometry of geometries) {
       geometry.computeVertexNormals();
-      projectUv(geometry, PIXELS);
-      paint(geometry, 1, null);
+      mesher.add({ geometry: projectUv(geometry, PIXELS), material }, { tint: 0.95, shadeFrom: null });
     }
-    arm.add(new Mesh(mergeGeometries(geometries), materials.get(name)));
   }
-  return arm;
+  return mesher.build()[0].geometry;
 }
 
 /** Braços em primeira pessoa, numa cena própria pra nunca atravessarem a parede. */
 export class Arms {
-  readonly scene = new Scene();
-  readonly camera = new PerspectiveCamera(56, 1, 0.01, 5);
-  private readonly sun = new DirectionalLight();
-  private readonly ambient = new HemisphereLight();
-  private readonly right: Group;
-  private readonly left: Group;
+  private readonly scene = new Scene();
+  private readonly camera = new PerspectiveCamera(56, 1, 0.05, 3);
+  private readonly right: Mesh;
+  private readonly left: Mesh;
   private stride = 0;
   private run = 0;
   private air = 0;
   private sway = { x: 0, y: 0 };
   private lastLook = { yaw: 0, pitch: 0 };
 
-  constructor(materials: Materials) {
-    this.right = createArm(materials);
-    this.left = createArm(materials);
+  constructor(material: ShaderMaterial) {
+    const geometry = createArmGeometry();
+    this.right = new Mesh(geometry, material);
+    this.left = new Mesh(geometry, material);
     this.left.scale.x = -1;
-    this.sun.position.set(1, 2.2, 1.4);
-    this.scene.add(this.right, this.left, this.sun, this.ambient);
+    this.scene.add(this.right, this.left);
   }
 
-  setAtmosphere({ sun, sunPower, ambient, bounce }: Atmosphere): void {
-    this.sun.color.set(sun);
-    this.sun.intensity = sunPower * 0.75;
-    this.ambient.color.set(ambient);
-    this.ambient.groundColor.set(bounce);
-    this.ambient.intensity = 1.9;
+  render(renderer: WebGLRenderer, aspect: number): void {
+    if (this.camera.aspect !== aspect) {
+      this.camera.aspect = aspect;
+      this.camera.updateProjectionMatrix();
+    }
+    renderer.render(this.scene, this.camera);
   }
 
   update(player: PlayerState, look: { yaw: number; pitch: number }, dt: number): void {
@@ -94,7 +88,7 @@ export class Arms {
     this.pose(this.left, -1, -swing, breath - bounce);
   }
 
-  private pose(arm: Group, side: number, swing: number, lift: number): void {
+  private pose(arm: Mesh, side: number, swing: number, lift: number): void {
     arm.position.set(
       side * (0.19 + this.air * 0.05) + this.sway.x,
       -0.2 + swing * 0.028 + this.air * 0.045 + lift + this.sway.y,

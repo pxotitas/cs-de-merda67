@@ -1,4 +1,4 @@
-import { BufferAttribute, Float32BufferAttribute, PlaneGeometry, Vector3, type BufferGeometry } from 'three';
+import { BoxGeometry, BufferAttribute, Float32BufferAttribute, PlaneGeometry, Vector3, type BufferGeometry } from 'three';
 import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import type { Collider } from '../sim/types';
 
@@ -48,17 +48,22 @@ export function convex(points: readonly Point[], uvScale = 1): BufferGeometry {
   return projectUv(new ConvexGeometry(points.map((p) => new Vector3(...p))), uvScale);
 }
 
+/** Abaixo disso o corte não aparece, e uma caixa lisa usa quase 4 vezes menos triângulos. */
+const VISIBLE_CUT = 0.04;
+export const DEFAULT_CUT = 0.05;
+
 /** Caixa com as quinas cortadas. A base fica em y. */
 export function chamferBox(
   w: number,
   h: number,
   d: number,
-  cut = 0.06,
+  cut = DEFAULT_CUT,
   x = 0,
   y = 0,
   z = 0,
 ): BufferGeometry {
   const c = Math.min(cut, w / 3, h / 3, d / 3);
+  if (c < VISIBLE_CUT) return projectUv(new BoxGeometry(w, h, d).toNonIndexed()).translate(x, y + h / 2, z);
   const points: Point[] = [];
   for (const sx of [-1, 1]) {
     for (const sy of [-1, 1]) {

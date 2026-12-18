@@ -5,14 +5,15 @@ const SCALE = 4;
 const RANGE = 18;
 const WALL = 1.2;
 
-/** Radar redondo, que gira com o jogador. O mapa é desenhado uma vez só. */
+/** Radar redondo. O mapa é desenhado uma vez; girar e mover fica por conta do navegador. */
 export class Radar {
-  private readonly canvas = find<HTMLCanvasElement>('#radar');
-  private readonly context = this.canvas.getContext('2d')!;
-  private plan = document.createElement('canvas');
+  private readonly element = find<HTMLElement>('#radar');
+  private readonly plan = find<HTMLCanvasElement>('#radar canvas');
+  private half: readonly [number, number] = [0, 0];
 
-  setWorld(world: World, [halfX, halfZ]: readonly [number, number]): void {
-    this.plan = document.createElement('canvas');
+  setWorld(world: World, half: readonly [number, number]): void {
+    const [halfX, halfZ] = half;
+    this.half = half;
     this.plan.width = halfX * 2 * SCALE;
     this.plan.height = halfZ * 2 * SCALE;
     const plan = this.plan.getContext('2d')!;
@@ -28,24 +29,11 @@ export class Radar {
     }
   }
 
-  draw(player: PlayerState, yaw: number): void {
-    const { context, canvas, plan } = this;
-    const middle = canvas.width / 2;
+  update(player: PlayerState, yaw: number): void {
+    const middle = this.element.clientWidth / 2;
     const zoom = middle / (RANGE * SCALE);
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.translate(middle, middle);
-    context.rotate(yaw);
-    context.scale(zoom, zoom);
-    context.globalAlpha = 0.85;
-    context.drawImage(plan, -plan.width / 2 - player.x * SCALE, -plan.height / 2 - player.z * SCALE);
-    context.globalAlpha = 1;
-    context.setTransform(1, 0, 0, 1, middle, middle);
-    context.fillStyle = '#ffd24a';
-    context.beginPath();
-    context.moveTo(0, -8);
-    context.lineTo(6, 6);
-    context.lineTo(-6, 6);
-    context.fill();
+    const x = (this.half[0] + player.x) * SCALE;
+    const z = (this.half[1] + player.z) * SCALE;
+    this.plan.style.transform = `translate(${middle}px, ${middle}px) rotate(${yaw}rad) scale(${zoom}) translate(${-x}px, ${-z}px)`;
   }
 }

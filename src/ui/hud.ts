@@ -10,6 +10,7 @@ export class Hud {
   private readonly speed = find<HTMLElement>('#speed');
   private readonly radar = find<HTMLElement>('#radar');
   private gap = 0;
+  private shownGap = -1;
 
   apply({ radar, speedometer }: Settings): void {
     this.radar.hidden = !radar;
@@ -20,7 +21,9 @@ export class Hud {
     const speed = Math.hypot(player.vx, player.vz);
     const target = Math.min(1, speed / 5.6) * 6 + (player.grounded ? 0 : 6) - (player.crouched ? 1.5 : 0);
     this.gap += (target - this.gap) * (1 - Math.exp(-16 * dt));
-    this.crosshair.style.setProperty('--gap', `${this.gap.toFixed(1)}px`);
+    const gap = Math.round(this.gap * 2) / 2;
+    if (gap !== this.shownGap) this.crosshair.style.setProperty('--gap', `${gap}px`);
+    this.shownGap = gap;
     const text = String(Math.round(speed * UNITS_PER_METER));
     if (this.speed.textContent !== text) this.speed.textContent = text;
   }

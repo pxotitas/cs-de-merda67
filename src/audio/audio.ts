@@ -1,5 +1,5 @@
-const SOUNDS = ['ambience', 'click', 'jump', 'land', 'steps'] as const;
-export type SoundName = (typeof SOUNDS)[number];
+const SOUNDS = ['click', 'jump', 'land', 'steps'] as const;
+export type SoundName = (typeof SOUNDS)[number] | 'ambience';
 
 export class GameAudio {
   private readonly context = new AudioContext();
@@ -12,20 +12,24 @@ export class GameAudio {
   }
 
   async load(): Promise<void> {
-    await Promise.all(
-      SOUNDS.map(async (name) => {
-        const response = await fetch(`/sounds/${name}.mp3`);
-        this.buffers.set(name, await this.context.decodeAudioData(await response.arrayBuffer()));
-      }),
-    );
+    await Promise.all(SOUNDS.map((name) => this.fetchSound(name)));
+  }
+
+  private async fetchSound(name: SoundName): Promise<void> {
+    const response = await fetch(`/sounds/${name}.mp3`);
+    this.buffers.set(name, await this.context.decodeAudioData(await response.arrayBuffer()));
   }
 
   /** O navegador só libera som depois de um clique. */
   unlock(): void {
     void this.context.resume();
     if (this.steps) return;
-    this.loop('ambience', 0.25);
     this.steps = this.loop('steps', 0);
+    // O som ambiente é o maior arquivo, então só baixa depois que o jogo já abriu.
+    this.fetchSound('ambience').then(
+      () => this.loop('ambience', 0.25),
+      () => undefined,
+    );
   }
 
   set volume(value: number) {

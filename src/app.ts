@@ -1,132 +1,142 @@
-import type { Group } from 'three';
-import { GameAudio } from './audio/audio';
-import { canFullscreen, isFullscreen, setFullscreen } from './browser/fullscreen';
-import { mapFromLink, rememberMap, shareLink } from './browser/link';
+import type { GameAudio } from './audio/audio';
+import { captureKeys, isFullscreen, setFullscreen } from './browser/fullscreen';
+import { lockMouse } from './browser/mouse';
 import { keepAwake } from './browser/wakeLock';
 import { Game } from './game';
 import { Controls } from './input/controls';
-import { findMap, MAPS } from './map';
+import { FrameLoop } from './loop';
 import type { GameMap } from './map/types';
-import { Arms } from './render/arms';
-import { createMapMesh, disposeMapMesh } from './render/mapMesh';
-import { loadMaterials } from './render/materials';
+import { loadAssets } from './render/assets';
 import { PlayerCamera } from './render/playerCamera';
+import { AutoScale } from './render/resolution';
 import { setScreenPlaying } from './render/screen';
-import { createStage } from './render/stage';
+import { Stage } from './render/stage';
 import { DebugPanel } from './ui/debug';
 import { find } from './ui/dom';
 import { Hud } from './ui/hud';
-import { bindMapPicker } from './ui/mapPicker';
-import { createMenu } from './ui/menu';
+import type { Menu } from './ui/menu';
 import { Radar } from './ui/radar';
-import { loadSettings } from './ui/settings';
-import { bindSettings } from './ui/settingsForm';
+import type { Settings } from './ui/settings';
 
-export async function startApp(): Promise<void> {
+const SCREEN_RANGE = 24;
+
+export interface App {
+  loadMap(map: GameMap): void;
+  play(): Promise<void>;
+  leave(): void;
+  applySettings(): void;
+}
+
+export async function createApp(settings: Settings, menu: Menu, audio: GameAudio): Promise<App> {
   const canvas = find<HTMLCanvasElement>('#game');
-  const settings = loadSettings();
-  const stage = createStage(canvas);
+  const [assets] = await Promise.all([loadAssets(), audio.load()]);
+  const autoScale = new AutoScale();
+  const resolution = () => ({ resolution: settings.resolution, stretch: settings.stretch, autoScale: autoScale.scale });
+  const stage = new Stage(canvas, assets, settings.antialias, resolution());
   const controls = new Controls(canvas);
-  const audio = new GameAudio();
   const playerCamera = new PlayerCamera();
   const debug = new DebugPanel();
   const hud = new Hud();
   const radar = new Radar();
-  const [materials] = await Promise.all([loadMaterials(), audio.load()]);
-  const arms = new Arms(materials);
+  const antialiasAtStart = settings.antialias;
 
   let game: Game;
-  let mesh: Group | null = null;
+  let map: GameMap;
   let started = false;
+  let backToFullscreen = false;
+  let screenClock = 0;
 
-  function apply(): void {
-    controls.sensitivity = settings.sensitivity;
-    audio.volume = settings.volume;
-    stage.setResolution({ scale: settings.resolution, retro: settings.retro });
-    stage.setShadows(settings.shadows);
-    hud.apply(settings);
+  function drawFrame(dt: number): void {
+    playerCamera.update(stage.camera, game.before, game.player, game.alpha, controls.look, dt);
+    stage.render(true);
   }
 
-  function loadMap(map: GameMap): void {
-    if (mesh) disposeMapMesh(mesh);
-    mesh = createMapMesh(map, materials, Date.now() % 100000);
-    stage.scene.add(mesh);
-    stage.setMap(map);
-    arms.setAtmosphere(map.atmosphere);
-    game = new Game(map, controls, audio, () => playerCamera.reset());
-    radar.setWorld(game.world, map.halfSize);
-    started = false;
-  }
-
-  const menu = createMenu(async () => {
-    audio.unlock();
-    audio.play('click', 0.5);
-    if (settings.fullscreen && canFullscreen) await setFullscreen(true).catch(() => undefined);
-    try {
-      await controls.lock();
-    } catch {
-      menu.say('o navegador ainda não liberou o mouse, tenta de novo em um segundo');
+  const loop = new FrameLoop((dt) => {
+    const begin = performance.now();
+    game.advance(dt);
+    stage.arms.update(game.player, controls.look, dt);
+    hud.update(game.player, dt);
+    if (settings.radar) radar.update(game.player, controls.look.yaw);
+    screenClock -= dt;
+    if (screenClock <= 0) {
+      screenClock = 0.3;
+      setScreenPlaying(stage.nearestScreen() < SCREEN_RANGE);
     }
-  });
-
-  const first = findMap(mapFromLink());
-  bindSettings(settings, apply);
-  bindMapPicker(MAPS, first, (map) => {
-    loadMap(map);
-    rememberMap(map.id);
-    menu.setFresh();
-  });
-
-  const fullscreenButton = find<HTMLButtonElement>('#toggle-fullscreen');
-  fullscreenButton.hidden = !canFullscreen;
-  fullscreenButton.addEventListener('click', () => {
-    setFullscreen(!isFullscreen()).catch(() => menu.say('o navegador não deixou abrir em tela cheia'));
-  });
-  document.addEventListener('fullscreenchange', () => {
-    fullscreenButton.textContent = isFullscreen() ? 'sair da tela cheia' : 'tela cheia';
-  });
-  find<HTMLButtonElement>('#share').addEventListener('click', async () => menu.say(await shareLink()));
+    drawFrame(dt);
+    debug.update(dt, performance.now() - begin, game.player, stage);
+    if (settings.resolution === 'auto' && autoScale.track(dt * 1000)) stage.setResolution(resolution(), settings.crisp);
+    if (settings.fps !== 'vsync') stage.markFrame();
+  }, () => stage.gpuReady());
 
   document.addEventListener('pointerlockchange', () => {
     const playing = controls.locked;
-    if (playing) started = true;
-    else audio.setSteps(false);
-    menu.setOpen(!playing);
-    setScreenPlaying(playing);
+    if (playing) {
+      started = true;
+      autoScale.restart();
+      loop.start();
+    } else {
+      loop.stop();
+      audio.setSteps(false);
+      setScreenPlaying(false);
+    }
+    if (started) menu.setState(playing ? 'closed' : 'paused');
     void keepAwake(playing);
+  });
+  document.addEventListener('fullscreenchange', () => {
+    void captureKeys(settings.captureKeys);
+  });
+  addEventListener('resize', () => {
+    autoScale.reset();
+    stage.setResolution(resolution(), settings.crisp);
+    if (started && !controls.locked) drawFrame(0);
   });
   document.addEventListener('visibilitychange', () => audio.setPaused(document.hidden));
   addEventListener('beforeunload', (e) => {
     if (controls.locked) e.preventDefault();
   });
 
-  function orbit(time: number): void {
-    const { halfSize, voidY, ground } = game.map;
-    const angle = time * 0.00004 + 0.9;
-    const height = ground ? 14 : -voidY + 12;
-    stage.camera.position.set(Math.cos(angle) * halfSize[0] * 1.2, height, Math.sin(angle) * halfSize[1] * (ground ? 1.05 : 0.6));
-    stage.camera.lookAt(0, ground ? 1 : 5, 0);
-  }
-
-  let last = performance.now();
-  function frame(now: number): void {
-    const dt = (now - last) / 1000;
-    last = now;
-    if (controls.locked) {
-      game.advance(dt);
-      arms.update(game.player, controls.look, dt);
-      hud.update(game.player, dt);
-      if (settings.radar) radar.draw(game.player, controls.look.yaw);
-    }
-    if (started) playerCamera.update(stage.camera, game.before, game.player, game.alpha, controls.look, dt);
-    else orbit(now);
-    stage.render(dt, started ? arms : null);
-    debug.update(dt, game.player, stage.renderer);
-    requestAnimationFrame(frame);
-  }
-
-  loadMap(first);
-  apply();
-  menu.ready();
-  requestAnimationFrame(frame);
+  return {
+    loadMap(next) {
+      map = next;
+      stage.setMap(map, Date.now() % 100000);
+      game = new Game(map, controls, audio, () => playerCamera.reset());
+      radar.setWorld(game.world, map.halfSize);
+    },
+    async play() {
+      audio.unlock();
+      audio.play('click', 0.5);
+      menu.say('');
+      const wantsFullscreen = settings.fullscreen || backToFullscreen || isFullscreen();
+      if (!(await lockMouse(canvas))) {
+        menu.say('o navegador não liberou o mouse. clique de novo.');
+        return;
+      }
+      backToFullscreen = wantsFullscreen;
+      if (!wantsFullscreen || isFullscreen()) return;
+      await setFullscreen(true).catch(() => undefined);
+      // Alguns sistemas soltam o mouse na troca de tela.
+      if (!controls.locked && !(await lockMouse(canvas))) menu.say('clique pra voltar ao jogo.');
+    },
+    leave() {
+      started = false;
+      backToFullscreen = isFullscreen();
+      game = new Game(map, controls, audio, () => playerCamera.reset());
+      menu.setState('home');
+    },
+    applySettings() {
+      if (settings.antialias !== antialiasAtStart) {
+        location.reload();
+        return;
+      }
+      controls.sensitivity = settings.sensitivity;
+      audio.volume = settings.volume;
+      autoScale.reset();
+      stage.setResolution(resolution(), settings.crisp);
+      stage.setShadows(settings.shadows);
+      loop.setLimit(settings.fps);
+      hud.apply(settings);
+      void captureKeys(settings.captureKeys);
+      if (started && !controls.locked) drawFrame(0);
+    },
+  };
 }

@@ -1,29 +1,43 @@
-import { Float32BufferAttribute, Group, Mesh, PlaneGeometry, type BufferGeometry, type Material } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {
+  BufferGeometry,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  PlaneGeometry,
+  Vector3,
+  type Object3D,
+  type ShaderMaterial,
+} from 'three';
 import type { GameMap } from '../map/types';
 import { partsOf, type Piece } from '../pieces';
-import { seeded } from '../pieces/geometry';
-import { isCutout, isUnlit, POSTERS, type MaterialName, type Materials } from './materials';
-import { paint } from './paint';
+import { projectUv, seeded } from '../pieces/geometry';
+import type { Part } from '../pieces/types';
+import type { Assets } from './assets';
+import { HiddenFaces } from './hiddenFaces';
+import { isCutout, layerOf, POSTERS, type PictureMaterial } from './materials';
+import { Mesher, type MeshChunk, type PartStyle } from './mesher';
+import { SUN_DIRECTION } from './sun';
+import { createTreeSprites } from './treeSprites';
 
+const CHUNK = 12;
 const POSTER_COUNT = 6;
 const POSTER_SIZE = 1.4;
+const GROUND_CELL = 4;
 
-function groundMesh(material: Material): Mesh {
-  const size = 280;
-  const cells = 90;
-  const geometry = new PlaneGeometry(size, size, cells, cells).rotateX(-Math.PI / 2);
-  const uv = geometry.getAttribute('uv');
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * size, uv.getY(i) * size);
-  const random = seeded(67);
-  const colors = Array.from({ length: uv.count }, () => {
-    const shade = 0.82 + random() * 0.18;
-    return [shade, shade, shade * 0.95];
-  }).flat();
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  const mesh = new Mesh(geometry, material);
-  mesh.receiveShadow = true;
-  return mesh;
+export interface MapMesh {
+  group: Group;
+  /** Parte do grupo que faz sombra. */
+  casters: Group;
+  /** Faces que ninguém vê mas que seguram o sol, como o lado de fora do muro. */
+  unseen: BufferGeometry;
+  /** Morros e ilhas distantes, pra imagem de fundo. */
+  distant: Group;
+  screens: Vector3[];
+}
+
+export interface MapMaterials {
+  solid: ShaderMaterial;
+  cutout: ShaderMaterial;
 }
 
 /** Sorteia em quais paredes os quadros aparecem. Mesma semente, mesmos lugares. */
@@ -41,34 +55,105 @@ function pickPosters(map: GameMap, seed: number): Piece[] {
     }));
 }
 
-/** Junta tudo que usa o mesmo material numa malha só: poucas draw calls. */
-export function createMapMesh(map: GameMap, materials: Materials, seed: number): Group {
-  const random = seeded(map.pieces.length);
-  const batches = new Map<MaterialName, BufferGeometry[]>();
-  for (const piece of [...map.pieces, ...map.scenery, ...pickPosters(map, seed)]) {
-    const tint = 0.93 + random() * 0.07;
-    for (const { geometry, material } of partsOf(piece)) {
-      const flat = isUnlit(material) || isCutout(material) || piece.kind === 'floor' || piece.kind === 'picture';
-      paint(geometry, isUnlit(material) ? 1 : tint, flat ? null : piece.at[1]);
-      const batch = batches.get(material);
-      if (batch) batch.push(geometry);
-      else batches.set(material, [geometry]);
+/** Chão em ladrilhos de poucos metros, com o tom variando de um pro outro. */
+function groundParts(map: GameMap): { part: Part; tint: number }[] {
+  if (!map.ground) return [];
+  const random = seeded(67);
+  const parts = [];
+  const [reachX, reachZ] = map.halfSize.map((half) => Math.ceil((half + 1) / GROUND_CELL) * GROUND_CELL);
+  for (let x = -reachX; x < reachX; x += GROUND_CELL) {
+    for (let z = -reachZ; z < reachZ; z += GROUND_CELL) {
+      const tile = new PlaneGeometry(GROUND_CELL, GROUND_CELL).rotateX(-Math.PI / 2).toNonIndexed();
+      projectUv(tile).translate(x + GROUND_CELL / 2, 0, z + GROUND_CELL / 2);
+      parts.push({ part: { geometry: tile, material: map.ground }, tint: 0.88 + random() * 0.06 });
     }
   }
+  return parts;
+}
 
+function farGround(map: GameMap): Part[] {
+  if (!map.ground) return [];
+  const plane = projectUv(new PlaneGeometry(440, 440).rotateX(-Math.PI / 2).toNonIndexed());
+  return [{ geometry: plane.translate(0, -0.05, 0), material: map.ground }];
+}
+
+function toMeshes(chunks: MeshChunk[], material: ShaderMaterial): Mesh[] {
+  return chunks.map(({ geometry, center }) => {
+    const mesh = new Mesh(geometry, material);
+    // Com a malha no próprio centro, o Three ordena da mais perto pra mais longe.
+    mesh.position.set(...center);
+    mesh.matrixAutoUpdate = false;
+    mesh.updateMatrix();
+    return mesh;
+  });
+}
+
+function groupOf(objects: Object3D[]): Group {
   const group = new Group();
-  if (map.ground) group.add(groundMesh(materials.get(map.ground)!));
-  for (const [name, geometries] of batches) {
-    const mesh = new Mesh(mergeGeometries(geometries), materials.get(name));
-    mesh.castShadow = !isCutout(name) && !isUnlit(name);
-    mesh.receiveShadow = !isUnlit(name);
-    group.add(mesh);
-    geometries.forEach((g) => g.dispose());
-  }
+  for (const object of objects) group.add(object);
   return group;
 }
 
-export function disposeMapMesh(group: Group): void {
+/** Face virada pra fora de tudo onde o jogador pode estar: ninguém nunca vê. */
+function facesAway(map: GameMap) {
+  const [x, z] = map.halfSize;
+  const top = Math.max(...map.spawns.map((s) => s.y)) + 14;
+  const bottom = map.ground ? 0 : map.voidY;
+  return (p: readonly number[], n: readonly number[]) =>
+    (n[0] > 0 ? x : -x) * n[0] + (n[1] > 0 ? top : bottom) * n[1] + (n[2] > 0 ? z : -z) * n[2] <
+    p[0] * n[0] + p[1] * n[1] + p[2] * n[2];
+}
+
+export function createMapMesh(map: GameMap, assets: Assets, materials: MapMaterials, seed: number): MapMesh {
+  const random = seeded(map.pieces.length);
+  const hidden = new HiddenFaces(map.pieces, map.ground !== null);
+  const away = facesAway(map);
+  const skip: ConstructorParameters<typeof Mesher>[0]['skip'] = (a, b, c, n) => away(a, n) || hidden.isHidden(a, b, c, n);
+  const rejects: number[] = [];
+  const solid = new Mesher({ sun: SUN_DIRECTION, chunk: CHUNK, skip, rejects });
+  const cutout = new Mesher({ sun: SUN_DIRECTION, chunk: CHUNK * 2 });
+  const far = new Mesher({ sun: SUN_DIRECTION });
+  const pictures: { geometry: BufferGeometry; image: PictureMaterial }[] = [];
+
+  for (const { part, tint } of groundParts(map)) solid.add(part, { tint, shadeFrom: null });
+  for (const part of farGround(map)) far.add(part, { tint: 0.9, shadeFrom: null });
+
+  const addPiece = (piece: Piece, near: boolean) => {
+    const style: PartStyle = {
+      tint: 0.93 + random() * 0.07,
+      shadeFrom: piece.kind === 'floor' || piece.kind === 'picture' ? null : piece.at[1],
+    };
+    for (const part of partsOf(piece)) {
+      if (layerOf(part.material) === undefined) {
+        pictures.push({ geometry: part.geometry, image: part.material as PictureMaterial });
+      } else if (isCutout(part.material)) cutout.add(part, { ...style, shadeFrom: null });
+      else (near ? solid : far).add(part, style);
+    }
+  };
+  for (const piece of [...map.pieces, ...pickPosters(map, seed)]) addPiece(piece, true);
+  for (const piece of map.scenery) {
+    if (piece.kind === 'tree' || piece.kind === 'palm') continue;
+    // Em mapa suspenso o jogador se afasta demais do centro, e a imagem de fundo ficaria fora do lugar.
+    addPiece(piece, map.ground === null);
+  }
+
+  const casters = groupOf(toMeshes(solid.build(), materials.solid));
+  const group = groupOf([
+    casters,
+    ...toMeshes(cutout.build(), materials.cutout),
+    ...createTreeSprites(map.scenery, assets.treeSprites),
+    ...pictures.map(({ geometry, image }) => new Mesh(geometry, assets.pictures.get(image))),
+  ]);
+  const screens = map.pieces
+    .filter((piece) => piece.kind === 'picture')
+    .map((piece) => new Vector3(...piece.at));
+  const unseen = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(rejects, 3));
+  return { group, casters, unseen, distant: groupOf(toMeshes(far.build(), materials.solid)), screens };
+}
+
+export function disposeMapMesh({ group }: MapMesh): void {
   group.removeFromParent();
-  for (const child of group.children) (child as Mesh).geometry.dispose();
+  group.traverse((object) => {
+    if (object instanceof Mesh) object.geometry.dispose();
+  });
 }

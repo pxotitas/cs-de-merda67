@@ -1,35 +1,52 @@
+import { FRAME_LIMITS, type FrameLimit } from '../loop';
+import { RESOLUTIONS, type Resolution } from '../render/resolution';
+
 export interface Settings {
   sensitivity: number;
   volume: number;
-  resolution: number;
+  resolution: Resolution;
+  fps: FrameLimit;
+  stretch: boolean;
+  crisp: boolean;
   shadows: boolean;
-  retro: boolean;
+  antialias: boolean;
   radar: boolean;
   speedometer: boolean;
   fullscreen: boolean;
+  captureKeys: boolean;
 }
 
-export type NumberSetting = 'sensitivity' | 'volume' | 'resolution';
-export type ToggleSetting = Exclude<keyof Settings, NumberSetting>;
+type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
+export type NumberSetting = KeysOf<number>;
+export type ToggleSetting = KeysOf<boolean>;
 
-const KEY = 'cs-de-merda67:settings';
+const KEY = 'cs-do-claude:settings';
 const DEFAULTS: Settings = {
   sensitivity: 1,
   volume: 0.6,
-  resolution: 1,
+  resolution: 'auto',
+  fps: 'vsync',
+  stretch: true,
+  crisp: false,
   shadows: true,
-  retro: false,
+  antialias: false,
   radar: true,
   speedometer: true,
   fullscreen: false,
+  captureKeys: false,
 };
 
 export function loadSettings(): Settings {
+  let saved: Partial<Settings> = {};
   try {
-    return { ...DEFAULTS, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>) };
+    saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings>;
   } catch {
-    return { ...DEFAULTS };
+    // Sem opções salvas ou arquivo estragado: usa o padrão.
   }
+  const settings = { ...DEFAULTS, ...saved };
+  if (!RESOLUTIONS.includes(settings.resolution)) settings.resolution = DEFAULTS.resolution;
+  if (!FRAME_LIMITS.includes(settings.fps)) settings.fps = DEFAULTS.fps;
+  return settings;
 }
 
 export function saveSettings(settings: Settings): void {

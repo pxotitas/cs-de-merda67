@@ -1,0 +1,131 @@
+import { BufferAttribute, BufferGeometry, type Vector3 } from 'three';
+import type { Part } from '../pieces/types';
+import { isGlowing, layerOf } from './materials';
+
+type Vec = [number, number, number];
+
+export interface PartStyle {
+  tint: number;
+  /** Altura da base pra escurecer perto do chão, ou null pra tom único. */
+  shadeFrom: number | null;
+}
+
+export interface MesherOptions {
+  /** Direção do sol. */
+  sun: Vector3;
+  /** Tamanho dos pedaços em metros. Sem ele sai uma malha só. */
+  chunk?: number;
+  /** Devolve true pra descartar um triângulo que ninguém vai ver. */
+  skip?: (a: Vec, b: Vec, c: Vec, normal: Vec) => boolean;
+  /** Recebe os cantos dos triângulos descartados. */
+  rejects?: number[];
+}
+
+export interface MeshChunk {
+  geometry: BufferGeometry;
+  center: Vec;
+}
+
+const SHADE_HEIGHT = 1.4;
+const GLOW = 128;
+
+class ChunkBuilder {
+  readonly positions: number[] = [];
+  readonly uvs: number[] = [];
+  readonly lights: number[] = [];
+  readonly layers: number[] = [];
+  readonly indices: number[] = [];
+  private readonly seen = new Map<string, number>();
+
+  constructor(readonly center: Vec) {}
+
+  vertex(p: Vec, u: number, v: number, light: Vec, layer: number): void {
+    const x = p[0] - this.center[0];
+    const y = p[1] - this.center[1];
+    const z = p[2] - this.center[2];
+    const key = `${Math.round(x * 512)},${Math.round(y * 512)},${Math.round(z * 512)},${Math.round(u * 256)},${Math.round(v * 256)},${light[0]},${light[1]},${light[2]},${layer}`;
+    let index = this.seen.get(key);
+    if (index === undefined) {
+      index = this.layers.length;
+      this.seen.set(key, index);
+      this.positions.push(x, y, z);
+      this.uvs.push(u, v);
+      this.lights.push(light[0], light[1], light[2]);
+      this.layers.push(layer);
+    }
+    this.indices.push(index);
+  }
+
+  build(): BufferGeometry {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', new BufferAttribute(new Float32Array(this.positions), 3));
+    geometry.setAttribute('uv', new BufferAttribute(new Float32Array(this.uvs), 2));
+    geometry.setAttribute('light', new BufferAttribute(new Uint8Array(this.lights), 3, true));
+    geometry.setAttribute('layer', new BufferAttribute(new Uint8Array(this.layers), 1));
+    geometry.setIndex(this.indices);
+    geometry.computeBoundingSphere();
+    return geometry;
+  }
+}
+
+const byte = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 255);
+
+/** Junta peças em malhas indexadas, com luz gravada e sem as faces escondidas. */
+export class Mesher {
+  private readonly chunks = new Map<string, ChunkBuilder>();
+
+  constructor(private readonly options: MesherOptions) {}
+
+  add({ geometry, material }: Part, { tint, shadeFrom }: PartStyle): void {
+    const layer = layerOf(material)! + (isGlowing(material) ? GLOW : 0);
+    const position = geometry.getAttribute('position');
+    const normals = geometry.getAttribute('normal');
+    const uv = geometry.getAttribute('uv');
+    const { sun, chunk, skip, rejects } = this.options;
+
+    for (let i = 0; i < position.count; i += 3) {
+      const corners = [0, 1, 2].map((k): Vec => [position.getX(i + k), position.getY(i + k), position.getZ(i + k)]);
+      const [a, b, c] = corners;
+      if (skip?.(a, b, c, [normals.getX(i), normals.getY(i), normals.getZ(i)])) {
+        rejects?.push(...a, ...b, ...c);
+        continue;
+      }
+
+      const builder = this.chunkFor((a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3, chunk);
+      // Desloca a textura por um número inteiro pra ela começar perto de zero.
+      const u0 = Math.floor(Math.min(uv.getX(i), uv.getX(i + 1), uv.getX(i + 2)));
+      const v0 = Math.floor(Math.min(uv.getY(i), uv.getY(i + 1), uv.getY(i + 2)));
+      corners.forEach((corner, k) => {
+        const nx = normals.getX(i + k);
+        const ny = normals.getY(i + k);
+        const nz = normals.getZ(i + k);
+        const rise = shadeFrom === null ? 1 : Math.min(1, Math.max(0, (corner[1] - shadeFrom) / SHADE_HEIGHT));
+        builder.vertex(
+          corner,
+          uv.getX(i + k) - u0,
+          uv.getY(i + k) - v0,
+          [byte(tint * (0.68 + 0.32 * rise)), byte(ny * 0.5 + 0.5), byte(nx * sun.x + ny * sun.y + nz * sun.z)],
+          layer,
+        );
+      });
+    }
+  }
+
+  private chunkFor(x: number, z: number, size: number | undefined): ChunkBuilder {
+    const i = size ? Math.floor(x / size) : 0;
+    const j = size ? Math.floor(z / size) : 0;
+    const key = `${i},${j}`;
+    let builder = this.chunks.get(key);
+    if (!builder) {
+      builder = new ChunkBuilder(size ? [(i + 0.5) * size, 0, (j + 0.5) * size] : [0, 0, 0]);
+      this.chunks.set(key, builder);
+    }
+    return builder;
+  }
+
+  build(): MeshChunk[] {
+    return [...this.chunks.values()]
+      .filter((chunk) => chunk.indices.length > 0)
+      .map((chunk) => ({ geometry: chunk.build(), center: chunk.center }));
+  }
+}
