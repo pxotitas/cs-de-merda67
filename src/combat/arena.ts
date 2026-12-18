@@ -1,8 +1,8 @@
-import { BarrelField } from '../map/barrelField';
+import { BreakableField } from '../map/breakableField';
 import type { GameMap } from '../map/types';
-import { barrelsOf } from '../map/world';
+import { breakablesOf, type Breakable } from '../map/world';
 import { damageOf, type Shot } from '../sim/combat';
-import { BARREL, BLAST, PLAYER, TICK, TICK_RATE } from '../sim/config';
+import { BARREL, BLAST, FRAGILE, PLAYER, TICK, TICK_RATE } from '../sim/config';
 import { traceWorld } from '../sim/hitscan';
 import { heightOf } from '../sim/player';
 import type { World } from '../sim/types';
@@ -34,6 +34,8 @@ interface Blast extends Point {
 }
 
 const BARREL_WEAPON = weaponIndex('barril');
+const CRUMBLE = weaponIndex('cacos');
+const healthOf = (piece: Breakable) => (piece.kind === 'barrel' ? BARREL.health : FRAGILE[piece.look]);
 /** Por quantos ticks cada explosão continua nos snapshots. */
 const REPEAT = 24;
 const MAX_FLYING = 60;
@@ -46,19 +48,19 @@ const PROBE = 0.14;
 const round = (n: number) => Math.round(n * 100) / 100;
 const placed = (id: number, kind: number, { x, y, z }: Point): Placed => [id, kind, round(x), round(y), round(z)];
 
-/** Tudo que se mexe no mapa além dos jogadores: foguete, granada, barril e o que cai deles. Só o host usa. */
+/** Tudo que se mexe no mapa além dos jogadores: foguete, granada, o que quebra e o que cai deles. Só o host usa. */
 export class Arena {
   onBlast: (weapon: number, at: Point) => void = () => {};
-  private readonly field: BarrelField;
+  private readonly field: BreakableField;
   private readonly drops = new Drops();
-  private readonly barrels: { health: number; burstAt: number; backAt: number; owner: number }[];
+  private readonly breakables: { piece: Breakable; health: number; burstAt: number; backAt: number; owner: number }[];
   private flying: Flying[] = [];
   private blasts: Blast[] = [];
   private nextId = 1;
 
   constructor(private readonly map: GameMap, private readonly world: World, private readonly referee: Referee) {
-    this.field = new BarrelField(map, world);
-    this.barrels = barrelsOf(map).map(() => ({ health: BARREL.health, burstAt: 0, backAt: 0, owner: -1 }));
+    this.field = new BreakableField(map, world);
+    this.breakables = breakablesOf(map).map((piece) => ({ piece, health: healthOf(piece), burstAt: 0, backAt: 0, owner: -1 }));
   }
 
   launch(owner: Fighter, { weapon, rays: [ray], power }: Shot, tick: number): void {
@@ -82,7 +84,7 @@ export class Arena {
     if (this.flying.length > MAX_FLYING) this.flying.shift();
   }
 
-  /** Bala que parou num barril machuca ele. */
+  /** Bala que parou em algo quebrável machuca ele. */
   strike(shooter: number, { weapon, heavy, rays }: Shot, ends: readonly ShotEnd[], tick: number): void {
     const damage = damageOf({ weapon, heavy }, 'chest', 0);
     ends.forEach((end, i) => {
@@ -94,25 +96,25 @@ export class Arena {
 
   private damageAt(at: Point, reach: number, damage: number, owner: number, tick: number): void {
     this.field.boxes.forEach((box, i) => {
-      const barrel = this.barrels[i];
-      if (barrel.health <= 0) return;
+      const thing = this.breakables[i];
+      if (thing.health <= 0) return;
       const gap = Math.hypot(
         Math.max(box.minX - at.x, 0, at.x - box.maxX),
         Math.max(box.minY - at.y, 0, at.y - box.maxY),
         Math.max(box.minZ - at.z, 0, at.z - box.maxZ),
       );
       if (gap > reach) return;
-      barrel.health -= damage;
-      if (barrel.health > 0) return;
-      barrel.owner = owner;
-      barrel.burstAt = tick + (reach > 0 ? BARREL.chain : 0);
+      thing.health -= damage;
+      if (thing.health > 0) return;
+      thing.owner = owner;
+      thing.burstAt = tick + (reach > 0 && thing.piece.kind === 'barrel' ? BARREL.chain : 0);
     });
   }
 
   step(tick: number, fighters: readonly Fighter[]): Outcome {
     const outcome: Outcome = { hits: [], kills: [] };
     this.flying = this.flying.filter((thing) => this.fly(thing, tick, fighters, outcome));
-    this.stepBarrels(tick, fighters, outcome);
+    this.stepBreakables(tick, fighters, outcome);
     this.drops.step(tick, fighters);
     this.blasts = this.blasts.filter(({ until }) => tick < until);
     return outcome;
@@ -197,27 +199,29 @@ export class Arena {
     if (damage > 0) this.damageAt(at, projectile!.radius * 0.8, damage, owner, tick);
   }
 
-  private stepBarrels(tick: number, fighters: readonly Fighter[], outcome: Outcome): void {
-    this.barrels.forEach((barrel, i) => {
+  private stepBreakables(tick: number, fighters: readonly Fighter[], outcome: Outcome): void {
+    this.breakables.forEach((thing, i) => {
       const box = this.field.boxes[i];
       const at = { x: (box.minX + box.maxX) / 2, y: box.minY + 0.5, z: (box.minZ + box.maxZ) / 2 };
-      if (barrel.health <= 0 && barrel.burstAt > 0 && tick >= barrel.burstAt) {
-        barrel.burstAt = 0;
-        barrel.backAt = tick + BARREL.backTicks;
+      if (thing.health <= 0 && thing.burstAt > 0 && tick >= thing.burstAt) {
+        thing.burstAt = 0;
+        thing.backAt = tick + BARREL.backTicks;
         this.refresh();
-        this.explode(at, BARREL_WEAPON, barrel.owner, tick, fighters, outcome);
-        if (Math.random() < BARREL.dropChance) this.drops.add(Math.floor(Math.random() * DROPS.length), at.x, box.minY, at.z, tick);
+        const explosive = thing.piece.kind === 'barrel';
+        this.explode(explosive ? at : { ...at, y: (box.minY + box.maxY) / 2 }, explosive ? BARREL_WEAPON : CRUMBLE, thing.owner, tick, fighters, outcome);
+        const luck = explosive ? BARREL.dropChance : thing.piece.kind === 'fragile' && thing.piece.look === 'caixote' ? BARREL.crateDropChance : 0;
+        if (Math.random() < luck) this.drops.add(Math.floor(Math.random() * DROPS.length), at.x, box.minY, at.z, tick);
       }
-      if (barrel.backAt === 0 || tick < barrel.backAt) return;
+      if (thing.backAt === 0 || tick < thing.backAt) return;
       const crowded = fighters.some(({ body }) => body && Math.hypot(body.x - at.x, body.z - at.z) < 1 && Math.abs(body.y - box.minY) < PLAYER.height);
       if (crowded) return;
-      Object.assign(barrel, { health: BARREL.health, backAt: 0, owner: -1 });
+      Object.assign(thing, { health: healthOf(thing.piece), backAt: 0, owner: -1 });
       this.refresh();
     });
   }
 
   private refresh(): void {
-    this.field.setBroken(this.barrels.flatMap(({ backAt }, i) => (backAt > 0 ? [i] : [])));
+    this.field.setBroken(this.breakables.flatMap(({ backAt }, i) => (backAt > 0 ? [i] : [])));
   }
 
   /** O mundo como os convidados recebem. */

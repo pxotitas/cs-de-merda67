@@ -32,6 +32,7 @@ const BLAST_SOUNDS: Record<BlastEffect, [sound: SoundName, gain: number, reach: 
   smoke: ['smoke', 0.7, 6],
   spring: ['spring', 0.9, 9],
   arrow: ['impact', 0.8, 4],
+  crumble: ['impact', 1, 7],
 };
 const SHAKE_RANGE = 14;
 const KILL_SOUNDS = ['kill_1', 'kill_2', 'kill_3', 'kill_4', 'kill_5', 'kill_6', 'kill_7', 'kill_8', 'kill_9'] as const;

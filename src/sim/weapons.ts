@@ -17,7 +17,7 @@ export type WeaponKind =
   | 'cenário';
 export type ShotSound = 'pistol' | 'silenced' | 'heavy' | 'smg' | 'rifle' | 'shotgun' | 'sniper' | 'knife' | 'rocket' | 'launcher' | 'bow' | 'throw';
 /** O que acontece quando o projétil chega. */
-export type BlastEffect = 'blast' | 'flash' | 'smoke' | 'spring' | 'arrow';
+export type BlastEffect = 'blast' | 'flash' | 'smoke' | 'spring' | 'arrow' | 'crumble';
 
 /** Coisa que voa de verdade, em vez de acertar na hora. */
 export interface Projectile {
@@ -134,6 +134,7 @@ export const WEAPONS: readonly Weapon[] = [
   weapon({ id: 'mola', name: 'mola maluca', about: 'não machuca: joga todo mundo pra cima, você junto', kind: 'bugiganga', damage: 0, rpm: 60, mag: 1, reload: 0.5, reserve: 2, projectile: { effect: 'spring', speed: 20, gravity: 12, bounce: 0, fuse: 4, radius: 4, push: 13 } }),
   weapon({ id: 'barril', name: 'barril', about: 'explode se levar tiro', kind: 'cenário', damage: 95, rpm: 1, mag: 0, reload: 0, projectile: { effect: 'blast', speed: 0, gravity: 0, bounce: 0, fuse: 0, radius: 4.2, push: 10 } }),
   weapon({ id: 'ceu', name: 'ira do céu', about: 'não mexa com quem tá quieto lá em cima', kind: 'cenário', damage: 999, rpm: 1, mag: 0, reload: 0 }),
+  weapon({ id: 'cacos', name: 'cacos', about: 'era um caixote', kind: 'cenário', damage: 0, rpm: 1, mag: 0, reload: 0, projectile: { effect: 'crumble', speed: 0, gravity: 0, bounce: 0, fuse: 0, radius: 0, push: 0 } }),
 ];
 
 /** Índice da arma em cada lugar, na ordem de Slot. */

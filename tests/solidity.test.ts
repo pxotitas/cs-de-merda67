@@ -45,6 +45,8 @@ const PIECES: Piece[] = [
   { kind: 'building', at, size: [9, 12, 9], material: 'stone' },
   { kind: 'cart', at, load: 'hay' },
   { kind: 'crate', at, size: 1.2 },
+  { kind: 'fragile', look: 'caixote', at, size: [1, 1, 1] },
+  { kind: 'fragile', look: 'vidro', at, size: [2, 1.3, 0.06] },
   { kind: 'fence', at, length: 4 },
   { kind: 'fountain', at },
   { kind: 'hay', at },

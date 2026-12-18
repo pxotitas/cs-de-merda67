@@ -65,11 +65,12 @@ export class Stage {
       solid: createBlockMaterial(this.lighting, { world: true }),
       cutout: createBlockMaterial(this.lighting, { world: true, cutout: true }),
       outer: createBlockMaterial(this.lighting, { world: true }),
+      glass: createBlockMaterial(this.lighting, { world: true, cutout: true }),
     };
     this.viewModel = new ViewModel(createBlockMaterial(this.lighting, {}), createBlockMaterial(this.lighting, { textures: assets.skins }));
     this.avatars = new Avatars(this.lighting, assets.skins);
     this.snacks = new SnackMeshes(this.materials.solid);
-    this.arena = new ArenaMeshes(this.materials.solid);
+    this.arena = new ArenaMeshes(this.materials.solid, this.materials.glass);
     this.backdrop.setStickers(assets.sun, assets.moon);
     this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.blasts.group, this.avatars.group, this.effects.group, this.beam.group);
     this.scene.fog = this.fog;
@@ -160,8 +161,9 @@ export class Stage {
   setLook({ graphics, shadows, pirate: fried }: { graphics: Graphics; shadows: boolean; pirate: boolean }): void {
     const { detail, shadowSize, shadowTaps, anisotropy, wind } = QUALITY[graphics];
     const look = { shadows, shadowTaps, wind, fried };
-    const { solid, cutout, outer } = this.materials;
+    const { solid, cutout, outer, glass } = this.materials;
     for (const material of [solid, cutout]) applyLook(material, look);
+    applyLook(glass, { ...look, wind: false });
     applyLook(outer, { ...look, shadows: false });
     this.viewModel.setLook({ ...look, shadows: false });
     this.avatars.setLook(look);

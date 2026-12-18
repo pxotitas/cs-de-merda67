@@ -132,6 +132,11 @@ export const ODD_MODELS: Record<string, WeaponModel> = {
       ['plastic_yellow', 1.2, plate(0.03, [[-0.02, 0.2], [0.07, 0.2], [0.03, 0.07], [-0.07, 0.06]]), plate(0.03, [[-0.05, 0.1], [0.08, 0.1], [-0.05, -0.1]])],
     ],
   },
+  cacos: {
+    support: null,
+    muzzle: [0, 0],
+    parts: () => [['oak_planks', 1, bar(0.2, 0.04, 0.08, 0, 0.02, 0), bar(0.05, 0.04, 0.2, 0.04, 0.06, 0, 0.3)]],
+  },
   barril: {
     support: null,
     muzzle: [0, 0],

@@ -110,6 +110,9 @@ export const WRATH = {
   forgiving: 0.9,
 };
 
+/** Vida do que quebra sem explodir. */
+export const FRAGILE = { caixote: 60, vidro: 1 };
+
 /** Barris: levam tiro, explodem e às vezes soltam alguma coisa. */
 export const BARREL = {
   health: 34,
@@ -117,6 +120,8 @@ export const BARREL = {
   chain: 7,
   backTicks: 40 * TICK_RATE,
   dropChance: 0.6,
+  /** Caixote também esconde coisa, só que menos. */
+  crateDropChance: 0.3,
   dropTicks: 25 * TICK_RATE,
   dropHeal: 35,
 };

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Arena } from '../src/combat/arena';
 import { History } from '../src/combat/history';
 import { Referee, type Fighter } from '../src/combat/referee';
+import { weakenCrates } from '../src/map/fragile';
+import type { Piece } from '../src/pieces';
 import type { GameMap } from '../src/map/types';
 import { vila } from '../src/map/vila';
 import { createWorld } from '../src/map/world';
@@ -111,6 +113,33 @@ describe('barris', () => {
     run(BARREL.backTicks / TICK_RATE + 1, [shooter]);
     expect(arena.pack().broken).toEqual([]);
     expect(world.solid.length).toBe(before);
+  });
+});
+
+describe('caixote e vidro', () => {
+  const pieces: Piece[] = [
+    { kind: 'fragile', look: 'caixote', at: [0, 0, -4], size: [1, 1, 1] },
+    { kind: 'fragile', look: 'vidro', at: [3, 0, -4], size: [2, 2, 0.06] },
+  ];
+  const shoot = (arena: Arena, x: number) =>
+    arena.strike(1, { weapon: weaponIndex('cabuloso'), heavy: false, power: 1, rays: [{ x, y: 0.5, z: 0, dx: 0, dy: 0, dz: -1 }] }, [{ x, y: 0.5, z: x === 0 ? -3.5 : -3.97, surface: 'wall' }], 1);
+
+  it('o vidro quebra com um tiro e o caixote com dois, sem machucar ninguém', () => {
+    const map = { ...vila, pieces };
+    const world = createWorld(map);
+    const arena = new Arena(map, world, new Referee(world));
+    shoot(arena, 3);
+    shoot(arena, 0);
+    expect(arena.step(2, [])).toEqual({ hits: [], kills: [] });
+    expect(arena.pack().broken).toEqual([1]);
+    shoot(arena, 0);
+    arena.step(3, []);
+    expect(arena.pack().broken).toEqual([0, 1]);
+  });
+
+  it('caixa que segura outra não vira caixote', () => {
+    const stack: Piece[] = [{ kind: 'crate', at: [0, 0, 0] }, { kind: 'crate', at: [0, 1, 0], size: 0.8 }, { kind: 'crate', at: [5, 0, 0], size: 1.5 }];
+    expect(weakenCrates(stack, []).map(({ kind }) => kind)).toEqual(['crate', 'fragile', 'crate']);
   });
 });
 

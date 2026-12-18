@@ -1,4 +1,4 @@
-import { collidersOf } from '../pieces';
+import { collidersOf, type Piece } from '../pieces';
 import { traceWorld, type Ray } from '../sim/hitscan';
 import type { Collider, World } from '../sim/types';
 import { splitColliders } from '../sim/world';
@@ -22,15 +22,18 @@ function barrier([x, z]: GameMap['halfSize']): Collider[] {
   ];
 }
 
-export const barrelsOf = (map: GameMap) => map.pieces.filter((piece) => piece.kind === 'barrel');
+/** O que quebra com tiro. A posição nesta lista é o número que viaja pela rede. */
+export const isBreakable = (piece: Piece): piece is Breakable => piece.kind === 'barrel' || piece.kind === 'fragile';
+export type Breakable = Extract<Piece, { kind: 'barrel' | 'fragile' }>;
+export const breakablesOf = (map: GameMap): Breakable[] => map.pieces.filter(isBreakable);
 
-/** Os barris ficam no fim de solid, na ordem de barrelsOf, pra BarrelField tirar os que quebraram. */
+/** O que quebra fica no fim de solid, na ordem de breakablesOf, pra BreakableField tirar os que quebraram. */
 export function createWorld(map: GameMap): World {
   const ground: Collider[] = map.ground
     ? [{ minX: -200, maxX: 200, minY: -5, maxY: 0, minZ: -200, maxZ: 200 }]
     : [];
-  const fixed = map.pieces.filter((piece) => piece.kind !== 'barrel');
-  return splitColliders([...ground, ...barrier(map.halfSize), ...fixed.flatMap(collidersOf), ...barrelsOf(map).flatMap(collidersOf)]);
+  const fixed = map.pieces.filter((piece) => !isBreakable(piece));
+  return splitColliders([...ground, ...barrier(map.halfSize), ...fixed.flatMap(collidersOf), ...breakablesOf(map).flatMap(collidersOf)]);
 }
 
 /** Tem alguma peça entre este raio e o céu? A barreira invisível não conta. */

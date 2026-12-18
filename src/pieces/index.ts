@@ -20,6 +20,7 @@ import { crate, type Crate } from './crate';
 import { deck, type Deck } from './deck';
 import { dish, type Dish } from './dish';
 import { fence, type Fence } from './fence';
+import { fragile, type Fragile } from './fragile';
 import { flag, type Flag } from './flag';
 import { floor, type Floor } from './floor';
 import { fountain, type Fountain } from './fountain';
@@ -86,6 +87,7 @@ export type Piece =
   | Flag
   | Floor
   | Fountain
+  | Fragile
   | Goal
   | Hay
   | Hedge
@@ -147,6 +149,7 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   flag,
   floor,
   fountain,
+  fragile,
   goal,
   hay,
   hedge,

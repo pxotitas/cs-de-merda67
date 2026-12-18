@@ -1,13 +1,14 @@
 import { Group, Mesh, Vector3, type BufferGeometry, type ShaderMaterial } from 'three';
 import { DROPS, type DropKind } from '../combat/drops';
 import type { GameMap } from '../map/types';
-import { barrelsOf } from '../map/world';
+import { breakablesOf } from '../map/world';
 import { partsOf } from '../pieces';
 import { chamferBox, lathe } from '../pieces/geometry';
 import type { Part } from '../pieces/types';
 import type { LooseThings } from '../session/session';
 import { WEAPONS } from '../sim/weapons';
 import { flyingGeometry } from './flyingModels';
+import { isCutout } from './materials';
 import { Mesher } from './mesher';
 import { SUN_DIRECTION } from './sun';
 
@@ -40,19 +41,21 @@ function merge(parts: readonly Part[]): BufferGeometry {
   return mesher.build()[0].geometry;
 }
 
-/** O que se mexe no mapa: barris inteiros, projéteis no ar e o que caiu no chão. */
+/** O que se mexe no mapa: o que ainda não quebrou, projéteis no ar e o que caiu no chão. */
 export class ArenaMeshes {
   readonly group = new Group();
   private readonly dropGeometry = DROPS.map((kind) => merge(DROP_PARTS[kind]()));
-  private readonly barrels: Mesh;
+  private readonly whole: Mesh;
+  private readonly glass: Mesh;
   private readonly moving = new Map<number, Mesh>();
   private readonly dropped = new Map<number, Mesh>();
   private map: GameMap | null = null;
   private shownBroken = '';
 
-  constructor(private readonly material: ShaderMaterial) {
-    this.barrels = new Mesh(undefined, material);
-    this.group.add(this.barrels);
+  constructor(private readonly material: ShaderMaterial, glass: ShaderMaterial) {
+    this.whole = new Mesh(undefined, material);
+    this.glass = new Mesh(undefined, glass);
+    this.group.add(this.whole, this.glass);
   }
 
   setMap(map: GameMap): void {
@@ -61,20 +64,24 @@ export class ArenaMeshes {
       for (const mesh of list.values()) mesh.removeFromParent();
       list.clear();
     }
-    this.buildBarrels([]);
+    this.buildBreakables([]);
   }
 
-  /** Refaz a malha só quando um barril quebra ou volta: são poucos, e assim custam um desenho só. */
-  private buildBarrels(broken: readonly number[]): void {
+  /** Refaz as malhas só quando algo quebra ou volta: são poucas peças, e assim custam dois desenhos. */
+  private buildBreakables(broken: readonly number[]): void {
     this.shownBroken = broken.join();
-    this.barrels.geometry.dispose();
-    const left = barrelsOf(this.map!).filter((_, i) => !broken.includes(i));
-    this.barrels.visible = left.length > 0;
-    if (left.length > 0) this.barrels.geometry = merge(left.flatMap(partsOf));
+    const parts = breakablesOf(this.map!).filter((_, i) => !broken.includes(i)).flatMap(partsOf);
+    const fill = (mesh: Mesh, list: readonly Part[]) => {
+      mesh.geometry.dispose();
+      mesh.visible = list.length > 0;
+      if (list.length > 0) mesh.geometry = merge(list);
+    };
+    fill(this.whole, parts.filter(({ material }) => !isCutout(material)));
+    fill(this.glass, parts.filter(({ material }) => isCutout(material)));
   }
 
   update({ flying, broken, drops }: LooseThings, dt: number, seconds: number): void {
-    if (broken.join() !== this.shownBroken) this.buildBarrels(broken);
+    if (broken.join() !== this.shownBroken) this.buildBreakables(broken);
     this.sync(this.moving, flying, flyingGeometry);
     this.sync(this.dropped, drops, (kind) => this.dropGeometry[kind]);
     const ease = 1 - Math.exp(-CHASE * dt);

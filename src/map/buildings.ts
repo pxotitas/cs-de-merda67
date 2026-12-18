@@ -29,6 +29,8 @@ export interface House {
 }
 
 const THICK = 0.4;
+const WINDOW = { width: 2, height: 1.3, sill: 1.05 };
+const PANE = 0.06;
 const BASE = 0.06;
 const PARAPET = { height: 0.63, thick: 0.3 };
 const COPING = { height: 0.12, overhang: 0.05 };
@@ -38,26 +40,29 @@ const BELT = 0.3;
 
 function walls(house: House, y: number, height: number, sides: Record<Edge, Side>): Piece[] {
   const { at: [x, z], size: [w, d], wall: material, trim = 'dark_planks' } = house;
-  const make = (side: Side, px: number, pz: number, turn: 0 | 1, length: number): Piece => {
+  const make = (side: Side, px: number, pz: number, turn: 0 | 1, length: number): Piece[] => {
     const common = { at: [px, y, pz] as const, turn, size: [length, height, THICK] as const, material, raised: y > 0 };
     switch (side) {
       case 'wall':
-        return { kind: 'wall', ...common };
+        return [{ kind: 'wall', ...common }];
       case 'door':
-        return { kind: 'opening', ...common, hole: { width: 1.6, height: 2.4 }, trim };
+        return [{ kind: 'opening', ...common, hole: { width: 1.6, height: 2.4 }, trim }];
       case 'arch':
-        return { kind: 'opening', ...common, hole: { width: 2.6, height: 2.9, round: true } };
+        return [{ kind: 'opening', ...common, hole: { width: 2.6, height: 2.9, round: true } }];
       case 'window':
-        return { kind: 'opening', ...common, hole: { width: 2, height: 1.3, sill: 1.05 }, trim };
+        return [
+          { kind: 'opening', ...common, hole: WINDOW, trim },
+          { kind: 'fragile', look: 'vidro', at: [px, y + WINDOW.sill, pz], turn, size: [WINDOW.width, WINDOW.height, PANE] },
+        ];
     }
   };
   const ex = w / 2 - THICK / 2;
   const ez = d / 2 - THICK / 2;
   return [
-    make(sides.north, x, z - ez, 0, w - THICK * 2),
-    make(sides.south, x, z + ez, 0, w - THICK * 2),
-    make(sides.west, x - ex, z, 1, d),
-    make(sides.east, x + ex, z, 1, d),
+    ...make(sides.north, x, z - ez, 0, w - THICK * 2),
+    ...make(sides.south, x, z + ez, 0, w - THICK * 2),
+    ...make(sides.west, x - ex, z, 1, d),
+    ...make(sides.east, x + ex, z, 1, d),
   ];
 }
 

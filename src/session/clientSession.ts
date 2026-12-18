@@ -1,5 +1,5 @@
 import { traceShot, type Target } from '../combat/trace';
-import { BarrelField } from '../map/barrelField';
+import { BreakableField } from '../map/breakableField';
 import type { GameMap } from '../map/types';
 import { createWorld } from '../map/world';
 import { Interpolation, type RemoteView } from '../net/interpolation';
@@ -37,7 +37,7 @@ export class ClientSession implements Session {
   snacksTaken = 0;
   loose: LooseThings = { flying: [], broken: [], drops: [], wrath: null };
   match: Snapshot['match'] = null;
-  private readonly field: BarrelField;
+  private readonly field: BreakableField;
   private newestBlast = 0;
   private readonly clock = new TickClock();
   private readonly interpolation = new Interpolation(DELAY);
@@ -61,7 +61,7 @@ export class ClientSession implements Session {
   ) {
     this.members = members;
     this.world = createWorld(map);
-    this.field = new BarrelField(map, this.world);
+    this.field = new BreakableField(map, this.world);
     const team = members.find((m) => m.id === selfId)?.team ?? 'blue';
     const spawn = pickSpawn(map, team, []);
     this.player = createPlayer(spawn.x, spawn.y, spawn.z);

@@ -2,6 +2,7 @@ import type { Piece } from '../pieces';
 import { opposite } from '../pieces/transform';
 import type { Placement } from '../pieces/types';
 import { house, shift, twoStoryHouse, UPPER_FLOOR } from './buildings';
+import { weakenCrates } from './fragile';
 import { bothHalves, bothSnacks, bothSpawns } from './symmetry';
 import type { GameMap } from './types';
 
@@ -288,7 +289,7 @@ export const deserto: GameMap = {
   name: 'deserto',
   about: 'bazar, ruínas, galpão e pátio de contêineres.',
   halfSize: [X, Z],
-  pieces: [
+  pieces: weakenCrates([
     ...bothHalves([
       ...walls,
       ...divider(20),
@@ -303,7 +304,7 @@ export const deserto: GameMap = {
       ...bazaar,
     ]),
     ...center,
-  ],
+  ], snacks),
   scenery,
   posterSpots: [...posters, ...posters.map(opposite)],
   snacks,

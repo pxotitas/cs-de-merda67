@@ -46,7 +46,7 @@ export const BLOCK_TEXTURES = [
 /** Não recebe luz nem sombra. */
 export const GLOWING = ['lantern'] as const;
 /** Com partes transparentes. */
-export const CUTOUT = ['grass', 'golden_poppy', 'mushroom_red', 'triplet_lily'] as const;
+export const CUTOUT = ['grass', 'golden_poppy', 'mushroom_red', 'triplet_lily', 'glass'] as const;
 /** Imagens em public/posters, usadas inteiras. */
 export const POSTERS = [
   'gato_sol',
