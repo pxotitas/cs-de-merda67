@@ -58,15 +58,15 @@ Ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] Rojão com rocket jump, pasteleira, arco, gêmeas, chinelo, abacate, paparazzi, bombinha, marmita, gelo seco e mola
 - [x] Mirar segurando o botão direito e peso das armas
 - [x] Barris que explodem em cadeia e soltam coisas
-- [x] 16 mapas com tema, peças e comida próprios
+- [x] 15 mapas com tema, peças e comida próprios
 - [x] Rounds, tempo, mata-mata ou eliminação, e troca de mapa
 - [x] Contas, amigos e três tipos de sala, com revisão de segurança
-- [x] Modelos novos de carro, trem, comida, neve, lápide e das dez fantasias
+- [x] Modelos novos de carro, comida, neve, lápide e das dez fantasias
 - [x] Testes que acham peça flutuando, fio sem poste e porta que dá pra parede
 - [x] Atirar no sol ou na lua deixa tudo vermelho e eles revidam
 - [x] Fantasias refeitas no mesmo corpo dos outros, com bebezão e engravatado no lugar de cabeção e cabecinha
 - [x] Casas, muros, telhados, escadas e pontes refeitos, com teste que acha peça atravessando outra
-- [x] Arcos e portas livres, com teste, e azulejo só nas paredes
+- [x] Arcos e portas livres, com teste
 - [x] Rostos de bebezão, engravatado e bombado no traço do Kenney
 - [x] Granada e bugiganga acabam também no treino
 - [ ] Conferir os fps no MacBook com as casas novas

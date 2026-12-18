@@ -18,7 +18,6 @@
 | favela | `favela.ts` | Laje, beco, boteco e fio. Dá pra ir de telhado em telhado |
 | castelo | `castelo.ts` | Duas muralhas com passarela e um campo no meio |
 | cidade | `cidade.ts` | Rua com carros entre prédios de dois andares |
-| metrô | `metro.ts` | Fechado. Vagões pra atravessar e um mezanino |
 | navio | `navio.ts` | Convés suspenso, contêineres e grade com buracos |
 | praia | `praia.ts` | Aberto, cortado por um píer |
 | neve | `neve.ts` | Cabanas e lago congelado |
@@ -76,7 +75,7 @@ O telão toca `public/video/baldi.mp4`, sem som e só durante o jogo.
 
 - **Construção:** `awning`, `block`, `bridge` (ponte de tábuas), `column`, `corner` (quina da casa), `deck` (píer), `floor`, `island`, `opening` (arco, porta ou janela), `ramp` (surf), `ring` (cinta ou mureta em volta da laje), `roof`, `stairs` (com `smooth` vira rampa), `tower`, `wall` (parede com rodapé)
 - **Natureza:** `bush`, `hedge`, `hill`, `palm`, `plants`, `rock`, `tree`
-- **Móveis e objetos:** `barrel`, `bed`, `bench`, `cart`, `container`, `crate`, `fence`, `fountain`, `lamp`, `picture`, `pot`, `rug`, `sandbags`, `shelf`, `stall`, `table`, `tank`, `tomb`, `car`, `train`, `flag`, `cannon`, `coffin`, `goal`, `parasol`, `snowman`, `well`, `windmill`
+- **Móveis e objetos:** `barrel`, `bed`, `bench`, `cart`, `container`, `crate`, `fence`, `fountain`, `lamp`, `picture`, `pot`, `rug`, `sandbags`, `shelf`, `stall`, `table`, `tank`, `tomb`, `car`, `flag`, `cannon`, `coffin`, `goal`, `parasol`, `snowman`, `well`, `windmill`
 - **Da favela:** `barTable`, `chair`, `dish`, `payphone`, `pole`, `waterTank`
 - **Esconderijos:** `hay` (entra agachado), `wardrobe` (a cortina não segura ninguém), `hedge` (dá pra sumir dentro)
 
@@ -91,7 +90,6 @@ Moita, cerca viva, mato, tapete e caminho no chão não têm colisão.
 - `awning` precisa de parede dos dois lados, ou de `legs: true`.
 - Construção nova usa `walls`, `corners`, `ring` e `roofOf`, de `src/map/buildings.ts`, em vez de empilhar `block`. Eles já acertam quina, rodapé e beiral.
 - Muro e arco sem telhado levam `cap: true`, a pedra que fecha por cima.
-- O azulejo (`tile`) é só de parede.
 - `bridge` deita 0,5 m em cada ponta: a beirada do apoio tem que ficar embaixo desse trecho. Objeto em cima dela sobe `BRIDGE_LIFT`.
 - Duas peças nunca dividem a mesma face no mesmo lugar, senão a imagem pisca. Afaste uma delas uns 3 cm.
 - `tests/mapDetails.test.ts` reclama de peça flutuando, peça atravessando outra, coisa (até planta) tapando arco ou porta, fio sem poste e porta que dá pra parede.

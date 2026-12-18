@@ -7,7 +7,7 @@ Todo arquivo de terceiros precisa estar listado aqui antes de entrar no repo.
 | Arquivos | Autor | Licença | Origem |
 |---|---|---|---|
 | Todas, menos as listadas abaixo | XSSheep (Pixel Perfection), mantido por Athemis e colaboradores | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br) | [PixelPerfectionCE](https://github.com/Athemis/PixelPerfectionCE) |
-| `asphalt`, `brick_red`, `coxinha`, `guarana`, `plastic_*`, `snow`, `tile` | Feitas pra este projeto | MIT | Este projeto |
+| `asphalt`, `brick_red`, `coxinha`, `guarana`, `plastic_*`, `snow` | Feitas pra este projeto | MIT | Este projeto |
 | `blade`, `gun_dark`, `gun_metal` | Recolorações de concreto do mesmo pacote | CC BY-SA 4.0 | Este projeto |
 | `camo` | Feita pra este projeto em cima da trama de lã do mesmo pacote | CC BY-SA 4.0 | Este projeto |
 
@@ -23,7 +23,7 @@ A licença pede que versões modificadas dessas texturas continuem em CC BY-SA 4
 
 ## Objetos e comida
 
-Carros, comidas, lápides, neve, canhão, móveis e enfeites são de [Kenney](https://kenney.nl), em CC0: Car Kit, Food Kit, Furniture Kit, Graveyard Kit, Holiday Kit, Pirate Kit, Castle Kit, Survival Kit, Watercraft Kit, City Kit Roads. Ficam em `src/pieces/kit.json` e `kitMesh.json`, convertidos por `scripts/build_kit.py` a partir do repositório [shorepine/kenney](https://github.com/shorepine/kenney). O trem, o pastel, o foguete e a flecha são nossos.
+Carros, comidas, lápides, neve, canhão, móveis e enfeites são de [Kenney](https://kenney.nl), em CC0: Car Kit, Food Kit, Furniture Kit, Graveyard Kit, Holiday Kit, Pirate Kit, Castle Kit, Survival Kit, Watercraft Kit, City Kit Roads. Ficam em `src/pieces/kit.json` e `kitMesh.json`, convertidos por `scripts/build_kit.py` a partir do repositório [shorepine/kenney](https://github.com/shorepine/kenney). O pastel, o foguete e a flecha são nossos.
 
 ## Memes (`public/posters`, `public/video`, `public/sky`, `public/ui/ovelha.webp` e `kill_*`)
 

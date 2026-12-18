@@ -38,7 +38,6 @@ export const BLOCK_TEXTURES = [
   'stone',
   'stone_bricks',
   'stone_bricks_mossy',
-  'tile',
   'water',
   'wool_blue',
   'wool_red',

@@ -6,7 +6,6 @@ import { deserto } from './deserto';
 import { estadio } from './estadio';
 import { favela } from './favela';
 import { labirinto } from './labirinto';
-import { metro } from './metro';
 import { navio } from './navio';
 import { neve } from './neve';
 import { praia } from './praia';
@@ -17,7 +16,7 @@ import type { GameMap } from './types';
 import { vila } from './vila';
 
 export const MAPS: readonly GameMap[] = [
-  vila, favela, deserto, castelo, cidade, metro, navio, praia, neve, cemiterio, biblioteca, estadio, labirinto, telhados, torres, rampas,
+  vila, favela, deserto, castelo, cidade, navio, praia, neve, cemiterio, biblioteca, estadio, labirinto, telhados, torres, rampas,
 ];
 
 export function findMap(id: string | null): GameMap {

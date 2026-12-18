@@ -8,7 +8,7 @@ Joguinho de tiro 3D que roda no navegador, feito pra jogar com os amigos. Visual
 
 **Jogar:** https://shitty-fps.vercel.app
 
-**Estado atual:** partidas em times com até 10 pessoas, em 16 mapas. Mata-mata ou eliminação, com rounds, tempo e troca de mapa configuráveis. Um kit de cinco coisas por pessoa: arma principal, secundária, corpo a corpo, granada e bugiganga. O que falta está em [docs/TODO.md](docs/TODO.md).
+**Estado atual:** partidas em times com até 10 pessoas, em 15 mapas. Mata-mata ou eliminação, com rounds, tempo e troca de mapa configuráveis. Um kit de cinco coisas por pessoa: arma principal, secundária, corpo a corpo, granada e bugiganga. O que falta está em [docs/TODO.md](docs/TODO.md).
 
 ## Jogar com os amigos
 

@@ -13,7 +13,6 @@ const PIECES: Piece[] = [
   { kind: 'barTable', at },
   ...(['sedan', 'taxi', 'jipe', 'kombi'] as const).map((model): Piece => ({ kind: 'car', at, model })),
   ...(['cone', 'abobora', 'pinheiro', 'pinheiro-torto', 'treno', 'rena', 'presente', 'catapulta', 'balista', 'barco', 'bau', 'boia', 'sofa', 'privada', 'fogueira', 'barreira', 'obelisco'] as const).map((model): Piece => ({ kind: 'prop', at, model })),
-  { kind: 'train', at },
   { kind: 'snowman', at },
   { kind: 'parasol', at, cloth: 'wool_red' },
   { kind: 'goal', at },

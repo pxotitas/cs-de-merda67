@@ -13,7 +13,6 @@ const STONE_OF: Partial<Record<SolidMaterial, SolidMaterial>> = {
   stone: 'stone_bricks',
   stone_bricks: 'stone',
   stone_bricks_mossy: 'stone',
-  tile: 'stone',
   metal: 'metal',
 };
 
