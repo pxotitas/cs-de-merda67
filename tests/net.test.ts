@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { rampas } from '../src/map/rampas';
 import { vila } from '../src/map/vila';
-import { cleanName, packCommand, quantizeYaw, readCommands, readSnapshot, type CommandMessage, type Snapshot } from '../src/net/protocol';
+import { cleanName, packCommand, quantizeYaw, readCommands, readHello, readHostEvent, readSnapshot, type CommandMessage, type Snapshot } from '../src/net/protocol';
 import { ClientSession } from '../src/session/clientSession';
 import { HostSession } from '../src/session/hostSession';
 import type { LocalInput, SessionHooks } from '../src/session/session';
@@ -183,6 +183,24 @@ describe('o host não confia em ninguém', () => {
       expect(readCommands(bad)).toBeNull();
     }
     expect(readSnapshot({ tick: 1 } as Partial<Snapshot>)).toBeNull();
+  });
+
+  it('convidado também desconfia do host', () => {
+    const member = { id: 1, name: 'a\u202e', team: 'verde', character: 999, verified: 'sim', playing: true, ping: -5, kills: 1, deaths: NaN };
+    const event = readHostEvent({ type: 'members', members: [member] });
+    expect(event).toEqual({
+      type: 'members',
+      members: [{ id: 1, name: 'a', team: 'blue', character: 0, verified: false, playing: true, ping: 0, kills: 1, deaths: 0 }],
+    });
+    for (const bad of [null, { type: 'hack' }, { type: 'members', members: Array(50).fill(member) }, { type: 'kill', weapon: 99 }]) {
+      expect(readHostEvent(bad)).toBeNull();
+    }
+  });
+
+  it('bilhete com formato errado é ignorado', () => {
+    const hello = { type: 'hello', version: 1, name: 'px', character: 2 };
+    expect(readHello({ ...hello, ticket: "'; drop table --" })?.ticket).toBeNull();
+    expect(readHello({ ...hello, ticket: 'a1'.repeat(24) })?.ticket).toBe('a1'.repeat(24));
   });
 
   it('limpa nomes', () => {

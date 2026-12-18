@@ -125,7 +125,7 @@ export class HostSession implements Session {
     const count = (team: Team) => this.members.filter((m) => m.team === team).length;
     const team = count('red') < count('blue') ? 'red' : 'blue';
     return {
-      member: { id, name, team, character, playing: false, ping: 0, kills: 0, deaths: 0 },
+      member: { id, name, team, character, verified: false, playing: false, ping: 0, kills: 0, deaths: 0 },
       state: null,
       combat: createCombat(DEFAULT_LOADOUT),
       loadout: DEFAULT_LOADOUT,
@@ -144,9 +144,10 @@ export class HostSession implements Session {
     };
   }
 
-  addMember(name: string, character = 0): Member {
+  addMember(name: string, character = 0, verified = false): Member {
     const id = this.nextId++;
     const seat = this.createSeat(id, name, character);
+    seat.member.verified = verified;
     this.seats.set(id, seat);
     return seat.member;
   }

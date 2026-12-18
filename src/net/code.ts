@@ -1,6 +1,6 @@
 /** Sem letras que se confundem (0/O, 1/I/L). */
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const CODE_LENGTH = 4;
+const CODE_LENGTH = 6;
 
 export function cleanCode(text: string): string {
   return text.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, CODE_LENGTH);

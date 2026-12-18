@@ -2,6 +2,8 @@ import '@fontsource/amarante/latin-400.css';
 import '@fontsource/averia-serif-libre/latin-400.css';
 import '@fontsource/averia-serif-libre/latin-700.css';
 import './ui/style.css';
+import { Account } from './account/account';
+import { createGate } from './account/gate';
 import type { App } from './app';
 import { GameAudio } from './audio/audio';
 import { canFullscreen, isFullscreen, setFullscreen } from './browser/fullscreen';
@@ -11,6 +13,7 @@ import { cleanCode } from './net/code';
 import { find } from './ui/dom';
 import { fillCredits } from './ui/credits';
 import { bindEscape } from './ui/escapeKey';
+import { AccountPanel } from './ui/accountPanel';
 import { showFailure } from './ui/failure';
 import { bindMapPicker } from './ui/mapPicker';
 import { Menu } from './ui/menu';
@@ -64,14 +67,19 @@ async function start(): Promise<void> {
   });
   find('#share').addEventListener('click', async () => menu.say(await shareLink()));
 
+  const account = new Account();
   const panel = new RoomPanel({
-    create: async (name) => {
+    create: async (name, visibility) => {
       await ready;
-      await app!.createRoom(wanted, name);
+      await app!.createRoom(wanted, name, createGate(account, visibility));
     },
-    join: async (code, name) => {
+    join: async (text, name) => {
       await ready;
-      await app!.joinRoom(cleanCode(code), name);
+      const code = cleanCode(text);
+      // Sem servidor de contas ainda dá pra entrar como visitante numa sala privada.
+      const ticket = account.name ? await (await account.client()).requestTicket(code).catch(() => null) : null;
+      if (ticket === 'denied') throw new Error('essa sala é só pra amigos de quem criou.');
+      await app!.joinRoom(code, name, ticket);
     },
     leave: () => app?.leaveRoom(),
     switchTeam: () => app?.switchTeam(),
@@ -82,6 +90,23 @@ async function start(): Promise<void> {
   const ready = new Promise<void>((resolve) => (markReady = resolve));
   const invited = cleanCode(roomFromLink());
   if (invited) panel.invite(invited);
+
+  const accountPanel = new AccountPanel(account, {
+    onRooms: (rooms) => panel.setOpenRooms(rooms),
+    onJoin(code) {
+      menu.openPage('play-page');
+      panel.join(code);
+    },
+  });
+  account.onChange = () => {
+    panel.setAccount(account.name);
+    accountPanel.show();
+  };
+  account.onSettings = () => {
+    form.reload(loadSettings());
+    app?.reloadChoices();
+  };
+  account.resume().catch((error: Error) => accountPanel.say(error.message));
 
   const { createApp } = await import('./app');
   app = await createApp(settings, menu, audio, {

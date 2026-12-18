@@ -22,6 +22,14 @@ function ratings(w: Weapon): [label: string, value: number][] {
   return [...common, ['precisão', accuracy], ['controle', 1 - Math.min(0.9, (w.kick + w.sway) / 0.07)], ['leveza', (w.speed - 0.75) / 0.25]];
 }
 
+function savedLoadout(): Loadout {
+  try {
+    return cleanLoadout(JSON.parse(loadText(KEY) ?? 'null'));
+  } catch {
+    return cleanLoadout(null);
+  }
+}
+
 /** Escolha das armas. Cada lugar (principal, pistola, faca) aceita uma. */
 export class Arsenal {
   loadout: Loadout;
@@ -30,15 +38,17 @@ export class Arsenal {
   private readonly card = find<HTMLElement>('#weapon-card');
 
   constructor(private readonly icons: readonly string[]) {
-    let saved: unknown = null;
-    try {
-      saved = JSON.parse(loadText(KEY) ?? 'null');
-    } catch {
-      // Texto estragado: fica com as armas padrão.
-    }
-    this.loadout = cleanLoadout(saved);
+    this.loadout = savedLoadout();
     this.list.replaceChildren(...GROUPS.map(({ title, kinds }) => this.group(title, kinds)));
     this.describe(this.loadout[0]);
+  }
+
+  /** Relê o que está salvo, depois que a conta trouxe outra escolha. */
+  refresh(): void {
+    this.loadout = savedLoadout();
+    this.list.replaceChildren(...GROUPS.map(({ title, kinds }) => this.group(title, kinds)));
+    this.describe(this.loadout[0]);
+    this.onChange(this.loadout);
   }
 
   private group(title: string, kinds: readonly Weapon['kind'][]): HTMLFieldSetElement {

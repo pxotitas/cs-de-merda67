@@ -3,10 +3,10 @@ import type { HitEvent, HurtEvent, KillEvent, ShotEvent, Surface } from '../comb
 import type { CombatState } from '../sim/combat';
 import type { PlayerInput, PlayerState } from '../sim/types';
 import { cleanCharacter } from '../sim/characters';
-import type { Loadout, Slot } from '../sim/weapons';
+import { WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 export const SNAPSHOT_TICKS = 2;
@@ -16,6 +16,8 @@ export interface Member {
   name: string;
   team: Team;
   character: number;
+  /** O host confirmou a conta desta pessoa. */
+  verified: boolean;
   /** Já entrou no mapa, ou ainda está no menu. */
   playing: boolean;
   ping: number;
@@ -30,12 +32,12 @@ export interface Command {
   pitch: number;
 }
 
-export type Hello = { type: 'hello'; version: number; name: string; character: number };
+export type Hello = { type: 'hello'; version: number; name: string; character: number; ticket: string | null };
 export type ClientEvent = Hello | { type: 'team' } | { type: 'loadout'; loadout: Loadout } | { type: 'character'; character: number };
 export type HostEvent =
   | ({ type: 'kill' } & KillEvent)
   | { type: 'welcome'; id: number; epoch: number; map: string; seed: number; members: Member[] }
-  | { type: 'reject'; reason: 'version' | 'full' | 'kicked' }
+  | { type: 'reject'; reason: 'version' | 'full' | 'kicked' | 'friends' }
   | { type: 'members'; members: Member[] }
   | { type: 'map'; epoch: number; map: string; seed: number };
 
@@ -236,13 +238,63 @@ export function readCommands(data: unknown): { epoch: number; ping: number; seen
 
 export function readHello(data: unknown): Hello | null {
   if (!isRecord(data) || data.type !== 'hello' || typeof data.version !== 'number') return null;
-  return { type: 'hello', version: data.version, name: cleanName(data.name), character: cleanCharacter(data.character) };
+  return { type: 'hello', version: data.version, name: cleanName(data.name), character: cleanCharacter(data.character), ticket: cleanTicket(data.ticket) };
+}
+
+function cleanTicket(ticket: unknown): string | null {
+  return typeof ticket === 'string' && /^[0-9a-f]{48}$/.test(ticket) ? ticket : null;
+}
+
+const count = (value: unknown) => (Number.isFinite(value) ? Math.max(0, Math.round(value as number)) : 0);
+
+function readMembers(data: unknown): Member[] | null {
+  if (!Array.isArray(data) || data.length > MAX_PLAYERS || !data.every(isRecord)) return null;
+  return data.map((m) => ({
+    id: count(m.id),
+    name: cleanName(m.name),
+    team: m.team === 'red' ? 'red' : 'blue',
+    character: cleanCharacter(m.character),
+    verified: m.verified === true,
+    playing: m.playing === true,
+    ping: count(m.ping),
+    kills: count(m.kills),
+    deaths: count(m.deaths),
+  }));
+}
+
+const REASONS = ['version', 'full', 'kicked', 'friends'] as const;
+
+/** O convidado também desconfia: um host modificado não pode quebrar o jogo dos outros. */
+export function readHostEvent(data: unknown): HostEvent | null {
+  if (!isRecord(data)) return null;
+  const match = { epoch: count(data.epoch), map: String(data.map).slice(0, 20), seed: count(data.seed) };
+  switch (data.type) {
+    case 'welcome': {
+      const members = readMembers(data.members);
+      return members && { type: 'welcome', id: count(data.id), members, ...match };
+    }
+    case 'members': {
+      const members = readMembers(data.members);
+      return members && { type: 'members', members };
+    }
+    case 'map':
+      return { type: 'map', ...match };
+    case 'reject':
+      return { type: 'reject', reason: REASONS.find((reason) => reason === data.reason) ?? 'full' };
+    case 'kill':
+      if (!WEAPONS[data.weapon as number]) return null;
+      return { type: 'kill', killer: count(data.killer), victim: count(data.victim), weapon: data.weapon as number, head: data.head === true };
+    default:
+      return null;
+  }
 }
 
 export function readSnapshot(data: unknown): Snapshot | null {
   if (!isRecord(data) || !Number.isFinite(data.tick) || !Number.isFinite(data.epoch) || !Number.isFinite(data.ack)) return null;
   if (!isNumbers(data.respawn, 2) || !(data.self === null || isNumbers(data.self, SELF_LENGTH))) return null;
-  if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 8))) return null;
+  if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 8) && WEAPONS[o[7]] !== undefined)) return null;
+  if (data.self && !isNumbers(data.self.slice(STATE_LENGTH + 1, STATE_LENGTH + 4).filter((w: number) => WEAPONS[w]), 3)) return null;
+  if (!Array.isArray(data.shots) || !data.shots.every((shot: number[]) => WEAPONS[shot?.[1]])) return null;
   for (const list of [data.shots, data.hits, data.hurts]) {
     if (!Array.isArray(list) || !list.every((entry: unknown) => Array.isArray(entry) && entry.every(Number.isFinite))) return null;
   }

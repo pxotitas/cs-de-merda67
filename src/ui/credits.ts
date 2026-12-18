@@ -38,6 +38,7 @@ const CREDITS: readonly { title: string; items: readonly Credit[] }[] = [
     items: [
       { what: 'Three.js', who: 'mrdoob e colaboradores', license: 'MIT', url: 'https://threejs.org' },
       { what: 'PeerJS', who: 'Michelle Bu, Eric Zhang e colaboradores', license: 'MIT', url: 'https://peerjs.com' },
+      { what: 'Supabase, que guarda as contas', who: 'Supabase', license: 'MIT', url: 'https://supabase.com' },
       { what: 'Vite e Vitest', who: 'equipe do Vite', license: 'MIT', url: 'https://vite.dev' },
       { what: 'TypeScript', who: 'Microsoft', license: 'Apache 2.0', url: 'https://www.typescriptlang.org' },
       { what: 'Fontsource', who: 'Fontsource', license: 'MIT', url: 'https://fontsource.org' },

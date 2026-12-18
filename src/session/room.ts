@@ -7,6 +7,7 @@ import {
   PROTOCOL_VERSION,
   readCommands,
   readHello,
+  readHostEvent,
   readSnapshot,
   type ClientEvent,
   type HostEvent,
@@ -22,18 +23,39 @@ import { newSeed } from './solo';
 const MEMBERS_EVERY_MS = 2000;
 const REFUSALS = {
   full: 'a sala está cheia.',
+  friends: 'essa sala é só pra amigos de quem criou. entre na sua conta e peça amizade.',
   version: 'a sala usa outra versão do jogo. recarregue a página, vocês dois.',
   kicked: 'o host te tirou da sala.',
 };
 const SILENCE_MS = 8000;
 const SWITCH_MS = 1000;
+/** Mensagens de estado aceitas por segundo, por convidado. O normal são 30. */
+const MAX_STATE_RATE = 90;
 
 export interface Identity {
   name: string;
   character: number;
+  /** Prova de conta, pra quem entra logado. */
+  ticket?: string | null;
 }
 
-const identityOf = ({ name, character }: Identity): Identity => ({ name: cleanName(name), character: cleanCharacter(character) });
+const identityOf = ({ name, character, ticket = null }: Identity) => ({
+  name: cleanName(name),
+  character: cleanCharacter(character),
+  ticket,
+});
+
+/** Quem pode entrar, e onde a sala aparece. */
+export interface Gate {
+  /** Só entra quem o servidor de contas liberou. */
+  membersOnly: boolean;
+  /** Troca o bilhete pelo nome da conta, ou null se ele não vale. */
+  verify(ticket: string): Promise<string | null>;
+  open(describe: () => { code: string; map: string; players: number }): void;
+  /** Mudou o mapa ou a quantidade de gente. */
+  changed(): void;
+  close(): void;
+}
 
 export interface RoomEvents {
   /** Começou ou trocou a partida: hora de montar o mapa. */
@@ -57,15 +79,18 @@ class HostRoom implements Room {
   readonly isHost = true;
   session: HostSession;
   private transport!: HostTransport;
-  private readonly ids = new Map<Guest, { id: number; heardAt: number; switchedAt: number }>();
+  /** Já mandaram oi e esperam a resposta do servidor de contas. */
+  private readonly waiting = new Set<Guest>();
+  private readonly ids = new Map<Guest, { id: number; heardAt: number; switchedAt: number; second: number; received: number }>();
   private readonly timer = setInterval(() => this.housekeeping(), MEMBERS_EVERY_MS);
 
   constructor(
     map: GameMap,
-    private readonly self: Identity,
+    private readonly self: Required<Identity>,
     private readonly local: LocalInput,
     private readonly hooks: SessionHooks,
     private readonly events: RoomEvents,
+    private readonly gate: Gate,
   ) {
     this.session = this.createSession(map);
   }
@@ -87,6 +112,7 @@ class HostRoom implements Room {
     });
     this.events.onSession(this.session);
     this.events.onMembers(this.session.members);
+    this.gate.open(() => ({ code: this.code, map: this.session.map.id, players: this.session.members.length }));
   }
 
   private createSession(map: GameMap): HostSession {
@@ -113,7 +139,7 @@ class HostRoom implements Room {
   private listen(guest: Guest, data: unknown): void {
     const entry = this.ids.get(guest);
     if (!entry) {
-      this.greet(guest, data);
+      void this.greet(guest, data);
       return;
     }
     const event = data as Partial<ClientEvent> | null;
@@ -132,26 +158,36 @@ class HostRoom implements Room {
     this.shareMembers();
   }
 
-  private greet(guest: Guest, data: unknown): void {
+  private async greet(guest: Guest, data: unknown): Promise<void> {
     const hello = readHello(data);
-    if (!hello) return;
-    const refusal = hello.version !== PROTOCOL_VERSION ? 'version' : this.session.isFull ? 'full' : null;
+    if (!hello || this.waiting.has(guest)) return;
+    this.waiting.add(guest);
+    const account = hello.ticket && hello.version === PROTOCOL_VERSION ? await this.gate.verify(hello.ticket) : null;
+    // Pode ter desistido enquanto o servidor respondia.
+    if (!this.waiting.delete(guest)) return;
+    const refusal =
+      hello.version !== PROTOCOL_VERSION ? 'version' : this.session.isFull ? 'full' : this.gate.membersOnly && !account ? 'friends' : null;
     if (refusal) {
       this.tell(guest, { type: 'reject', reason: refusal });
       setTimeout(() => guest.close(), 1000);
       return;
     }
-    const { id } = this.session.addMember(hello.name, hello.character);
-    this.ids.set(guest, { id, heardAt: Date.now(), switchedAt: 0 });
+    const { id } = this.session.addMember(account ?? hello.name, hello.character, account !== null);
+    this.ids.set(guest, { id, heardAt: Date.now(), switchedAt: 0, second: 0, received: 0 });
     const { epoch, map, seed, members } = this.session;
     this.tell(guest, { type: 'welcome', id, epoch, map: map.id, seed, members });
     this.shareMembers();
+    this.gate.changed();
   }
 
   private receive(guest: Guest, data: unknown): void {
     const entry = this.ids.get(guest);
     const message = entry && readCommands(data);
     if (!message) return;
+    const second = Math.floor(Date.now() / 1000);
+    entry.received = second === entry.second ? entry.received + 1 : 1;
+    entry.second = second;
+    if (entry.received > MAX_STATE_RATE) return;
     entry.heardAt = Date.now();
     if (message.epoch === this.session.epoch) {
       this.session.receive(entry.id, message.commands, message.ping, message.seen);
@@ -159,11 +195,13 @@ class HostRoom implements Room {
   }
 
   private drop(guest: Guest): void {
+    this.waiting.delete(guest);
     const entry = this.ids.get(guest);
     if (!entry) return;
     this.ids.delete(guest);
     this.session.removeMember(entry.id);
     this.shareMembers();
+    this.gate.changed();
   }
 
   private shareMembers(): void {
@@ -205,10 +243,12 @@ class HostRoom implements Room {
     for (const guest of this.ids.keys()) this.tell(guest, { type: 'map', epoch, map: map.id, seed });
     this.events.onSession(next);
     this.shareMembers();
+    this.gate.changed();
   }
 
   close(): void {
     clearInterval(this.timer);
+    this.gate.close();
     this.transport?.close();
   }
 }
@@ -224,7 +264,7 @@ class ClientRoom implements Room {
 
   constructor(
     readonly code: string,
-    private readonly self: Identity,
+    private readonly self: Required<Identity>,
     private readonly local: LocalInput,
     private readonly hooks: SessionHooks,
     private readonly events: RoomEvents,
@@ -245,7 +285,8 @@ class ClientRoom implements Room {
           if (snapshot) this.session?.receive(snapshot);
           return;
         }
-        const event = data as HostEvent;
+        const event = readHostEvent(data);
+        if (!event) return;
         switch (event.type) {
           case 'welcome':
             this.id = event.id;
@@ -325,8 +366,8 @@ class ClientRoom implements Room {
   }
 }
 
-export async function hostRoom(map: GameMap, self: Identity, local: LocalInput, hooks: SessionHooks, events: RoomEvents): Promise<Room> {
-  const room = new HostRoom(map, identityOf(self), local, hooks, events);
+export async function hostRoom(map: GameMap, self: Identity, local: LocalInput, hooks: SessionHooks, events: RoomEvents, gate: Gate): Promise<Room> {
+  const room = new HostRoom(map, identityOf(self), local, hooks, events, gate);
   await room.open();
   return room;
 }

@@ -16,7 +16,7 @@ import { AutoScale } from './render/resolution';
 import { placeCamera, VIEWPOINTS, type Viewpoint } from './render/viewpoint';
 import { setScreenPlaying } from './render/screen';
 import { Stage } from './render/stage';
-import type { Room, RoomEvents } from './session/room';
+import type { Gate, Room, RoomEvents } from './session/room';
 import type { Session, SessionHooks } from './session/session';
 import { currentWeapon, spreadOf } from './sim/combat';
 import { createSolo } from './session/solo';
@@ -51,8 +51,10 @@ export interface App {
   loadMap(map: GameMap): void;
   play(): Promise<void>;
   leave(): void;
-  createRoom(map: GameMap, name: string): Promise<void>;
-  joinRoom(code: string, name: string): Promise<void>;
+  createRoom(map: GameMap, name: string, gate: Gate): Promise<void>;
+  joinRoom(code: string, name: string, ticket: string | null): Promise<void>;
+  /** Relê armas e personagem salvos, quando a conta traz outros. */
+  reloadChoices(): void;
   leaveRoom(): void;
   switchTeam(): void;
   kick(id: number): void;
@@ -329,9 +331,13 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     },
     play,
     leave: goHome,
-    createRoom: async (map, name) => enterRoom((await network()).hostRoom(map, { name, character: wardrobe.character }, controls, hooks, roomEvents)),
-    joinRoom: async (code, name) => enterRoom((await network()).joinRoom(code, { name, character: wardrobe.character }, controls, hooks, roomEvents)),
+    createRoom: async (map, name, gate) => enterRoom((await network()).hostRoom(map, { name, character: wardrobe.character }, controls, hooks, roomEvents, gate)),
+    joinRoom: async (code, name, ticket) => enterRoom((await network()).joinRoom(code, { name, character: wardrobe.character, ticket }, controls, hooks, roomEvents)),
     leaveRoom: closeRoom,
+    reloadChoices() {
+      arsenal.refresh();
+      wardrobe.refresh();
+    },
     switchTeam: () => room?.switchTeam(),
     kick: (id) => room?.kick(id),
     applySettings() {
