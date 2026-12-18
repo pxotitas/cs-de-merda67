@@ -5,6 +5,7 @@ import type { PlayerInput, PlayerState } from '../sim/types';
 import { BOMB_LENGTH, type BombView } from '../combat/bomb';
 import { FLAGS_LENGTH, type FlagsView } from '../combat/flags';
 import { DROPS } from '../combat/drops';
+import { FISH, PET_LENGTH, type PackedPet } from '../combat/pets';
 import { MATCH_LENGTH, type MatchView } from '../session/match';
 import { WRATH_LENGTH, type WrathView } from '../combat/wrath';
 import { SKY_BODIES } from '../sim/daylight';
@@ -12,7 +13,7 @@ import { cleanCharacter } from '../sim/characters';
 import { SLOTS, WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 16;
+export const PROTOCOL_VERSION = 17;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 export const SNAPSHOT_TICKS = 2;
@@ -92,6 +93,7 @@ export interface Snapshot {
   wrath: WrathView | null;
   bomb: BombView | null;
   flags: FlagsView | null;
+  pets: PackedPet[];
 }
 
 /** id, tipo e posição. */
@@ -345,6 +347,7 @@ export function readSnapshot(data: unknown): Snapshot | null {
   if (!isPlaced(data.flying, WEAPONS.length) || !isPlaced(data.blasts, WEAPONS.length) || !isPlaced(data.drops, DROPS.length)) return null;
   if (!(data.wrath === null || (isNumbers(data.wrath, WRATH_LENGTH) && SKY_BODIES[data.wrath[1]] !== undefined))) return null;
   if (!(data.bomb === null || isNumbers(data.bomb, BOMB_LENGTH))) return null;
+  if (!Array.isArray(data.pets) || data.pets.length > MAX_PLACED || !data.pets.every((pet) => isNumbers(pet, PET_LENGTH) && FISH[pet[1]] !== undefined)) return null;
   if (!(data.flags === null || isNumbers(data.flags, FLAGS_LENGTH))) return null;
   if (!(data.match === null || isNumbers(data.match, MATCH_LENGTH))) return null;
   if (!isNumbers(data.respawn, 2) || !(data.self === null || isNumbers(data.self, SELF_LENGTH))) return null;

@@ -147,6 +147,11 @@ export const ODD_MODELS: Record<string, WeaponModel> = {
       [D, 1, bar(0.012, 0.055, 0.008, 0, 0.195, -0.224), bar(0.045, 0.012, 0.008, 0.02, 0.17, -0.224)],
     ],
   },
+  peixada: {
+    support: null,
+    muzzle: [0, 0],
+    parts: () => [['plastic_orange', 1, lathe([[0.02, -0.2], [0.09, 0], [0.03, 0.15]], 8, 7).rotateX(Math.PI / 2)]],
+  },
   cacos: {
     support: null,
     muzzle: [0, 0],

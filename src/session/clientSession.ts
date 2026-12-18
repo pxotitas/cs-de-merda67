@@ -40,6 +40,7 @@ export class ClientSession implements Session {
   match: Snapshot['match'] = null;
   bomb: Snapshot['bomb'] = null;
   flags: Snapshot['flags'] = null;
+  pets: Snapshot['pets'] = [];
   private readonly field: BreakableField;
   private readonly blasts: OwnBlasts;
   private newestBlast = 0;
@@ -139,6 +140,7 @@ export class ClientSession implements Session {
     this.match = snapshot.match;
     this.bomb = snapshot.bomb;
     this.flags = snapshot.flags;
+    this.pets = snapshot.pets;
     this.field.setBroken(snapshot.broken);
     for (const [id, weapon, x, y, z] of snapshot.blasts) {
       if (id <= this.newestBlast) continue;

@@ -15,11 +15,12 @@ const COLORS: Record<BlastEffect, readonly string[]> = {
   spring: ['#ff5fa2', '#5fd0ff', '#ffe21a', '#7dff6a'],
   arrow: ['#c9a36a'],
   crumble: ['#b98a56', '#8a5a33', '#d9f2fa', '#a9d8e8'],
+  splash: ['#8fdcf0', '#d9f2fa', '#ff8a1f', '#f4f1ea'],
 };
-const COUNT: Record<BlastEffect, number> = { blast: 46, flash: 18, smoke: 6, spring: 26, arrow: 4, crumble: 16 };
+const COUNT: Record<BlastEffect, number> = { blast: 46, flash: 18, smoke: 6, spring: 26, arrow: 4, crumble: 16, splash: 20 };
 
 /** O resto voa a 11. */
-const SPEED: Partial<Record<BlastEffect, number>> = { arrow: 2, crumble: 6 };
+const SPEED: Partial<Record<BlastEffect, number>> = { arrow: 2, crumble: 6, splash: 7 };
 
 interface Cube {
   at: Vector3;
@@ -73,7 +74,7 @@ export class Blasts {
       const way = new Vector3(Math.random() - 0.5, Math.random() - 0.35, Math.random() - 0.5).normalize();
       cube.at.copy(at).addScaledVector(way, Math.random() * 0.4 * big);
       cube.velocity.copy(way).multiplyScalar((SPEED[effect] ?? 11) * big * (0.35 + Math.random()));
-      cube.size = (effect === 'arrow' ? 0.08 : effect === 'crumble' ? 0.16 : 0.28 + Math.random() * 0.75) * big;
+      cube.size = (effect === 'arrow' ? 0.08 : effect === 'crumble' || effect === 'splash' ? 0.16 : 0.28 + Math.random() * 0.75) * big;
       cube.life = cube.total = 0.28 + Math.random() * 0.5;
       this.fire.setColorAt(index, new Color(colors[Math.floor(Math.random() * colors.length)]));
     }

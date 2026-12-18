@@ -175,6 +175,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
     objective.update(session, ownTeam(), holderOf, dt);
+    stage.pets.update(session.pets, dt, performance.now() / 1000);
     stage.blasts.update(dt);
     wrath.update(session.loose.wrath, placeOf, dt);
     blindness.update(dt, stage.blasts.thickness(camera.position));

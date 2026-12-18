@@ -14,6 +14,7 @@ import { ArenaMeshes } from './arenaMeshes';
 import { Blasts } from './blasts';
 import { FlagMeshes } from './flagMeshes';
 import { ObjectiveMeshes } from './objectiveMeshes';
+import { PetMeshes } from './petMeshes';
 import { SnackMeshes } from './snacks';
 import { SkyBeam } from './skyBeam';
 import { createSky } from './sky';
@@ -35,6 +36,7 @@ export class Stage {
   readonly arena: ArenaMeshes;
   readonly objective: ObjectiveMeshes;
   readonly flags: FlagMeshes;
+  readonly pets: PetMeshes;
   readonly blasts = new Blasts();
   viewport: Viewport;
   private readonly scene = new Scene();
@@ -76,9 +78,10 @@ export class Stage {
     this.snacks = new SnackMeshes(this.materials.solid);
     this.arena = new ArenaMeshes(this.materials.solid, this.materials.glass);
     this.objective = new ObjectiveMeshes(this.materials.solid);
+    this.pets = new PetMeshes(this.materials.solid);
     this.flags = new FlagMeshes(this.materials.solid);
     this.backdrop.setStickers(assets.sun, assets.moon);
-    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.objective.group, this.flags.group, this.blasts.group, this.avatars.group, this.effects.group, this.beam.group);
+    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.objective.group, this.flags.group, this.pets.group, this.blasts.group, this.avatars.group, this.effects.group, this.beam.group);
     this.scene.fog = this.fog;
     this.viewport = this.resize();
   }
@@ -99,6 +102,7 @@ export class Stage {
     this.snacks.set(map.snacks);
     this.arena.setMap(map);
     this.blasts.clear();
+    this.pets.clear();
     this.beam.clear();
     this.setNight(nightAt(Date.now()));
     this.lighting.fogRange.value = [...map.atmosphere.fog];

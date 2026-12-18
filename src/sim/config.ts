@@ -136,6 +136,30 @@ export const FLAGS = {
   dropReach: 30,
 };
 
+/** Peixes de tênis. Velocidades em metros por segundo. */
+export const PETS = {
+  count: 6,
+  height: 0.75,
+  walkSpeed: 0.9,
+  fleeSpeed: 3.6,
+  chaseSpeed: 5.2,
+  fallSpeed: 7,
+  /** Desnível que ele desce sozinho, e atrás de um amigo. */
+  drop: 0.7,
+  brave: 4,
+  restChance: 0.45,
+  moodTicks: 2 * TICK_RATE,
+  fleeTicks: 2.5 * TICK_RATE,
+  hearing: 9,
+  callReach: 2.4,
+  /** Distância que ele mantém de quem segue, e a que faz ele desistir. */
+  heel: 1.3,
+  leash: 25,
+  backTicks: 20 * TICK_RATE,
+  spread: 12,
+  tries: 60,
+};
+
 /** Vida do que quebra sem explodir. */
 export const FRAGILE = { caixote: 60, vidro: 1 };
 

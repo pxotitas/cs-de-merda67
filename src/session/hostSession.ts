@@ -2,6 +2,7 @@ import type { HitEvent, HurtEvent, KillEvent, ShotEvent } from '../combat/events
 import { Arena } from '../combat/arena';
 import type { Point } from '../combat/blast';
 import type { Handler } from '../combat/bomb';
+import { Pets } from '../combat/pets';
 import { History } from '../combat/history';
 import { Wrath } from '../combat/wrath';
 import { Referee, type Fighter, type Verdict } from '../combat/referee';
@@ -26,7 +27,7 @@ import { createPlayer } from '../sim/player';
 import { SnackShelf } from '../sim/snacks';
 import { stepSoldier } from '../sim/soldier';
 import type { PlayerState, World } from '../sim/types';
-import { DEFAULT_LOADOUT, weaponIndex, WEAPONS, type Loadout } from '../sim/weapons';
+import { DEFAULT_LOADOUT, MELEE, weaponIndex, WEAPONS, type Loadout } from '../sim/weapons';
 import { TickClock } from './clock';
 import { Match, type MatchRules } from './match';
 import type { LocalInput, LooseThings, Session, SessionHooks } from './session';
@@ -39,6 +40,7 @@ const MAX_STEPS_PER_TICK = 4;
 const MAX_QUEUE = 40;
 const HOST_DELAY = 0.06;
 const BOMB_WEAPON = weaponIndex('bombona');
+const FISH_WEAPON = weaponIndex('peixada');
 
 /** Decide as teclas de um boneco de treino. */
 export type Brain = (tick: number) => Omit<Command, 'seq'>;
@@ -93,6 +95,7 @@ export class HostSession implements Session {
   private readonly shelf: SnackShelf;
   private readonly arena: Arena;
   private readonly wrath: Wrath;
+  private readonly fish: Pets;
   private rounds: Match | null;
   private readonly objective: Objective | null;
   private roundStart = 0;
@@ -116,7 +119,12 @@ export class HostSession implements Session {
     this.shelf = new SnackShelf(map.snacks);
     this.arena = new Arena(map, this.world, this.referee);
     this.wrath = new Wrath(map, this.referee);
-    this.arena.onBlast = (weapon, at) => hooks.onBlast({ weapon, ...at });
+    this.fish = new Pets(map, this.world);
+    this.arena.onBlast = (weapon, at) => {
+      hooks.onBlast({ weapon, ...at });
+      const { projectile } = WEAPONS[weapon];
+      if (projectile?.effect === 'blast') this.fry(this.fish.blast(at, projectile.radius, this.tickCount));
+    };
     this.rounds = rules && new Match(rules);
     this.objective = rules && new Objective(rules.mode, map, this.world, this.rounds!.attackers);
     this.seats.set(0, this.createSeat(0, self.name, self.character));
@@ -156,6 +164,10 @@ export class HostSession implements Session {
 
   get flags(): Snapshot['flags'] {
     return this.objective?.flagsView(this.tickCount) ?? null;
+  }
+
+  get pets(): Snapshot['pets'] {
+    return this.fish.pack();
   }
 
   get members(): Member[] {
@@ -319,6 +331,7 @@ export class HostSession implements Session {
     }
     this.settle(this.arena.step(this.tickCount, this.fighters()));
     this.settle(this.wrath.step(this.tickCount, this.fighters()));
+    this.fish.step(this.tickCount, this.handlers());
     this.stepMatch();
     if (this.tickCount % SNAPSHOT_TICKS !== 0) return;
     const now = this.tickCount * TICK;
@@ -337,11 +350,20 @@ export class HostSession implements Session {
     if (returned || !this.rounds || this.rounds.respawns) this.spawn(seat);
   }
 
-  private stepMatch(): void {
-    if (!this.rounds) return;
-    const players = [...this.seats.values()].flatMap(({ state, member, combat, using }): Handler[] =>
+  private handlers(): Handler[] {
+    return [...this.seats.values()].flatMap(({ state, member, combat, using }): Handler[] =>
       state ? [{ id: member.id, team: member.team, alive: combat.health > 0, using, body: state }] : [],
     );
+  }
+
+  /** Peixe estourado não conta ponto, só faz splash. */
+  private fry(spots: readonly Point[]): void {
+    for (const at of spots) this.arena.announce(at, FISH_WEAPON, this.tickCount);
+  }
+
+  private stepMatch(): void {
+    if (!this.rounds) return;
+    const players = this.handlers();
     const blown = this.rounds.playing ? this.objective!.step(this.tickCount, players, this.rounds) : null;
     if (blown) this.blowBomb(blown);
     const event = this.rounds.step(this.tickCount, players, this.objective!.call(players));
@@ -415,6 +437,13 @@ export class HostSession implements Session {
       return;
     }
     const verdict = this.referee.judge(self, shot, shooter.seen, this.tickCount, this.fighters());
+    const { range, slot } = WEAPONS[shot.weapon];
+    shot.rays.forEach((ray, i) => {
+      const { x, y, z, surface } = verdict.shot.ends[i];
+      const limit = surface === 'air' ? range : Math.hypot(x - ray.x, y - ray.y, z - ray.z);
+      this.fry(this.fish.shoot(ray, limit, this.tickCount));
+    });
+    if (slot !== MELEE) this.fish.scare(shooter.state!, this.tickCount);
     this.arena.strike(self.id, shot, verdict.shot.ends, this.tickCount);
     this.show(verdict.shot);
     this.settle(verdict);
@@ -477,6 +506,7 @@ export class HostSession implements Session {
       wrath: this.wrath.view,
       match: this.match,
       flags: this.flags,
+      pets: this.pets,
       bomb: this.objective?.viewFor(seat.member.team, this.tickCount) ?? null,
       others: this.packOthers(id),
       shots: this.frame.shots.filter((shot) => shot.shooter !== id).map(packShot),

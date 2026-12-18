@@ -43,6 +43,8 @@ function connect(map = vila, { delay, jitter = 0, loss = 0 }: Network, guest: Lo
     },
     onKill: () => {},
   });
+  // Peixe solto é sorteio, e aqui tudo precisa repetir igual.
+  host['fish']['list'].length = 0;
   const member = host.addMember('visita');
   const errors: number[] = [];
   const client: ClientSession = new ClientSession(map, 1, 0, member.id, host.members, guest, { ...quiet, ...clientHooks }, (message: CommandMessage) => {

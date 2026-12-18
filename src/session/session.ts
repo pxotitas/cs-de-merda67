@@ -44,6 +44,7 @@ export interface Session {
   readonly bomb: Snapshot['bomb'];
   /** As duas do rouba-bandeira. */
   readonly flags: Snapshot['flags'];
+  readonly pets: Snapshot['pets'];
   /** Quanto do próximo tick já passou (0 a 1). */
   readonly alpha: number;
   /** Sobra de correção do host, que some aos poucos pra câmera não pular. */
