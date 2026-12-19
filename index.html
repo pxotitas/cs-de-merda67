@@ -228,12 +228,18 @@
       </section>
 
       <section id="arsenal" class="page" aria-label="arsenal" hidden>
-        <div id="weapons" class="panel"></div>
+        <div class="panel">
+          <div id="weapon-kinds" role="group" aria-label="tipo de arma"></div>
+          <div id="weapons"></div>
+        </div>
         <aside id="weapon-card" class="panel">
           <img alt="" />
           <h2></h2>
           <p></p>
           <dl></dl>
+          <h3>ordem da barra</h3>
+          <p>arraste um lugar em cima do outro pra trocar, ou clique nos dois.</p>
+          <div id="hotbar-order"></div>
           <button id="resume" type="button" class="solid">voltar pro jogo</button>
           <p id="arsenal-hint">dá pra trocar na hora até 15 segundos depois de nascer. passou disso, vale no próximo respawn.</p>
         </aside>

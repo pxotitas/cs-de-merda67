@@ -41,6 +41,7 @@ import { ObjectivePresenter, type Holder } from './objectivePresenter';
 import { lookThrough, Spectator } from './spectator';
 import { playStepSounds } from './stepSounds';
 import { Arsenal } from './ui/arsenal';
+import { HotbarForm } from './ui/hotbarForm';
 import { Blindness } from './ui/blindness';
 import { Chat } from './ui/chat';
 import { CombatFeedback } from './ui/combatFeedback';
@@ -118,6 +119,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const icons = stage.drawIcons();
   const hud = new Hud(icons.weapons);
   const arsenal = new Arsenal(icons.weapons);
+  const hotbar = new HotbarForm(icons.weapons, arsenal.loadout);
   const wardrobe = new Wardrobe(icons.characters);
   const scoreboard = new Scoreboard(icons.characters);
   const feedback = new CombatFeedback(icons.weapons);
@@ -504,7 +506,12 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   if (touch) touch.aimStays = () => currentWeapon(session.combat).zoom.length === 1;
   controls.onChat = (team) => chat.open(team);
   controls.onClick = (way) => spectator.next(way);
-  arsenal.onChange = (loadout) => session.arm(loadout);
+  arsenal.onChange = (loadout) => {
+    session.arm(loadout);
+    hotbar.show(loadout);
+  };
+  hotbar.onChange = (order) => (controls.order = hud.order = order);
+  hotbar.onChange(hotbar.order);
   stage.viewModel.wear(wardrobe.character);
   wardrobe.onChange = (character) => {
     stage.viewModel.wear(character);
@@ -534,6 +541,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     leaveRoom: closeRoom,
     reloadChoices() {
       arsenal.refresh();
+      hotbar.refresh();
       wardrobe.refresh();
       touch?.refresh();
       touchForm?.show();

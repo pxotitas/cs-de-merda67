@@ -6,12 +6,14 @@ const KEY = 'loadout';
 const GROUPS: readonly { title: string; kinds: readonly Weapon['kind'][] }[] = [
   { title: 'fuzis', kinds: ['fuzil'] },
   { title: 'submetralhadoras', kinds: ['submetralhadora'] },
-  { title: 'escopetas e snipers', kinds: ['escopeta', 'sniper'] },
-  { title: 'esquisitas', kinds: ['lançador', 'arco'] },
-  { title: 'secundária', kinds: ['pistola'] },
+  { title: 'escopetas', kinds: ['escopeta'] },
+  { title: 'snipers', kinds: ['sniper'] },
+  { title: 'lançadores', kinds: ['lançador'] },
+  { title: 'arcos', kinds: ['arco'] },
+  { title: 'pistolas', kinds: ['pistola'] },
   { title: 'corpo a corpo', kinds: ['faca'] },
-  { title: 'granada', kinds: ['granada'] },
-  { title: 'bugiganga', kinds: ['bugiganga'] },
+  { title: 'granadas', kinds: ['granada'] },
+  { title: 'bugigangas', kinds: ['bugiganga'] },
 ];
 
 /** Notas de 0 a 1 só pra comparar as armas entre si. */
@@ -41,19 +43,35 @@ export class Arsenal {
   loadout: Loadout;
   onChange: (loadout: Loadout) => void = () => {};
   private readonly list = find<HTMLElement>('#weapons');
+  private readonly tabs = find<HTMLElement>('#weapon-kinds');
   private readonly card = find<HTMLElement>('#weapon-card');
 
   constructor(private readonly icons: readonly string[]) {
     this.loadout = savedLoadout();
-    this.list.replaceChildren(...GROUPS.map(({ title, kinds }) => this.group(title, kinds)));
+    this.fill();
+  }
+
+  private fill(): void {
+    const groups = GROUPS.map(({ title, kinds }) => this.group(title, kinds));
+    this.list.replaceChildren(...groups);
+    const tabs = GROUPS.map(({ title }, i) => {
+      const tab = Object.assign(document.createElement('button'), { type: 'button', textContent: title });
+      tab.addEventListener('click', () => open(i));
+      return tab;
+    });
+    const open = (chosen: number) => {
+      tabs.forEach((tab, i) => (tab.ariaPressed = String(i === chosen)));
+      groups.forEach((group, i) => (group.hidden = i !== chosen));
+    };
+    this.tabs.replaceChildren(...tabs);
+    open(GROUPS.findIndex(({ kinds }) => kinds.includes(WEAPONS[this.loadout[0]].kind)));
     this.describe(this.loadout[0]);
   }
 
   /** Relê o que está salvo, depois que a conta trouxe outra escolha. */
   refresh(): void {
     this.loadout = savedLoadout();
-    this.list.replaceChildren(...GROUPS.map(({ title, kinds }) => this.group(title, kinds)));
-    this.describe(this.loadout[0]);
+    this.fill();
     this.onChange(this.loadout);
   }
 

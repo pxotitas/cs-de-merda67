@@ -3,6 +3,7 @@ import { quantizeAngle, quantizeYaw } from '../net/protocol';
 import type { LocalInput } from '../session/session';
 import type { Slot } from '../sim/weapons';
 import { ACTION_NAMES, defaultBindings, type Action, type Bindings } from './bindings';
+import { DEFAULT_ORDER, type HotbarOrder } from './hotbar';
 
 const MAX_PITCH = Math.PI / 2 - 0.02;
 const RADIANS_PER_PIXEL = 0.0022;
@@ -13,6 +14,8 @@ const SETTLE_MS = 120;
 const JUMP_BUFFER = 7;
 const AIM_TICKS = 4;
 const SLOTS: readonly Action[] = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5'];
+/** Teclas que vão direto num tipo de arma, sem ligar pra ordem da barra. */
+const DIRECT: readonly [Action, Slot][] = [['grenade', 3], ['gadget', 4]];
 /** Atalhos do navegador na busca rápida do Firefox: o jogo engole mesmo sem usar. */
 const SWALLOWED = new Set(['Slash', 'Quote']);
 
@@ -55,6 +58,7 @@ export class Controls implements LocalInput {
   private jumpTicks = 0;
   private slot: Slot = 0;
   private lastSlot: Slot = 1;
+  order: HotbarOrder = DEFAULT_ORDER;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.bind(defaultBindings());
@@ -191,7 +195,9 @@ export class Controls implements LocalInput {
 
   private takeSlot(): number {
     if (this.pressed.has('lastWeapon')) return this.lastSlot + 1;
-    return SLOTS.findIndex((action) => this.pressed.has(action)) + 1;
+    for (const [action, slot] of DIRECT) if (this.pressed.has(action)) return slot + 1;
+    const place = SLOTS.findIndex((action) => this.pressed.has(action));
+    return place < 0 ? 0 : this.order[place] + 1;
   }
 
   read(): ReturnType<LocalInput['read']> {

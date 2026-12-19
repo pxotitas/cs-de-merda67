@@ -1,3 +1,4 @@
+import { DEFAULT_ORDER, type HotbarOrder } from '../input/hotbar';
 import { currentWeapon, isVacant, ticksPerShot, type CombatState } from '../sim/combat';
 import { TICK_RATE, UNITS_PER_METER } from '../sim/config';
 import { isRiding } from '../sim/drive';
@@ -34,6 +35,7 @@ export class Hud {
   private readonly vitals = find<HTMLElement>('#vitals');
   private readonly pull = find<HTMLElement>('#pull');
   private readonly pullBar = find<HTMLElement>('#pull i');
+  order: HotbarOrder = DEFAULT_ORDER;
   private opens = true;
   private gap = 0;
   private shownGap = -1;
@@ -118,11 +120,12 @@ export class Hud {
     this.ammo.classList.toggle('low', combat.ammo[combat.slot] <= weapon.mag * LOW_AMMO);
 
     const left = combat.loadout.map((_, slot) => (slot >= FIRST_CONSUMABLE ? combat.ammo[slot] + combat.reserve[slot] : -1));
-    const loadout = `${combat.loadout.join()}:${combat.slot}:${left.join()}`;
+    const loadout = `${this.order.join()}:${combat.loadout.join()}:${combat.slot}:${left.join()}`;
     if (loadout === this.shownLoadout) return;
     this.shownLoadout = loadout;
     this.weaponName.animate({ transform: ['translateX(24px)', 'none'], opacity: [0, 1] }, { duration: 160, easing: 'steps(4)' });
-    this.slots.forEach((slot, i) => {
+    this.slots.forEach((slot, place) => {
+      const i = this.order[place];
       slot.hidden = isVacant(combat, i);
       slot.classList.toggle('on', i === combat.slot);
       slot.classList.toggle('spent', left[i] === 0);

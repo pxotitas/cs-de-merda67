@@ -3,7 +3,7 @@ import { loadText, onSave, saveText } from '../browser/storage';
 import type { AccountClient } from './client';
 
 /** O que acompanha a pessoa de um computador pro outro. */
-const SYNCED = ['settings', 'loadout', 'animal', 'keys', 'crosshair', 'touch'];
+const SYNCED = ['settings', 'loadout', 'animal', 'keys', 'hotbar', 'crosshair', 'touch'];
 /** Vídeo do celular não serve pro PC, nem o contrário: no toque, o que é do PC só passa de volta pra conta. */
 const OWN_HERE = new Set(isTouch ? ['settings'] : []);
 const SAVE_DELAY = 2000;
