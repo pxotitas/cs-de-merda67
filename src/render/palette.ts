@@ -10,6 +10,7 @@ const NAMED = {
   tela: '#5fd0e8', madeira: '#8a5a33', ferro: '#8d949c',
   'tinta vermelha': '#b8332c', 'tinta amarela': '#eeb21f', 'tinta azul': '#2f62b3', 'tinta branca': '#e7e4dc', 'tinta verde': '#4d7f3a',
   'verde-oliva': '#6f7440', chifre: '#c9b48a',
+  moletom: '#a3a8a6', 'moletom escuro': '#858a89', 'moletom claro': '#bcc1be', jeans: '#2c3040', couro: '#7b4a26', ouro: '#f2b632', 'azul escuro': '#26355e', vinho: '#5f1420',
 } as const;
 
 export type Color = keyof typeof NAMED;

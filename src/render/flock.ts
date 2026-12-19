@@ -2,25 +2,25 @@ import { dye, flat, hide, horn, plate, ring, square, tuft, type Knot } from './f
 import { arm, bandana, BODY_WOOL, ear, eye, face, fleece, HEAD_SIDE_WOOL, HEAD_WOOL, leg, limbs, purpleSheep, SIDE_WOOL, skull, wool } from './sheep';
 import { both, type Prop, type Vec } from './prop';
 
-const sides = (make: (s: number) => Vec[]): Vec[] => [-1, 1].flatMap(make);
-const teamed = (props: readonly Prop[]): Prop[] => props.map((prop) => ({ ...prop, team: true }));
+export const sides = (make: (s: number) => Vec[]): Vec[] => [-1, 1].flatMap(make);
+export const teamed = (props: readonly Prop[]): Prop[] => props.map((prop) => ({ ...prop, team: true }));
 
 /** Tronco de pelo curto, dos bodes e cabritos. */
-const TRUNK: readonly Vec[] = [...ring(8, -0.1, 0.2, 0, 0.02), ...ring(8, 0.12, 0.27, 0, 0.02), ...ring(8, 0.42, 0.28, 0, 0.02), ...ring(8, 0.6, 0.16)];
-const tail = (): Prop => hide('torso', 'pelo', [[-0.06, 0.12, 0.26], [0.06, 0.12, 0.26], [0, 0.02, 0.25], [-0.05, 0.3, 0.38], [0.05, 0.3, 0.38], [0, 0.26, 0.42]]);
+export const TRUNK: readonly Vec[] = [...ring(8, -0.1, 0.2, 0, 0.02), ...ring(8, 0.12, 0.27, 0, 0.02), ...ring(8, 0.42, 0.28, 0, 0.02), ...ring(8, 0.6, 0.16)];
+export const tail = (): Prop => hide('torso', 'pelo', [[-0.06, 0.12, 0.26], [0.06, 0.12, 0.26], [0, 0.02, 0.25], [-0.05, 0.3, 0.38], [0.05, 0.3, 0.38], [0, 0.26, 0.42]]);
 
 /** Topete entre os chifres. */
-const forelock = (): Prop => hide('head', 'lã', [...sides((s): Vec[] => [[s * 0.15, 0.39, 0.02], [s * 0.1, 0.49, 0.02], [s * 0.1, 0.47, -0.17], [s * 0.06, 0.33, -0.325]]), [0, 0.4, 0.13], [0, 0.27, -0.33]]);
-const beard = (length: number): Prop => hide('head', 'lã', [...sides((s): Vec[] => [[s * 0.07, -0.0, -0.4], [s * 0.08, -0.01, -0.22], [s * 0.04, -length * 0.6, -0.39]]), [0, -length, -0.4], [0, -length * 0.7, -0.3]]);
+export const forelock = (): Prop => hide('head', 'lã', [...sides((s): Vec[] => [[s * 0.15, 0.39, 0.02], [s * 0.1, 0.49, 0.02], [s * 0.1, 0.47, -0.17], [s * 0.06, 0.33, -0.325]]), [0, 0.4, 0.13], [0, 0.27, -0.33]]);
+export const beard = (length: number): Prop => hide('head', 'lã', [...sides((s): Vec[] => [[s * 0.07, -0.0, -0.4], [s * 0.08, -0.01, -0.22], [s * 0.04, -length * 0.6, -0.39]]), [0, -length, -0.4], [0, -length * 0.7, -0.3]]);
 
 /** Cabeça de quem não tem lã: nuca coberta, chifre, orelha e olho. */
-const bareHead = (lids?: Parameters<typeof face>[0]): Prop[] => [...face(lids), hide('head', 'pelo', [...sides((s): Vec[] => [[s * 0.15, 0.4, -0.1], [s * 0.15, 0.3, 0.12], [s * 0.1, 0.1, 0.12]]), [0, 0.42, 0.1]])];
+export const bareHead = (lids?: Parameters<typeof face>[0]): Prop[] => [...face(lids), hide('head', 'pelo', [...sides((s): Vec[] => [[s * 0.15, 0.4, -0.1], [s * 0.15, 0.3, 0.12], [s * 0.1, 0.1, 0.12]]), [0, 0.42, 0.1]])];
 
-const horns = (path: (s: number) => Knot[]): Prop[] => both((s) => [horn('head', 'chifre', path(s))]);
+export const horns = (path: (s: number) => Knot[]): Prop[] => both((s) => [horn('head', 'chifre', path(s))]);
 
 /** Concha do carneiro: sai do alto da cabeça e dá uma volta em torno da orelha. */
 const CURL_TURNS = 8;
-const curl = (s: number): Knot[] =>
+export const curl = (s: number): Knot[] =>
   Array.from({ length: CURL_TURNS + 1 }, (_, i): Knot => {
     const t = i / CURL_TURNS;
     const angle = 1.9 - t * 5.4;
@@ -75,10 +75,10 @@ const halfRobot = (): Prop[] => {
 /** O chifre ocupa o lugar da orelha. */
 const ram = (): Prop[] => [...fleece(), ...bandana(), ...skull(), ...both((s) => eye(s, 'bravo')), ...wool('head', HEAD_WOOL, []), ...horns(curl), ...limbs()];
 
-const goatHorns = (s: number): Knot[] => [[s * 0.08, 0.38, -0.12, 0.06], [s * 0.1, 0.55, -0.07, 0.052], [s * 0.14, 0.7, 0.02, 0.04], [s * 0.18, 0.8, 0.15, 0.024], [s * 0.2, 0.84, 0.25, 0]];
+export const goatHorns = (s: number): Knot[] => [[s * 0.08, 0.38, -0.12, 0.06], [s * 0.1, 0.55, -0.07, 0.052], [s * 0.14, 0.7, 0.02, 0.04], [s * 0.18, 0.8, 0.15, 0.024], [s * 0.2, 0.84, 0.25, 0]];
 const goat = (): Prop[] => dye([hide('torso', 'lã', TRUNK), tail(), ...bandana(), ...bareHead(), forelock(), beard(0.28), ...horns(goatHorns), ...limbs()], 'grisalha');
 
-const kidHorns = (s: number): Knot[] => [[s * 0.07, 0.4, -0.1, 0.045], [s * 0.085, 0.5, -0.08, 0.032], [s * 0.095, 0.57, -0.05, 0]];
+export const kidHorns = (s: number): Knot[] => [[s * 0.07, 0.4, -0.1, 0.045], [s * 0.085, 0.5, -0.08, 0.032], [s * 0.095, 0.57, -0.05, 0]];
 const kid = (): Prop[] => dye([hide('torso', 'lã', TRUNK), tail(), ...bandana(), ...bareHead('nenhuma'), forelock(), ...horns(kidHorns), ...limbs()], 'clara');
 
 /** Paletó, camisa e a gravata na cor do time. */
@@ -110,8 +110,8 @@ const ninja = (): Prop[] => dye([
   ...limbs('preto'),
 ], 'escura');
 
-/** Ovelhas e parentes. Todas usam o mesmo corpo e o mesmo lugar de acertar. */
-export const FLOCK_LOOKS = {
+/** Os primeiros da lista. A segunda leva está em costumes.ts, e characterLooks.ts junta tudo. */
+export const FIRST_FLOCK = {
   'ovelha roxa': purpleSheep,
   'ovelha soldado': soldier,
   'ovelha emo': emo,

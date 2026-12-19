@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BONES } from '../src/render/bones';
 import { BODY, characterGeometry } from '../src/render/characterModel';
-import { FLOCK_LOOKS } from '../src/render/flock';
+import { FLOCK_LOOKS } from '../src/render/characterLooks';
 import { KNEE } from '../src/render/sheep';
 import { CHARACTERS } from '../src/sim/characters';
 import { PLAYER } from '../src/sim/config';

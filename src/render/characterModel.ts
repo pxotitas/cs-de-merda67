@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry } from 'three';
 import type { Team } from '../map/types';
 import { CHARACTERS } from '../sim/characters';
 import { BONES } from './bones';
-import { FLOCK_LOOKS } from './flock';
+import { FLOCK_LOOKS } from './characterLooks';
 import { COAT_NAMES, type Coat } from './fur';
 import type { Prop } from './prop';
 import { SUN_DIRECTION } from './sun';
