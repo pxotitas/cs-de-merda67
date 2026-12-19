@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { Arena } from '../src/combat/arena';
 import { History } from '../src/combat/history';
 import { Referee, type Fighter } from '../src/combat/referee';
-import { isBreakable, stuffAt } from '../src/map/breaks';
+import { MAPS } from '../src/map';
+import { breakablesOf, isBreakable, stuffAt } from '../src/map/breaks';
+import { house } from '../src/map/buildings';
 import { weaken } from '../src/map/fragile';
 import type { Piece } from '../src/pieces';
 import type { GameMap } from '../src/map/types';
@@ -211,5 +213,35 @@ describe('partida', () => {
   it('regras tortas viram o padrão', () => {
     expect(cleanRules(null)).toEqual(DEFAULT_RULES);
     expect(cleanRules({ rounds: 999, minutes: -3, mode: 'x' })).toEqual({ ...DEFAULT_RULES, rounds: 15 });
+  });
+});
+
+describe('janela de casa', () => {
+  const home = weaken(house({ at: [0, 0], size: [9, 9], wall: 'plaster', south: 'window', roof: 'flat' }), []);
+  const map: GameMap = { ...vila, pieces: home };
+  const isPane = (piece: Piece) => piece.kind === 'fragile' && piece.look === 'vidro';
+
+  it('o vidro n\u00e3o fica firme s\u00f3 porque a parede de cima se apoia nele', () => {
+    const panes = home.filter(isPane);
+    expect(panes).toHaveLength(1);
+    expect(panes.every(isBreakable)).toBe(true);
+  });
+
+  it('um tiro de fora quebra o vidro da janela', () => {
+    const world = createWorld(map);
+    const arena = new Arena(map, world, new Referee(world));
+    const ray = { x: 0, y: 1.7, z: 8, dx: 0, dy: 0, dz: -1 };
+    const { end } = traceShot(world, ray, 50, []);
+    expect(end.surface).toBe('wall');
+    arena.strike(1, { weapon: weaponIndex('cabuloso'), heavy: false, power: 1, rays: [ray] }, [end], 1);
+    arena.step(2, []);
+    expect(arena.pack().broken).toEqual([breakablesOf(map).findIndex(isPane)]);
+  });
+
+  it('nenhuma janela de vidro dos mapas fica firme', () => {
+    for (const each of MAPS) {
+      const panes = each.pieces.filter(isPane);
+      expect(panes.every(isBreakable), each.name).toBe(true);
+    }
   });
 });

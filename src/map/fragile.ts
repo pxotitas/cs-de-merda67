@@ -11,6 +11,8 @@ const SNACK_TOUCH = 0.3;
 export function weaken(pieces: readonly Piece[], snacks: readonly Snack[]): Piece[] {
   const bodies = pieces.map(collidersOf);
   return pieces.map((piece, i) => {
+    // vidro de janela nunca fica firme: a parede de cima faz parte da casa e se aguenta sozinha.
+    if (piece.kind === 'fragile' && piece.look === 'vidro') return piece;
     const size = piece.kind === 'crate' ? (piece.size ?? 1) : 0;
     if (piece.kind === 'crate' ? size > LARGEST : !isBreakable(piece)) return piece;
     const holds = bodies[i].some((top) => {
