@@ -161,11 +161,11 @@ export const PETS = {
 };
 
 /** Vida do que quebra sem explodir. */
-export const FRAGILE = { caixote: 60, vidro: 1, vaso: 12, cadeira: 30, mesinha: 45, mesa: 90, banco: 80, neve: 70, abobora: 25, presente: 20, privada: 60 };
+export const FRAGILE = { caixote: 50, vidro: 1, vaso: 12, cadeira: 26, mesinha: 45, mesa: 80, banco: 80, neve: 70, abobora: 25, presente: 20, privada: 54 };
 
 /** Barris: levam tiro, explodem e às vezes soltam alguma coisa. */
 export const BARREL = {
-  health: 34,
+  health: 26,
   /** Ticks até o barril do lado explodir junto. */
   chain: 7,
   backTicks: 40 * TICK_RATE,

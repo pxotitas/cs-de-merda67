@@ -87,6 +87,7 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] 5.8 tiro no formato real de todas as peças, e pedra, pinheiro e boneco de neve com colisão mais justa
 - [x] 5.9 ping: canal sem reenvio, binário, 60 envios por segundo e atraso que acompanha a rede
 - [x] 5.10 volume por grupo de som nas opções
+- [x] 5.11 automáticas mais fracas, com recuo que sobe e uma pausa no fim da rajada. os números (`burst`, `rest`, `kick`) tão em `src/sim/weapons.ts`. *falta:* sentir jogando em grupo
 - [ ] servidor intermediário (TURN) no brasil. quem não conecta direto passa pelos eua ou europa. precisa de conta num serviço e de uma função no supabase que entregue a senha temporária
 - [ ] medir o ping com amigos em internets diferentes, antes e depois
 - [ ] ouvir os sons de quebrar e acertar o volume

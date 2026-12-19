@@ -53,6 +53,29 @@ describe('gatilho', () => {
     expect(c.ammo[0] + c.reserve[0]).toBe(0);
   });
 
+  it.each(['cabuloso', 'quatro-queijos', 'pao-duro', 'zarolho', 'vespa', 'costureira', 'tijolao'])('%s sobe enquanto atira e esquenta no fim da rajada', (id) => {
+    const weapon = WEAPONS[weaponIndex(id)];
+    const c = createCombat(armed(id));
+    hold(c, {}, 1);
+    const rhythm = 60 / weapon.rpm;
+    hold(c, { fire: true }, rhythm * 2);
+    const early = c.kickPitch;
+    hold(c, { fire: true }, rhythm * (weapon.burst - 3));
+    expect(c.kickPitch).toBeGreaterThan(early * 1.5);
+    while (c.spray > 0) hold(c, { fire: true }, TICK);
+    expect(hold(c, { fire: true }, weapon.rest - TICK * 2)).toBe(0);
+    expect(hold(c, { fire: true }, rhythm + TICK * 2)).toBeGreaterThan(0);
+  });
+
+  it('atirar de pouquinho não esquenta', () => {
+    const c = createCombat(armed('cabuloso'));
+    hold(c, {}, 1);
+    for (let i = 0; i < 6; i++) {
+      expect(hold(c, { fire: true }, 0.3)).toBe(3);
+      hold(c, {}, 0.4);
+    }
+  });
+
   it('faca descansa entre os golpes, e trocar de arma não pula o descanso', () => {
     const c = createCombat(DEFAULT_LOADOUT);
     hold(c, { slot: 3 }, TICK);
@@ -176,12 +199,12 @@ describe('juiz', () => {
     return { shooter, victim, shoot };
   }
 
-  it('cabuloso mata com um tiro na cabeça, três no peito colado e quatro de longe', () => {
+  it('cabuloso mata com um tiro na cabeça, quatro no peito de perto e cinco de longe', () => {
     expect(duel('cabuloso', 10, 'head').shoot().kills).toHaveLength(1);
     const close = duel('cabuloso', 2, 'chest');
-    expect([1, 2, 3].map(() => close.shoot().kills.length)).toEqual([0, 0, 1]);
-    const far = duel('cabuloso', 12, 'chest');
-    expect([1, 2, 3, 4].map(() => far.shoot().kills.length)).toEqual([0, 0, 0, 1]);
+    expect([1, 2, 3, 4].map(() => close.shoot().kills.length)).toEqual([0, 0, 0, 1]);
+    const far = duel('cabuloso', 30, 'chest');
+    expect([1, 2, 3, 4, 5].map(() => far.shoot().kills.length)).toEqual([0, 0, 0, 0, 1]);
   });
 
   it('a sniper pesada resolve no peito, a leve não', () => {

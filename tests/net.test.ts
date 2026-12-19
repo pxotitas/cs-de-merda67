@@ -202,7 +202,7 @@ describe('tiro pela rede', () => {
 
   it('a arma prevista no cliente é igual à do host', () => {
     const { host, client, member, run } = connect(vila, { delay: 0.05 }, keys({ fire: true }));
-    run(8);
+    run(10);
     const real = host['seats'].get(member.id)!.combat;
     expect(client.combat.shots).toBeGreaterThan(30);
     expect(Math.abs(client.combat.shots - real.shots)).toBeLessThanOrEqual(3);

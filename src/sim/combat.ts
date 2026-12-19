@@ -122,6 +122,10 @@ function fire(c: CombatState, p: PlayerState, input: PlayerInput, pitch: number,
     c.kickPitch += weapon.kick * (1 + Math.min(c.spray, 10) * 0.06);
     c.kickYaw += weapon.sway * Math.sin(c.spray * 0.75) * Math.min(1, 0.3 + c.spray * 0.12);
     c.spray++;
+    if (weapon.burst > 0 && c.spray >= weapon.burst) {
+      c.wait = ticks(weapon.rest);
+      c.spray = 0;
+    }
     if (weapon.zoom.length > 1) c.zoom = 0;
   }
   return { weapon: c.loadout[c.slot], heavy, rays, power };
