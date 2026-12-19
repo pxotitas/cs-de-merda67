@@ -93,6 +93,7 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] 5.13 bots que patrulham, atacam, cercam, se escondem e se curam, em quatro níveis. *falta:* acertar a dificuldade jogando
 - [x] 5.14 quem volta no meio da partida nasce num de uns 28 cantos do mapa, longe e fora da vista de inimigo (`src/map/hideouts.ts`). *falta:* jogar e ver se algum canto é ruim
 - [x] 5.15 carro da favela e da cidade dá pra dirigir: atropela, quebra o que quebra e volta pra vaga se largarem longe (`src/sim/drive.ts` e `src/combat/garage.ts`). *falta:* sentir o peso dele jogando, e carona
+- [x] 5.16 mapas `pista` (autódromo com oito carros) e `backrooms`, onde um zelador caça quem faz barulho (`src/combat/janitor.ts`). *falta:* ver jogando se ele tá justo
 - [x] 5.17 modo kart: dez pistas, sete itens, derrapagem com turbo, HUD próprio e sete bots pra quem corre sozinho (leia `docs/KART.md`). *falta:* sentir a direção, a força dos itens e testar no celular
 - [ ] bots de kart dentro das salas, pra completar o grid
 - [ ] bots dentro das salas, se o grupo quiser completar time

@@ -14,6 +14,7 @@ const STREAK_SHOWN = 2200;
 const SHEEP_EVERY = 5;
 const STREAK_TITLES = ['', '', 'dupla!', 'tripla!', 'quadra!', 'chacina!', 'tá possuído!'];
 
+const JANITOR_WEAPON = weaponIndex('zelador');
 const SKY_WEAPON = weaponIndex('ceu');
 const BOMB_WEAPON = weaponIndex('bombona');
 
@@ -92,7 +93,7 @@ export class CombatFeedback {
     this.diedAt = performance.now();
     this.deathTitle.textContent = 'morreu';
     const name = members.find((m) => m.id === killer)?.name;
-    this.deathText.textContent = weapon === BOMB_WEAPON ? 'ficou perto demais da bombona' : weapon === SKY_WEAPON ? 'não se atira em quem ilumina os outros' : killer === selfId ? 'parabéns, foi você mesmo' : name ? `${name} te pegou${head ? ' na cabeça' : ''}` : 'foi um acidente';
+    this.deathText.textContent = weapon === BOMB_WEAPON ? 'ficou perto demais da bombona' : weapon === JANITOR_WEAPON ? 'o zelador te achou' : weapon === SKY_WEAPON ? 'não se atira em quem ilumina os outros' : killer === selfId ? 'parabéns, foi você mesmo' : name ? `${name} te pegou${head ? ' na cabeça' : ''}` : 'foi um acidente';
     this.deathIcon.src = this.icons[weapon];
   }
 

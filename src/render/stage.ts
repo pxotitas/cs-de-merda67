@@ -15,6 +15,7 @@ import { Blasts } from './blasts';
 import { FlagMeshes } from './flagMeshes';
 import { ObjectiveMeshes } from './objectiveMeshes';
 import { PetMeshes } from './petMeshes';
+import { JanitorMesh } from './janitorMesh';
 import { RaceMeshes } from './raceMeshes';
 import { RideMeshes } from './rideMeshes';
 import { SnackMeshes } from './snacks';
@@ -41,6 +42,7 @@ export class Stage {
   readonly pets: PetMeshes;
   readonly rides: RideMeshes;
   readonly race: RaceMeshes;
+  readonly janitor: JanitorMesh;
   readonly blasts = new Blasts();
   viewport: Viewport;
   private readonly scene = new Scene();
@@ -85,9 +87,10 @@ export class Stage {
     this.pets = new PetMeshes(this.materials.solid);
     this.rides = new RideMeshes(this.materials.solid);
     this.race = new RaceMeshes(this.materials.solid);
+    this.janitor = new JanitorMesh(this.materials.solid);
     this.flags = new FlagMeshes(this.materials.solid);
     this.backdrop.setStickers(assets.sun, assets.moon);
-    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.objective.group, this.flags.group, this.pets.group, this.rides.group, this.race.group, this.blasts.group, this.avatars.group, this.effects.group, this.beam.group);
+    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.objective.group, this.flags.group, this.pets.group, this.rides.group, this.race.group, this.janitor.group, this.blasts.group, this.avatars.group, this.effects.group, this.beam.group);
     this.scene.fog = this.fog;
     this.viewport = this.resize();
   }

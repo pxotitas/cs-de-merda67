@@ -31,6 +31,7 @@ import { PLAYER } from './sim/config';
 import type { World } from './sim/types';
 import { createSolo } from './session/solo';
 import { canSee } from './sight';
+import { Horror } from './horror';
 import { RacePresenter } from './racePresenter';
 import { createSoloRace } from './session/soloRace';
 import { DriverPresenter } from './driverPresenter';
@@ -127,6 +128,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const objective = new ObjectivePresenter(stage, audio);
   const sitHint = new SitHint();
   const driver = new DriverPresenter(stage, audio);
+  const horror = new Horror(stage, audio);
   const race = new RacePresenter(stage, audio, icons.items);
   const antialiasAtStart = settings.antialias;
 
@@ -220,6 +222,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const own = ownBody();
     driver.update([...others, own], own, session.world, dt);
     race.update(session, [...others, own], dt);
+    horror.update(session.janitor, session.map.haunted === true, dt);
     stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt, session.world.spots, peeking && shown !== 'volante' ? outOfSight(eye, forward) : undefined, (id) => stage.rides.leanOf(id));
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
@@ -430,8 +433,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       session.enter();
       autoScale.restart();
     } else {
-      audio.setSteps(false);
-      audio.setEngines(null, null, false);
+      audio.hush();
       chat.close();
       setScreenPlaying(false);
     }

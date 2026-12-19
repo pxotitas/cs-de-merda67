@@ -19,7 +19,7 @@ a licença pede que versões modificadas dessas texturas continuem em CC BY-SA 4
 
 ## personagens
 
-as texturas `wallpaper`, `carpet`, `ceiling_tile`, `lamp_panel`, `lava` e `checker` são nossas, desenhadas por `scripts/paint_own.py`. os karts e os itens também (`kartModel.ts` e `itemModels.ts`), e o motor é feito na hora pelo navegador.
+as texturas `wallpaper`, `carpet`, `ceiling_tile`, `lamp_panel`, `lava` e `checker` são nossas, desenhadas por `scripts/paint_own.py`. os karts, os itens e o zelador também (`kartModel.ts`, `itemModels.ts` e `janitorMesh.ts`), e o motor e o zumbido de lâmpada são feitos na hora pelo navegador.
 
 nossos: as ovelhas e os bodes ficam em `src/render/sheep.ts` e `flock.ts`, e os peixes de tênis em `fish.ts`. a pelagem é a textura de reboco do mapa, tingida em `fur.ts`.
 
