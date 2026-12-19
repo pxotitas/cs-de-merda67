@@ -22,12 +22,15 @@ os dois usam a mesma direção, em `src/sim/drive.ts`. quem dirige continua send
 | `src/kart/pilot.ts` | os bots |
 | `src/racePresenter.ts`, `src/ui/raceHud.ts` | som e tela |
 
+o volante não pula pra tecla: `PlayerState.wheel` persegue ela (`WHEEL`). virando muito em velocidade, a traseira solta sozinha (`looseGrip`), sem botão e sem turbo.
+
 segurar o pulo numa curva derrapa, e soltar depois de um tempo dá turbo. os números ficam em `KART_HANDLING` e `KART_RULES`.
 
 ## pista nova
 
-1. copie um arquivo de `src/kart/tracks/` e mude os `points`: `[x, z]` ou `[x, z, altura]`. ela fecha sozinha, e a largada fica no primeiro ponto.
+1. copie um arquivo de `src/kart/tracks/` e mude os `points`: `[x, z]` ou `[x, z, altura]`. ela fecha sozinha, e a largada fica no primeiro ponto. o desenho sai com o dobro do tamanho (`STRETCH`, em `src/kart/circuit.ts`), e as peças com lugar certo acompanham.
 2. `pads`, `jumps` e `boxes` usam a fração da volta: 0 é a largada, 0.5 é o meio.
-3. coloque na lista de `src/kart/tracks/index.ts`. as fotos do menu são `public/maps/<id>.webp` (1280x720) e `<id>-mini.webp` (320x180).
-4. rode `npm test`: `tests/tracks.test.ts` confere curva fechada demais, trecho em cima de trecho, e se um bot completa a volta.
-5. mudou traçado ou direção? aumente `PROTOCOL_VERSION`.
+3. coloque a música em `public/music/<id>.mp3` e na tabela de `docs/CREDITOS.md`.
+4. coloque na lista de `src/kart/tracks/index.ts`. as fotos do menu são `public/maps/<id>.webp` (1280x720) e `<id>-mini.webp` (320x180).
+5. rode `npm test`: `tests/tracks.test.ts` confere curva fechada demais, trecho em cima de trecho, e se um bot completa a volta.
+6. mudou traçado ou direção? aumente `PROTOCOL_VERSION`.

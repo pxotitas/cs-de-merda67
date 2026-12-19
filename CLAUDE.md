@@ -43,7 +43,7 @@ src/input/      teclado, mouse, toque e teclas customizáveis
 src/audio/      sons
 src/ui/         menu, sala, arsenal, opções, HUD, radar e painel do F3
 supabase/       banco e função de cadastro das contas
-scripts/        pintura das texturas de 64 px e conversão dos modelos do Kenney
+scripts/        pintura das texturas de 64 px, modelos do Kenney, efeitos sonoros e músicas
 tests/          testes de sim, tiro, mapa, peças, modos e rede
 public/         texturas e sons
 ```
@@ -107,6 +107,8 @@ public/         texturas e sons
 - o navegador recusa travar o mouse por cerca de 1 segundo depois do esc. o menu já avisa.
 - som só toca depois de um clique (`audio.unlock()`).
 - sombra, fundo e faces escondidas são calculados uma vez, em `Stage.setMap`. parede que abre ou quebra precisa ficar fora da malha do mapa.
+- som da partida sai pelos grupos de `src/audio/mix.ts`, que ficam mudos no menu inicial. o grupo `menu` é o único que toca lá, então não use `ui_*` pra coisa que acontece na partida.
+- mapa novo precisa de música em `public/music/<id>.mp3`. os efeitos saem de `scripts/build_sounds.py`, com a receita de cada um.
 - escadas têm collider de rampa lisa, de propósito, pra câmera não tremer.
 - sem GPU (container, CI) o jogo roda a poucos fps. isso não mede desempenho real.
 

@@ -19,7 +19,7 @@ a licença pede que versões modificadas dessas texturas continuem em CC BY-SA 4
 
 ## personagens
 
-as texturas `wallpaper`, `carpet`, `ceiling_tile`, `lamp_panel`, `lava` e `checker` são nossas, desenhadas por `scripts/paint_own.py`. os karts, os itens e o zelador também (`kartModel.ts`, `itemModels.ts` e `janitorMesh.ts`), e o motor e o zumbido de lâmpada são feitos na hora pelo navegador.
+as texturas `wallpaper`, `carpet`, `ceiling_tile`, `lamp_panel`, `lava` e `checker` são nossas, desenhadas por `scripts/paint_own.py`. os karts e os itens também (`kartModel.ts` e `itemModels.ts`), e o zumbido de lâmpada é feito na hora pelo navegador.
 
 nossos: as ovelhas e os bodes ficam em `src/render/sheep.ts` e `flock.ts`, e os peixes de tênis em `fish.ts`. a pelagem é a textura de reboco do mapa, tingida em `fur.ts`.
 
@@ -47,30 +47,57 @@ carros, comidas, lápides, neve, canhão, móveis e enfeites são de [Kenney](ht
 
 ## sons (`public/sounds`)
 
-os da tabela são de [Kenney](https://kenney.nl), em CC0, convertidos pra MP3. os outros (tiros, faca, recarga, acertos, impacto, passo e a ira do céu) foram sintetizados pra este projeto, em MIT.
+tudo em CC0, cortado, misturado e igualado de volume por `scripts/build_sounds.py`, que diz de qual arquivo saiu cada um.
 
 | arquivos | origem |
 |---|---|
-| `death`, `hit`, `jump`, `land`, `steps`, `weapon_change` | [Starter Kit FPS](https://github.com/KenneyNL/Starter-Kit-FPS) |
-| `ambience`, `click` | [Starter Kit City Builder](https://github.com/KenneyNL/Starter-Kit-City-Builder) |
-| `ui_*` | [Interface Sounds](https://kenney.nl/assets/interface-sounds) |
-| `voice_*` | [Voiceover Pack: Fighter](https://kenney.nl/assets/voiceover-pack-fighter) e [Voiceover Pack](https://kenney.nl/assets/voiceover-pack) |
-| `eat`, `bow`, `pickup`, `throw` | [RPG Audio](https://kenney.nl/assets/rpg-audio) |
-| `explosion`, `rocket` | [Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds) |
-| `flashbang`, `launcher` | Interface Sounds |
-| `round_*`, `match_over` | [Music Jingles](https://kenney.nl/assets/music-jingles) |
+| tiros, recarga, clique seco e troca de arma | [Free Firearm Sound Library](https://github.com/buddingmonkey/FreeFirearmsSFXLibrary), gravações de armas de verdade por Ben Jaszczak. o corpo grave dos tiros é sintetizado |
+| explosão, rojão, lançador, choque e pegar arma | Warfork |
+| acertos, passos, quedas, muro e caixa de item | [Impact Sounds](https://kenney.nl/assets/impact-sounds), do Kenney |
+| vinhetas de round e partida | [Music Jingles](https://kenney.nl/assets/music-jingles), do Kenney |
+| roupa, página virando e interruptor | RPG Audio e UI Audio, do Kenney |
+| quebrar, sino, gongo, mola, trovão, mordida, rugido e grito | pacotes CC0 do [rubberduck](https://opengameart.org/users/rubberduck), no OpenGameArt |
+| apito de êmbolo e golpe no ar | pacotes "Slide Whistle" e "Organic Wooshes", da coleção lavender.pet |
+| `kart_go` | [Retro Arcade Sounds Pack](http://www.themotionmonkey.co.uk/free-resources/retro-arcade-sounds/), de The Motion Monkey |
+| `motor_car`, `motor_kart`, `skid` e a batida do `kart_spin` | [Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing), do Kenney. a derrapagem é do Landeplage |
+| `nextbot` | um pedaço de Goofy_theme, de G_P, acelerado e estourado |
+| `ambience` | [Starter Kit City Builder](https://github.com/KenneyNL/Starter-Kit-City-Builder), do Kenney |
 
-os de quebrar vêm do [Minetest Game](https://github.com/luanti-org/minetest_game), misturados e com o tom mudado:
+os pacotes foram baixados da coleção [free-sfx-library](https://github.com/Robj1925/free-sfx-library), que guarda a licença de cada um. apitos, bipes e avisos (`kart_beep`, `kart_lap`, `bomb_beep`, `ui_ask` e parecidos) e o `night` (grilos) foram sintetizados pra este projeto, em MIT.
 
-| arquivo | feito com sons do Freesound |
-|---|---|
-| `break_glass` | [cmusounddesign 71947](https://freesound.org/people/cmusounddesign/sounds/71947/) e [Tomlija 97669](https://freesound.org/people/Tomlija/sounds/97669/), CC BY 3.0 |
-| `break_clay` | [lsprice 88808](https://freesound.org/people/lsprice/sounds/88808/) e [Benboncan 71823](https://freesound.org/people/Benboncan/sounds/71823/), CC BY 3.0; [lolamadeus 179341](https://freesound.org/people/lolamadeus/sounds/179341/), CC0 |
-| `break_wood` | [HerbertBoland 33206](https://freesound.org/people/HerbertBoland/sounds/33206/), CC BY 3.0; [Sheyvan 476113](https://freesound.org/people/Sheyvan/sounds/476113/), CC0 |
-| `break_plastic` | HerbertBoland 33206, CC BY 3.0 |
-| `break_snow` | [Ryding 94337](https://freesound.org/people/Ryding/sounds/94337/), CC0 |
+## músicas (`public/music`)
 
-sintetizados pra este projeto: `night` (grilos), `radio` (a batida do boteco da favela), `smoke` e `spring`.
+uma por mapa, com o nome do mapa. todas em CC0, do [OpenGameArt](https://opengameart.org), pegas do espelho [zuujis-cc0](https://github.com/zuujis-cc0) e preparadas por `scripts/build_music.py`.
+
+| mapa | música | autor |
+|---|---|---|
+| `backrooms` | [PS2 horror / mystery ambient theme](https://opengameart.org/content/ps2-horror-mystery-ambient-theme) | Tarush Singhal |
+| `biblioteca` | [Relaxing Lo-Fi Songs (Low Under the Stars)](https://opengameart.org/content/relaxing-lo-fi-songs) | pickentcode |
+| `castelo` | [Castle Stage](https://opengameart.org/content/castle-stage) | MintoDog |
+| `cemiterio` | [Haunted Track](https://opengameart.org/content/haunted-track) | Gena Sealov |
+| `cidade` | [Cool City](https://opengameart.org/content/cool-city) | MintoDog |
+| `deserto` | [Osiris Tomb](https://opengameart.org/content/osiris-tomb) | Bobjt |
+| `estadio` | [Fast Cheerful punk rock lo-fi](https://opengameart.org/content/fast-cheerful-punk-rock-lo-fi) | annandistance |
+| `labirinto` | [The Arplands](https://opengameart.org/content/the-arplands) | LordZintick |
+| `navio` | [Ghost Beach Spicy](https://opengameart.org/content/ghost-beach-spicy) | Pro Sensory |
+| `neve` | [Snow Theme](https://opengameart.org/content/snow-theme) | CleytonKauffman |
+| `pista` | [Virtual Rush](https://opengameart.org/content/virtual-rush) | vitalezzz |
+| `praia` | [Beach Stage](https://opengameart.org/content/beach-stage) | MintoDog |
+| `rampas` | [Trance Adventure](https://opengameart.org/content/trance-adventure) | MintoDog |
+| `telhados` | [Urban Theme](https://opengameart.org/content/urban-theme) | MintoDog |
+| `torres` | [160BPM Electronic Loop](https://opengameart.org/content/160bpm-electronic-loop) | RUOK |
+| `vila` | [Banjo_something](https://opengameart.org/content/banjosomething) | G_P |
+| `kart-churrasqueira` | [A Flawless Getaway](https://opengameart.org/content/a-flawless-getaway) | vitalezzz |
+| `kart-corredor` | [Hallway](https://opengameart.org/content/hallway) | thenewkgb |
+| `kart-cova-rasa` | [Spooky loop](https://opengameart.org/content/spooky-loop-bomba32-wipicks-vs-stumpystrust) | glitchart, wipicks e StumpyStrust |
+| `kart-curral` | [Goofy_theme](https://opengameart.org/content/goofytheme) | G_P |
+| `kart-fosso` | [Bravery Run](https://opengameart.org/content/bravery-run) | MintoDog |
+| `kart-geada` | [Snow Stage](https://opengameart.org/content/snow-stage) | MintoDog |
+| `kart-laje-do-ceu` | [As Fast as you Can (Drums and Bass)](https://opengameart.org/content/as-fast-as-you-can-drums-and-bass) | Centurion_of_war |
+| `kart-orla` | [Beach Sports Theme](https://opengameart.org/content/beach-sports-theme-loop) | Trex0n |
+| `kart-quarteirao` | [Urban Battle](https://opengameart.org/content/urban-battle) | MintoDog |
+
+os funks da `favela` e do `kart-morro` foram compostos pra este projeto, em MIT, dentro do mesmo script. a conga é da [VCSL](https://github.com/sgossner/VCSL), em CC0.
 
 ## fontes
 

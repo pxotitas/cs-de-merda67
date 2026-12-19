@@ -65,9 +65,13 @@ casas prontas, com telhado, janelas e móveis, saem de `house` e `twoStoryHouse`
 
 `npm test` confere spawns, barreira, quadros, caminhos e esconderijos, se dá pra ir a pé de um spawn até o outro, se toda comida é alcançável, e faz um robô descer o mapa rampas surfando e no bhop.
 
+## música
+
+todo mapa tem a sua em `public/music/<id>.mp3`, em volta, com uns 60 a 150 segundos. a receita fica em `scripts/build_music.py`, que corta e iguala o volume, e o autor vai em `docs/CREDITOS.md`. só serve música de licença livre.
+
 ## quadros e telão
 
-a cada carregamento, 10 lugares de `posterSpots` são sorteados pras imagens de `public/posters`. pra adicionar uma imagem, salve um JPG quadrado de 384 px ali e coloque o nome em `POSTERS`, em `src/render/materials.ts`.
+a cada carregamento, 10 lugares de `posterSpots` são sorteados pras imagens de `public/posters`. pra adicionar uma imagem, salve um JPG quadrado de 384 px ali e coloque o nome em `POSTERS`, em `src/render/materials.ts`. o sorteio é de `src/map/posters.ts`, igual no host e em quem desenha, porque atirar num quadro solta a imagem como nextbot (`src/combat/nextbot.ts`).
 
 o telão toca `public/video/baldi.mp4`, sem som e só durante o jogo.
 
