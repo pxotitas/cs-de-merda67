@@ -19,6 +19,8 @@ const SWALLOWED = new Set(['Slash', 'Quote']);
 /** Teclado, mouse e toque. Correr liga e desliga com um toque, então o Ctrl não fica segurado junto do W. */
 export class Controls implements LocalInput {
   readonly look = { yaw: 0, pitch: 0 };
+  /** Quando a mira mexeu pela última vez. */
+  lookedAt = 0;
   sensitivity = 1;
   touchSensitivity = 1;
   /** Freio da mira do toque em cima de um inimigo. 1 é sem freio. */
@@ -94,6 +96,7 @@ export class Controls implements LocalInput {
 
   private turn(x: number, y: number, speed: number): void {
     const scale = speed / this.zoom;
+    if (x !== 0 || y !== 0) this.lookedAt = performance.now();
     this.look.yaw -= x * scale;
     this.look.pitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.look.pitch - y * scale * (this.selfie ? -1 : 1)));
   }

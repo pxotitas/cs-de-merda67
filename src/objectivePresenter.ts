@@ -45,7 +45,7 @@ export class ObjectivePresenter {
       const own = readFlags(view).find((flag) => flag.team === team)!;
       const before = Number(this.flagStates[team === 'blue' ? 0 : 1]);
       const stolen = own.state === FLAG_STATE.carried && before !== FLAG_STATE.carried;
-      this.audio.play(stolen ? 'ui_error' : 'ui_confirm', { gain: 0.9 });
+      this.audio.play(stolen ? 'bad_news' : 'good_news', { gain: 0.9 });
     }
     this.flagStates = states;
   }
@@ -64,12 +64,12 @@ export class ObjectivePresenter {
     if (this.beepIn > 0) return;
     const left = (seconds - (now - this.leftAt.at)) / (BOMB.fuseTicks / 60);
     this.beepIn = BEEP.fast + (BEEP.slow - BEEP.fast) * Math.max(0, left);
-    this.audio.play('ui_key', { gain: 0.9, pitch: 1.6, at: { x, y, z }, reach: BEEP_REACH });
+    this.audio.play('bomb_beep', { gain: 0.9, at: { x, y, z }, reach: BEEP_REACH });
   }
 
   private announce(state: number): void {
-    if (state === BOMB_STATE.armed) this.audio.play('ui_ask', { gain: 0.9 });
-    if (state === BOMB_STATE.defused) this.audio.play('ui_confirm', { gain: 0.9 });
+    if (state === BOMB_STATE.armed) this.audio.play('bomb_armed', { gain: 0.9 });
+    if (state === BOMB_STATE.defused) this.audio.play('good_news', { gain: 0.9 });
   }
 
   private onSite(map: GameMap, view: BombView | null, self: Holder | null): boolean {

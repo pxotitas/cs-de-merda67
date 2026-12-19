@@ -21,6 +21,10 @@ começou inspirado no counter-strike, mas a gente **não quer fazer um cs**. é 
 | mata-mata ou eliminação, com arma livre | quem cria a sala escolhe modo, rounds, tempo e se troca de mapa. dinheiro ficou de fora por enquanto |
 | a cruz mostra a abertura real da mira | ela usa a mesma conta do tiro. o recuo também mexe a câmera, então a bala sai onde a cruz tá |
 | automática esquenta e sobe | fuzil e submetralhadora tavam virando metralhadora. agora a mira sobe durante a rajada, e depois de 8 a 20 tiros seguidos a arma para um instante. quem atira de pouquinho não sente |
+| o nextbot segue o rastro de quem persegue | mapa tem telhado, ilha e escada, e calcular caminho pra todos seria caro. por onde a pessoa passou, ele passa. sem rastro nem visão, atravessa a parede |
+| cada mapa tem uma música, tocada direto do arquivo | baixar e abrir na memória gastaria uns 30 MB por música. só a do mapa aberto é baixada |
+| pista de kart é uma curva, e não caixas | as caixas do jogo só andam reto. com a curva dá pra ter ladeira, viaduto e muro redondo, e pista nova é só uma lista de pontos. nada em volta tem colisão |
+| quem dirige é o próprio jogador com um carro em volta | a posição do carro é a da pessoa, então a previsão do convidado e a conferência do host são as mesmas de andar. carro andando não segura ninguém: ou atropela, ou passa |
 | bots de verdade pra quem joga sozinho | dá pra treinar sem chamar ninguém. quem acha o caminho é o navcat: MIT, mantido e em javascript puro, então não precisa afrouxar a segurança do site. a decisão é nossa, porque cabe em poucos arquivos |
 | texturas do Pixel Perfection | as geradas por código pareciam artificiais. essas são desenhadas à mão, combinam entre si e têm licença livre |
 | interface cavalaria da resenha | pedido da dona: letras no estilo Comic Sans, Papyrus, Jokerman e Curlz, amarelo e brasa, título que entra girando. a bagunça fica nos enfeites, botão e formulário continuam claros |

@@ -25,6 +25,6 @@ function build(map: GameMap, world: World): Promise<Navigator> {
       ready.delete(map);
       reject(new Error('a malha dos bots não carregou'));
     };
-    worker.postMessage({ triangles: trianglesOf([...world.solid, ...world.surf], map.halfSize), start: [x, y, z] });
+    worker.postMessage({ triangles: trianglesOf([...world.solid, ...world.surf, ...(world.parked ?? [])], map.halfSize), start: [x, y, z] });
   }).finally(() => worker.terminate());
 }

@@ -10,15 +10,20 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { CHARACTERS } from '../sim/characters';
+import { ON_FOOT } from '../sim/drive';
 import { WEAPONS, weaponIndex } from '../sim/weapons';
+import { ITEMS } from '../kart/items';
 import { AvatarRig } from './avatarRig';
 import { createBlockMaterial, type Lighting } from './blockMaterial';
 import { characterGeometry } from './characterModel';
+import { itemGeometry } from './itemModels';
 import { weaponGeometry } from './weaponMesh';
 
 export interface Icons {
   weapons: string[];
   characters: string[];
+  /** Na ordem de ITEMS. */
+  items: string[];
 }
 
 interface Shot {
@@ -71,7 +76,7 @@ export function drawIcons(renderer: WebGLRenderer, lighting: Lighting, skins: Da
   });
 
   const rig = new AvatarRig();
-  rig.update({ id: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, grounded: true, crouched: false, dead: false, sitting: -1, weapon: weaponIndex('peixeira') }, 0, 1);
+  rig.update({ id: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, grounded: true, crouched: false, dead: false, sitting: -1, heading: 0, ride: ON_FOOT, drift: 0, boosting: false, starred: false, spinning: false, weapon: weaponIndex('peixeira') }, 0, 1);
   const cloth = createBlockMaterial(lighting, { bones: rig.matrices, textures: skins });
   const characters = CHARACTERS.map((_, index): Shot => {
     const object = new Mesh(characterGeometry(index, 'blue'), cloth);
@@ -79,8 +84,15 @@ export function drawIcons(renderer: WebGLRenderer, lighting: Lighting, skins: Da
     object.frustumCulled = false;
     return { object, center: new Vector3(0, 1.45, 0), half: 0.68 };
   });
+  const items = ITEMS.map((_, kind): Shot => {
+    const object = new Mesh(itemGeometry(kind), metal);
+    object.rotation.set(0.25, Math.PI - 0.6, 0, 'XYZ');
+    const box = new Box3().setFromObject(object);
+    const size = box.getSize(new Vector3());
+    return { object, center: box.getCenter(new Vector3()), half: Math.max(size.x, size.y) * 0.56 };
+  });
   const pictures = photograph(320, 128, weapons);
   // Roupa clara estoura na luz que as armas escuras precisam.
   for (const light of [lighting.sky, lighting.bounce, lighting.sun]) light.value.multiplyScalar(0.5);
-  return { weapons: pictures, characters: photograph(192, 192, characters) };
+  return { weapons: pictures, items: photograph(160, 160, items), characters: photograph(192, 192, characters) };
 }

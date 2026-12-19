@@ -4,16 +4,18 @@ import type { CombatState } from '../sim/combat';
 import type { PlayerInput, PlayerState } from '../sim/types';
 import { BOMB_LENGTH, type BombView } from '../combat/bomb';
 import { FLAGS_LENGTH, type FlagsView } from '../combat/flags';
+import { NEXTBOT_LENGTH, type NextbotView } from '../combat/nextbot';
 import { DROPS } from '../combat/drops';
 import { FISH, PET_LENGTH, type PackedPet } from '../combat/pets';
 import { MATCH_LENGTH, type MatchView } from '../session/match';
 import { WRATH_LENGTH, type WrathView } from '../combat/wrath';
+import { isRaceView, type RaceView } from '../kart/raceView';
 import { SKY_BODIES } from '../sim/daylight';
 import { cleanCharacter } from '../sim/characters';
 import { SLOTS, WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 24;
+export const PROTOCOL_VERSION = 26;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 /** Até esta quantidade de convidados, o host manda o estado a cada tick. Com mais gente, a cada dois, pra não encher a internet dele. */
@@ -53,10 +55,12 @@ export type HostEvent =
 
 /** seq, teclas, yaw, pitch */
 type PackedCommand = [number, number, number, number];
-/** x, y, z, vx, vy, vz, flags, ticks no chão, fôlego */
-type PackedState = [number, number, number, number, number, number, number, number, number];
-/** id, x, y, z, yaw, pitch, flags, arma na mão */
-type PackedOther = [number, number, number, number, number, number, number, number];
+/** x, y, z, vx, vy, vz, flags, ticks no chão, fôlego, carro, rumo, derrapagem, turbo, invencível, rodando */
+type PackedState = [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
+/** id, x, y, z, yaw, pitch, flags, arma na mão, rumo do carro, marcha (gear.ts) */
+export type PackedOther = [number, number, number, number, number, number, number, number, number, number];
+/** Só os carros fora da vaga: qual, x, y, z, rumo e quem dirige mais um. */
+export type PackedCar = [index: number, x: number, y: number, z: number, yaw: number, driver: number];
 /** atirador, arma e depois x, y, z, superfície de cada projétil */
 type PackedShot = number[];
 
@@ -99,6 +103,11 @@ export interface Snapshot {
   bomb: BombView | null;
   flags: FlagsView | null;
   pets: PackedPet[];
+  cars: PackedCar[];
+  /** Só no modo kart. */
+  race: RaceView | null;
+  /** Só nos backrooms. */
+  nextbot: NextbotView | null;
 }
 
 /** id, tipo e posição. */
@@ -176,16 +185,16 @@ export function unpackFlags(flags: number): { grounded: boolean; crouched: boole
 }
 
 function packState(p: PlayerState): PackedState {
-  return [p.x, p.y, p.z, p.vx, p.vy, p.vz, packFlags(p) | (p.winded ? WINDED : 0), p.groundTicks, p.stamina];
+  return [p.x, p.y, p.z, p.vx, p.vy, p.vz, packFlags(p) | (p.winded ? WINDED : 0), p.groundTicks, p.stamina, p.ride, p.heading, p.wheel, p.drift, p.boost, p.star, p.spin];
 }
 
-function unpackState([x, y, z, vx, vy, vz, flags, groundTicks, stamina]: PackedState): PlayerState {
+function unpackState([x, y, z, vx, vy, vz, flags, groundTicks, stamina, ride, heading, wheel, drift, boost, star, spin]: PackedState): PlayerState {
   const { grounded, crouched, sitting } = unpackFlags(flags);
-  return { x, y, z, vx, vy, vz, grounded, crouched, winded: (flags & WINDED) > 0, groundTicks, stamina, sitting, usedLast: (flags & USED) > 0 };
+  return { x, y, z, vx, vy, vz, grounded, crouched, winded: (flags & WINDED) > 0, groundTicks, stamina, sitting, usedLast: (flags & USED) > 0, ride, heading, wheel, drift, boost, star, spin };
 }
 
-const STATE_LENGTH = 9;
-const SELF_LENGTH = 35;
+const STATE_LENGTH = 16;
+const SELF_LENGTH = 42;
 /** Começo da lista de armas dentro de self: vem logo depois da vida. */
 const LOADOUT_AT = STATE_LENGTH + 1;
 
@@ -344,6 +353,7 @@ export function readHostEvent(data: unknown): HostEvent | null {
 }
 
 const MAX_PLACED = 80;
+const MAX_CARS = 30;
 
 function isPlaced(data: unknown, kinds: number): boolean {
   return Array.isArray(data) && data.length <= MAX_PLACED && data.every((entry) => isNumbers(entry, 5) && Number.isInteger(entry[1]) && entry[1] >= 0 && entry[1] < kinds);
@@ -365,8 +375,11 @@ export function readSnapshot(data: unknown): Snapshot | null {
   if (!(data.flags === null || isNumbers(data.flags, FLAGS_LENGTH))) return null;
   if (!(data.match === null || isNumbers(data.match, MATCH_LENGTH))) return null;
   if (!isNumbers(data.respawn, 2) || !(data.self === null || isNumbers(data.self, SELF_LENGTH))) return null;
-  if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 8) && WEAPONS[o[7]] !== undefined)) return null;
+  if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 10) && WEAPONS[o[7]] !== undefined)) return null;
   if (data.self && !isNumbers(data.self.slice(LOADOUT_AT, LOADOUT_AT + SLOTS).filter((w: number) => WEAPONS[w]), SLOTS)) return null;
+  if (!(data.nextbot === null || isNumbers(data.nextbot, NEXTBOT_LENGTH))) return null;
+  if (!(data.race === null || isRaceView(data.race))) return null;
+  if (!Array.isArray(data.cars) || data.cars.length > MAX_CARS || !data.cars.every((car) => isNumbers(car, 6))) return null;
   if (!Array.isArray(data.news) || !data.news.every(isNews)) return null;
   return data as unknown as Snapshot;
 }

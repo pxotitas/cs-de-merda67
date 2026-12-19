@@ -1,11 +1,15 @@
 import { traceShot, type Target } from '../combat/trace';
+import { unpackCars } from '../combat/garage';
+import { RACE_PHASE } from '../kart/raceView';
 import { BreakableField } from '../map/breakableField';
 import type { GameMap } from '../map/types';
+import { carsOf } from '../map/parking';
 import { createWorld } from '../map/world';
 import { Interpolation, type RemoteView } from '../net/interpolation';
 import { packCommand, unpackSelf, unpackShot, type ClientEvent, type Command, type CommandMessage, type Member, type Snapshot } from '../net/protocol';
 import { createCombat, type CombatState, type Shot } from '../sim/combat';
 import { PLAYER, TICK } from '../sim/config';
+import { setCars } from '../sim/cars';
 import { createPlayer } from '../sim/player';
 import { stepSoldier } from '../sim/soldier';
 import type { PlayerState, World } from '../sim/types';
@@ -44,7 +48,10 @@ export class ClientSession implements Session {
   bomb: Snapshot['bomb'] = null;
   flags: Snapshot['flags'] = null;
   pets: Snapshot['pets'] = [];
+  race: Snapshot['race'] = null;
+  nextbot: Snapshot['nextbot'] = null;
   private readonly field: BreakableField;
+  private readonly homes: ReturnType<typeof carsOf>;
   private readonly blasts: OwnBlasts;
   private newestBlast = 0;
   private newestNews = -1;
@@ -71,6 +78,7 @@ export class ClientSession implements Session {
     this.members = members;
     this.world = createWorld(map);
     this.field = new BreakableField(map, this.world);
+    this.homes = carsOf(map);
     this.blasts = new OwnBlasts(this.world);
     const team = members.find((m) => m.id === selfId)?.team ?? 'blue';
     const spawn = pickSpawn(map, team, []);
@@ -143,7 +151,11 @@ export class ClientSession implements Session {
     this.bomb = snapshot.bomb;
     this.flags = snapshot.flags;
     this.pets = snapshot.pets;
+    this.race = snapshot.race;
+    this.nextbot = snapshot.nextbot;
+    this.world.held = snapshot.race?.[0] === RACE_PHASE.grid;
     this.field.setBroken(snapshot.broken);
+    setCars(this.world, unpackCars(this.homes, snapshot.cars));
     for (const [id, weapon, x, y, z] of snapshot.blasts) {
       if (id <= this.newestBlast) continue;
       this.newestBlast = id;

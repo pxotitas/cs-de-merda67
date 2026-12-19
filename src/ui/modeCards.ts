@@ -33,6 +33,11 @@ export const MODE_INFO: Record<MatchMode, ModeInfo> = {
     death: 'renasce em 3 segundos',
     icon: ['M2 22v-6h5v-5h5V6h5V2h5v20z'],
   },
+  kart: {
+    win: 'corrida com item, turbo e galinha teleguiada. são dez pistas só dele.',
+    death: 'caiu? volta pra pista',
+    icon: ['M1 8h5v8H1z', 'M18 8h5v8h-5z', 'M7 10h3l2-5h3l1 5h1v5H7z'],
+  },
 };
 
 const SVG = 'http://www.w3.org/2000/svg';

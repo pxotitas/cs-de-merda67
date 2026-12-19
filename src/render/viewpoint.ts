@@ -3,12 +3,14 @@ import { traceWorld } from '../sim/hitscan';
 import type { World } from '../sim/types';
 
 export const VIEWPOINTS = ['primeira', 'terceira', 'segunda'] as const;
-export type Viewpoint = (typeof VIEWPOINTS)[number];
+/** volante: atrás do carro, e só ele põe. */
+export type Viewpoint = (typeof VIEWPOINTS)[number] | 'volante';
 
 /** Pra trás, pra esquerda e pra cima dos olhos. Com a câmera na esquerda o boneco fica na direita e não tapa a mira. */
 const OFFSET: Record<Exclude<Viewpoint, 'primeira'>, readonly [back: number, left: number, up: number]> = {
   terceira: [2.7, 0.95, 0.15],
   segunda: [2.3, 0.6, -0.25],
+  volante: [5.4, 0, 1.15],
 };
 /** Mirando, a câmera chega no ombro. */
 const AIMING_SCALE = 0.55;

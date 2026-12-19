@@ -2,9 +2,9 @@ import type { Team } from '../map/types';
 import { TICK_RATE } from '../sim/config';
 
 /** A posição na lista é o número que viaja pela rede. */
-export const MODES = ['mata-mata', 'eliminação', 'casual', 'rouba-bandeira', 'escadinha'] as const;
+export const MODES = ['mata-mata', 'eliminação', 'casual', 'rouba-bandeira', 'escadinha', 'kart'] as const;
 export type MatchMode = (typeof MODES)[number];
-const RESPAWNS: Record<MatchMode, boolean> = { 'mata-mata': true, eliminação: false, casual: false, 'rouba-bandeira': true, escadinha: true };
+const RESPAWNS: Record<MatchMode, boolean> = { 'mata-mata': true, eliminação: false, casual: false, 'rouba-bandeira': true, escadinha: true, kart: true };
 export const respawnsIn = (mode: number) => RESPAWNS[MODES[mode] ?? 'mata-mata'];
 
 export interface MatchRules {
@@ -17,6 +17,7 @@ export interface MatchRules {
   maps: readonly string[];
 }
 
+/** No kart, rounds é a quantidade de voltas, e o tempo não conta. */
 export const DEFAULT_RULES: MatchRules = { mode: 'mata-mata', rounds: 3, minutes: 5, changeMap: true, maps: [] };
 const MAX_MAPS = 40;
 const LIMITS = { rounds: [1, 15], minutes: [1, 20] } as const;

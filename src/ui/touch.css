@@ -382,6 +382,56 @@ body.touch #play {
   }
 }
 
+body.touch #race-place {
+  bottom: auto;
+  top: 118px;
+  left: 14px;
+  font-size: 74px;
+}
+
+body.touch #race-order {
+  top: 8px;
+  left: 8px;
+  width: 140px;
+  font-size: 12px;
+}
+
+body.touch #race-order li {
+  height: 20px;
+}
+
+/* O dedo tampa a lista inteira: ficam os da frente e a própria pessoa. */
+body.touch #race-order li:nth-child(n + 6):not(.own) {
+  display: none;
+}
+
+body.touch #race-item {
+  top: 62px;
+  right: 10px;
+  scale: 0.7;
+  transform-origin: 100% 0;
+}
+
+body.touch #race-map {
+  top: 56px;
+  right: 120px;
+  bottom: auto;
+  width: 110px;
+  height: 110px;
+}
+
+body.touch #race-speed {
+  right: auto;
+  bottom: 12px;
+  left: 50%;
+  scale: 0.8;
+  translate: -50% 0;
+}
+
+.racing.touch [data-touch]:is([data-touch='aim'], [data-touch='crouch'], [data-touch='reload'], [data-touch='use']) {
+  display: none;
+}
+
 /* telas grandes: tablet */
 @media (min-height: 600px) {
   body.touch #radar {

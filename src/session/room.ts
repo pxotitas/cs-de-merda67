@@ -1,5 +1,5 @@
 import type { KillEvent } from '../combat/events';
-import { findMap, MAPS } from '../map';
+import { findMap, mapsFor } from '../map';
 import type { GameMap } from '../map/types';
 import { ATTEMPTS } from '../net/dial';
 import { NetError } from '../net/netError';
@@ -148,7 +148,7 @@ class HostRoom implements Room {
 
   private nextMap(): GameMap {
     const { maps } = this.rules;
-    const others = MAPS.filter(({ id }) => id !== this.session.map.id && (maps.length === 0 || maps.includes(id)));
+    const others = mapsFor(this.rules.mode).filter(({ id }) => id !== this.session.map.id && (this.rules.mode === 'kart' || maps.length === 0 || maps.includes(id)));
     if (others.length === 0) return this.session.map;
     return others[Math.floor(Math.random() * others.length)];
   }
@@ -289,6 +289,7 @@ class HostRoom implements Room {
   }
 
   changeMap(map: GameMap): void {
+    if (!mapsFor(this.rules.mode).includes(map)) this.rules = { ...this.rules, mode: map.track ? 'kart' : 'mata-mata' };
     const next = this.createSession(map);
     next.adopt(this.session);
     this.session = next;

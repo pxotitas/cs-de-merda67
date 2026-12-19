@@ -12,7 +12,7 @@ import { GameAudio } from './audio/audio';
 import { isTouch } from './browser/device';
 import { canFullscreen, isFullscreen, setFullscreen } from './browser/fullscreen';
 import { mapFromLink, rememberMap, rememberRoom, roomFromLink, shareLink } from './browser/link';
-import { findMap, MAPS } from './map';
+import { findMap, MAPS, mapsFor } from './map';
 import { cleanCode } from './net/code';
 import { CrosshairForm } from './ui/crosshairForm';
 import { find } from './ui/dom';
@@ -61,7 +61,7 @@ async function start(): Promise<void> {
     }, 60);
   };
   const match = new MatchForm(wanted);
-  const maps = bindMapPicker(MAPS, wanted, (map) => {
+  const maps = bindMapPicker([...MAPS, ...mapsFor('kart')], wanted, (map) => {
     wanted = map;
     match.setMap(map);
     rememberMap(map.id);

@@ -14,6 +14,8 @@ const NAMED = {
 
 export type Color = keyof typeof NAMED;
 
+export const colorOf = (color: Color): string => NAMED[color];
+
 /** Quadradinhos por lado. Uma cor por quadradinho. */
 export const PALETTE_SIDE = 16;
 export const PALETTE: readonly string[] = [...Object.values(NAMED), ...kit.palette];

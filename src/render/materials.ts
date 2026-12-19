@@ -42,9 +42,13 @@ export const BLOCK_TEXTURES = [
   'wool_blue',
   'wool_red',
   'wool_white',
+  'wallpaper',
+  'carpet',
+  'ceiling_tile',
+  'checker',
 ] as const;
 /** Não recebe luz nem sombra. */
-export const GLOWING = ['lantern'] as const;
+export const GLOWING = ['lantern', 'lamp_panel', 'lava'] as const;
 /** Com partes transparentes. */
 export const CUTOUT = ['grass', 'golden_poppy', 'mushroom_red', 'triplet_lily', 'glass'] as const;
 /** Imagens em public/posters, usadas inteiras. */
@@ -81,7 +85,7 @@ export const ARRAY_TEXTURES = ARRAY_MATERIALS.flatMap((name) =>
   isVaried(name) ? [name, `${name}_2`, `${name}_3`] : [name],
 );
 
-export type SolidMaterial = (typeof BLOCK_TEXTURES)[number];
+export type SolidMaterial = (typeof BLOCK_TEXTURES)[number] | (typeof GLOWING)[number];
 export type CutoutMaterial = (typeof CUTOUT)[number];
 export type PictureMaterial = (typeof POSTERS)[number] | typeof SCREEN;
 export type ArrayMaterial = (typeof ARRAY_MATERIALS)[number];

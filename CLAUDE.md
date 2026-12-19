@@ -12,6 +12,7 @@ responda em português do brasil. quem está pedindo pode ser iniciante: expliqu
    - mapa, peças ou texturas: `docs/MAPA.md`
    - contas, amigos ou banco: `docs/SEGURANCA.md`
    - bots: `docs/BOTS.md`
+   - kart ou carros: `docs/KART.md`
    - mudar stack ou arquitetura: `docs/CONTEXTO.md`
 3. faça só a tarefa pedida. se o pedido contradiz uma decisão de `docs/CONTEXTO.md`, aponte isso e pergunte.
 
@@ -32,6 +33,7 @@ src/net/        mensagens, peerjs e suavização dos outros jogadores
 src/sim/        regras do jogo: movimento, surf, armas, recuo e acerto
 src/combat/     só no host: dano, volta no tempo, projéteis, explosões, o que quebra, drops, bombona, bandeiras e peixes
 src/bots/       quem joga contra você sozinho: visão, decisão, mira e caminho (leia docs/BOTS.md)
+src/kart/       modo kart: pistas, corrida, itens e bots que pilotam (leia docs/KART.md)
 src/account/    conta, amigos, opções sincronizadas e quem entra na sala
 src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
 src/map/        um arquivo por mapa, lista em index.ts e barreira em world.ts
@@ -41,7 +43,7 @@ src/input/      teclado, mouse, toque e teclas customizáveis
 src/audio/      sons
 src/ui/         menu, sala, arsenal, opções, HUD, radar e painel do F3
 supabase/       banco e função de cadastro das contas
-scripts/        pintura das texturas de 64 px e conversão dos modelos do Kenney
+scripts/        pintura das texturas de 64 px, modelos do Kenney, efeitos sonoros e músicas
 tests/          testes de sim, tiro, mapa, peças, modos e rede
 public/         texturas e sons
 ```
@@ -105,6 +107,8 @@ public/         texturas e sons
 - o navegador recusa travar o mouse por cerca de 1 segundo depois do esc. o menu já avisa.
 - som só toca depois de um clique (`audio.unlock()`).
 - sombra, fundo e faces escondidas são calculados uma vez, em `Stage.setMap`. parede que abre ou quebra precisa ficar fora da malha do mapa.
+- som da partida sai pelos grupos de `src/audio/mix.ts`, que ficam mudos no menu inicial. o grupo `menu` é o único que toca lá, então não use `ui_*` pra coisa que acontece na partida.
+- mapa novo precisa de música em `public/music/<id>.mp3`. os efeitos saem de `scripts/build_sounds.py`, com a receita de cada um.
 - escadas têm collider de rampa lisa, de propósito, pra câmera não tremer.
 - sem GPU (container, CI) o jogo roda a poucos fps. isso não mede desempenho real.
 

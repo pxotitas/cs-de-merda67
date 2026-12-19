@@ -1,6 +1,7 @@
 import type { PerspectiveCamera } from 'three';
 import { PLAYER, RUN_SPEED } from '../sim/config';
 import { heightOf } from '../sim/player';
+import { isRiding } from '../sim/drive';
 import type { PlayerState } from '../sim/types';
 
 const BOB = 0.03;
@@ -9,6 +10,8 @@ const MAX_LAG = 0.8;
 const DEAD_EYE = 0.35;
 const DEAD_ROLL = 0.5;
 const SHAKE = 0.05;
+/** Com que pressa a câmera acompanha a altura, a pé e dirigindo. */
+const SETTLE = { foot: 16, wheels: 8 };
 
 /** Câmera em primeira pessoa: interpola entre ticks e suaviza degrau e agachada. */
 export class PlayerCamera {
@@ -40,18 +43,19 @@ export class PlayerCamera {
     dead: boolean,
     dt: number,
   ): void {
+    const riding = isRiding(now);
     const mix = (a: number, b: number) => a + (b - a) * alpha;
     const eye = mix(before.y + heightOf(before), now.y + heightOf(now)) - PLAYER.eyeBelowTop;
 
     // No chão, mudança brusca de altura (degrau, agachar) vira atraso que some aos poucos.
     if (this.last !== null && now.grounded && before.grounded) this.lag += this.last - eye;
-    this.lag = Math.max(-MAX_LAG, Math.min(MAX_LAG, this.lag)) * Math.exp(-16 * dt);
+    this.lag = Math.max(-MAX_LAG, Math.min(MAX_LAG, this.lag)) * Math.exp(-(riding ? SETTLE.wheels : SETTLE.foot) * dt);
     this.last = eye;
 
     if (now.grounded && !before.grounded) this.dip = Math.min(0.12, -before.vy * 0.012);
     this.dip *= Math.exp(-11 * dt);
 
-    const speed = now.grounded ? Math.hypot(now.vx, now.vz) : 0;
+    const speed = now.grounded && !riding ? Math.hypot(now.vx, now.vz) : 0;
     this.stride += speed * dt * 1.9;
     const bob = Math.sin(this.stride) * BOB * Math.min(1, speed / RUN_SPEED);
 

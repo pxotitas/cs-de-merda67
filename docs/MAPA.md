@@ -65,9 +65,13 @@ casas prontas, com telhado, janelas e móveis, saem de `house` e `twoStoryHouse`
 
 `npm test` confere spawns, barreira, quadros, caminhos e esconderijos, se dá pra ir a pé de um spawn até o outro, se toda comida é alcançável, e faz um robô descer o mapa rampas surfando e no bhop.
 
+## música
+
+todo mapa tem a sua em `public/music/<id>.mp3`, em volta, com uns 60 a 150 segundos. a receita fica em `scripts/build_music.py`, que corta e iguala o volume, e o autor vai em `docs/CREDITOS.md`. só serve música de licença livre.
+
 ## quadros e telão
 
-a cada carregamento, 10 lugares de `posterSpots` são sorteados pras imagens de `public/posters`. pra adicionar uma imagem, salve um JPG quadrado de 384 px ali e coloque o nome em `POSTERS`, em `src/render/materials.ts`.
+a cada carregamento, 10 lugares de `posterSpots` são sorteados pras imagens de `public/posters`. pra adicionar uma imagem, salve um JPG quadrado de 384 px ali e coloque o nome em `POSTERS`, em `src/render/materials.ts`. o sorteio é de `src/map/posters.ts`, igual no host e em quem desenha, porque atirar num quadro solta a imagem como nextbot (`src/combat/nextbot.ts`).
 
 o telão toca `public/video/baldi.mp4`, sem som e só durante o jogo.
 
@@ -85,7 +89,7 @@ caixa (`crate`) de até 1,25 m vira caixote sozinha em `src/map/fragile.ts`, men
 
 pra uma peça nova servir de assento, põe a altura e o lugar do quadril dela em `SEATS`, em `src/map/sitting.ts`. a frente da peça sem giro é o norte.
 
-todo mapa novo precisa dos dois lugares de plantar e da base da bandeira em `src/map/sites.ts`. `tests/modes.test.ts` confere se eles estão livres.
+todo mapa novo precisa também de uns 8 a 14 cantos de renascer em `src/map/hideouts.ts`, espalhados e com chão. todo mapa novo precisa dos dois lugares de plantar e da base da bandeira em `src/map/sites.ts`. `tests/modes.test.ts` confere se eles estão livres.
 
 moita, cerca viva, mato, tapete e caminho no chão não têm colisão.
 
@@ -117,6 +121,10 @@ use as formas de `geometry.ts`:
 - `convex`: qualquer forma convexa a partir de pontos
 
 o visual é pixel art, mas em formas variadas. se a peça nova parece só um cubo, corta umas quinas, inclina alguma coisa ou junta duas formas.
+
+## pistas de kart
+
+ficam em `src/kart/tracks/` e têm documento próprio: [KART.md](KART.md).
 
 ## texturas
 

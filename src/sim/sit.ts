@@ -40,7 +40,7 @@ function standUp(p: PlayerState, input: PlayerInput, world: World): void {
     p.grounded = false;
     return;
   }
-  const bodies = [...world.solid, ...world.surf];
+  const bodies = [...world.solid, ...world.surf, ...(world.parked ?? [])];
   const lookX = -Math.sin(input.yaw);
   const lookZ = -Math.cos(input.yaw);
   for (const away of AWAY) {

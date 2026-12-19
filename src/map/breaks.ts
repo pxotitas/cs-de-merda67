@@ -40,6 +40,10 @@ export function breakOf(piece: Piece): Break | null {
 
 /** O que quebra com tiro. A posição nesta lista é o número que viaja pela rede. */
 export const isBreakable = (piece: Piece): boolean => breakOf(piece) !== null;
+/** Carro estacionado: sai da malha do mapa porque anda. */
+export const isDrivable = (piece: Piece): piece is Extract<Piece, { kind: 'car' }> => piece.kind === 'car' && !piece.steady;
+/** O que nunca sai do lugar. */
+export const isFixed = (piece: Piece): boolean => !isBreakable(piece) && !isDrivable(piece);
 export const breakablesOf = (map: GameMap): Piece[] => map.pieces.filter(isBreakable);
 
 /** Caixa que envolve a peça inteira. */

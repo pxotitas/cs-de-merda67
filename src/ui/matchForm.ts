@@ -1,6 +1,6 @@
 import type { Visibility } from '../account/gate';
 import { loadText, saveText } from '../browser/storage';
-import { MAPS } from '../map';
+import { mapsFor } from '../map';
 import type { GameMap } from '../map/types';
 import { cleanRules, type MatchRules } from '../session/match';
 import { find } from './dom';
@@ -32,6 +32,7 @@ export class MatchForm {
   private hasAccount = false;
   private inRoom = false;
   private busy = false;
+  private offered: readonly GameMap[] = [];
   private readonly root = find<HTMLElement>('#create');
   private readonly submit = find<HTMLButtonElement>('#create-submit');
   private readonly summary = find<HTMLElement>('#create-summary');
@@ -48,7 +49,6 @@ export class MatchForm {
     }
     this.rules = cleanRules(saved);
     find('#create-modes').append(...modeCards((mode) => this.change({ mode })));
-    find('#create-maps').append(...MAPS.map((option) => this.mapTile(option)));
     find('#create-rounds').append(...ROUNDS.map((rounds) => this.chip('rounds', String(rounds), () => this.change({ rounds }))));
     find('#create-minutes').append(...MINUTES.map((minutes) => this.chip('minutes', String(minutes), () => this.change({ minutes }))));
     find('#create-visibility').append(...(Object.keys(NAMES) as Visibility[]).map((visibility) => this.chip('visibility', NAMES[visibility], () => {
@@ -56,16 +56,26 @@ export class MatchForm {
       this.show();
     }, visibility)));
     find('#create-change-map').addEventListener('change', (e) => this.change({ changeMap: (e.target as HTMLInputElement).checked }));
-    this.rotation.append(...MAPS.map(({ id, name }) => {
+    this.submit.addEventListener('click', () => this.onSubmit({ map: this.map, rules: this.rules, visibility: this.visibility }));
+    find('#create-back').addEventListener('click', () => this.onBack());
+    this.show();
+  }
+
+  /** Kart só corre em pista, então trocar de modo troca a lista de mapas. */
+  private offerMaps(): void {
+    const { mode } = this.rules;
+    const maps = mapsFor(mode);
+    if (!maps.includes(this.map)) this.map = maps[0];
+    if (this.offered === maps) return;
+    this.offered = maps;
+    find('#create-maps').replaceChildren(...maps.map((option) => this.mapTile(option)));
+    this.rotation.replaceChildren(...maps.map(({ id, name }) => {
       const label = document.createElement('label');
       const input = Object.assign(document.createElement('input'), { type: 'checkbox', value: id });
       input.addEventListener('change', () => this.change({ maps: this.chosen }));
       label.append(input, name);
       return label;
     }));
-    this.submit.addEventListener('click', () => this.onSubmit({ map: this.map, rules: this.rules, visibility: this.visibility }));
-    find('#create-back').addEventListener('click', () => this.onBack());
-    this.show();
   }
 
   private mapTile(map: GameMap): HTMLLabelElement {
@@ -102,6 +112,7 @@ export class MatchForm {
 
   setMap(map: GameMap): void {
     this.map = map;
+    if (!mapsFor(this.rules.mode).includes(map)) this.rules = { ...this.rules, mode: map.track ? 'kart' : 'mata-mata' };
     this.show();
   }
 
@@ -125,7 +136,9 @@ export class MatchForm {
   }
 
   private show(): void {
+    this.offerMaps();
     const { mode, rounds, minutes, changeMap, maps } = this.rules;
+    const racing = mode === 'kart';
     const check = (name: string, value: string) => {
       for (const input of this.root.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`)) input.checked = input.value === value;
     };
@@ -135,13 +148,15 @@ export class MatchForm {
     check('create-minutes', String(minutes));
     check('create-visibility', this.visibility);
     find<HTMLInputElement>('#create-change-map').checked = changeMap;
-    this.rotation.hidden = !changeMap;
+    this.rotation.hidden = !changeMap || racing;
+    find('#create-rounds-title').textContent = racing ? 'voltas' : 'rounds';
+    find<HTMLElement>('#create-minutes').parentElement!.hidden = racing;
     for (const box of this.rotation.querySelectorAll('input')) box.checked = maps.length === 0 || maps.includes(box.value);
     const locked = !this.inRoom && this.visibility !== 'private' && !this.hasAccount;
     find('#create-hint').textContent = locked ? 'pra esse tipo de sala, entre na sua conta primeiro.' : HINTS[this.visibility];
     find<HTMLElement>('#create-who').hidden = this.inRoom;
     this.submit.disabled = locked || this.busy;
     this.submit.textContent = this.inRoom ? 'trocar e recomeçar' : 'criar partida';
-    this.summary.textContent = `${mode} em ${this.map.name}, ${rounds} ${rounds === 1 ? 'round' : 'rounds'} de ${minutes} min${this.inRoom ? '' : `, sala ${NAMES[this.visibility]}`}`;
+    this.summary.textContent = `${mode} em ${this.map.name}, ${racing ? `${rounds} ${rounds === 1 ? 'volta' : 'voltas'}` : `${rounds} ${rounds === 1 ? 'round' : 'rounds'} de ${minutes} min`}${this.inRoom ? '' : `, sala ${NAMES[this.visibility]}`}`;
   }
 }

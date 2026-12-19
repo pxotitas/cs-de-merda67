@@ -145,6 +145,7 @@ o jogo é um site estático (framework vite, build `npm run build`, saída `dist
 | [docs/MAPA.md](docs/MAPA.md) | como mexer em mapa, peça e textura |
 | [docs/SEGURANCA.md](docs/SEGURANCA.md) | contas, salas e o que protege os dados |
 | [docs/BOTS.md](docs/BOTS.md) | como os bots pensam e onde mexer na dificuldade |
+| [docs/KART.md](docs/KART.md) | como funciona a direção, e como criar pista e item |
 | [docs/DESEMPENHO.md](docs/DESEMPENHO.md) | como o render ficou leve e como não estragar isso |
 | [docs/CREDITOS.md](docs/CREDITOS.md) | de onde vieram texturas, sons e fontes |
 

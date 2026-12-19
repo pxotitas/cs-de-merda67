@@ -12,6 +12,7 @@ import { Controls } from './input/controls';
 import { TouchPad } from './input/touchPad';
 import { FrameLoop } from './loop';
 import type { GameMap } from './map/types';
+import { packGear, unpackGear } from './net/gear';
 import type { RemoteView } from './net/interpolation';
 import type { Member } from './net/protocol';
 import { BackgroundTicker } from './net/ticker';
@@ -19,7 +20,7 @@ import { loadAssets } from './render/assets';
 import { PlayerCamera } from './render/playerCamera';
 import { QUALITY } from './render/quality';
 import { AutoScale } from './render/resolution';
-import { placeCamera, VIEWPOINTS, type Viewpoint } from './render/viewpoint';
+import { placeCamera, VIEWPOINTS } from './render/viewpoint';
 import { setScreenPlaying } from './render/screen';
 import { Stage } from './render/stage';
 import type { Gate, Room, RoomEvents } from './session/room';
@@ -30,6 +31,11 @@ import { PLAYER } from './sim/config';
 import type { World } from './sim/types';
 import { createSolo } from './session/solo';
 import { canSee } from './sight';
+import { NextbotPresenter } from './nextbotPresenter';
+import { RacePresenter } from './racePresenter';
+import { createSoloRace } from './session/soloRace';
+import { DriverPresenter } from './driverPresenter';
+import { isRiding } from './sim/drive';
 import { SkyWrath } from './skyWrath';
 import { ObjectivePresenter, type Holder } from './objectivePresenter';
 import { lookThrough, Spectator } from './spectator';
@@ -59,6 +65,7 @@ const AIM_REACH = 90;
 const ZOOM_EASE = 18;
 /** Alvo colado entortaria demais o tiro. */
 const AIM_NEAREST = 4;
+const shortest = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const STRAIGHT = { yaw: 0, pitch: 0 };
 /** Sem quadro por este tempo (aba escondida, janela coberta), o relógio de fundo assume. */
 const STALLED = 0.05;
@@ -121,6 +128,9 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const spectator = new Spectator();
   const objective = new ObjectivePresenter(stage, audio);
   const sitHint = new SitHint();
+  const driver = new DriverPresenter(stage, audio);
+  const nextbot = new NextbotPresenter(stage, audio);
+  const race = new RacePresenter(stage, audio, icons.items);
   const antialiasAtStart = settings.antialias;
 
   let session: Session;
@@ -134,7 +144,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   let openArsenal = false;
   let others: readonly RemoteView[] = [];
   let snacksTaken = 0;
-  let viewpoint: Viewpoint = 'primeira';
+  let viewpoint: (typeof VIEWPOINTS)[number] = 'primeira';
   let shownZoom = 1;
   let aiming = 0;
 
@@ -156,6 +166,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     onStep(before, now) {
       playStepSounds(audio, before, now);
       // Quem chega no banco tá olhando pro encosto: sentar vira a pessoa pra frente.
+      driver.follow(before, now, controls.look);
       const seat = before.sitting < 0 && session.world.spots?.[now.sitting];
       if (seat) Object.assign(controls.look, { yaw: seat.yaw, pitch: 0 });
     },
@@ -181,9 +192,10 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   function drawFrame(dt: number): void {
     const { camera } = stage;
     const { combat, player } = session;
-    const look = { yaw: controls.look.yaw + combat.kickYaw, pitch: controls.look.pitch + combat.kickPitch };
+    driver.recenter(player, controls.look, controls.lookedAt, dt);
+    const look = { yaw: controls.look.yaw + combat.kickYaw + driver.swing(session.before, player, session.alpha, dt), pitch: controls.look.pitch + combat.kickPitch };
     playerCamera.update(camera, session.before, player, session.alpha, session.correction, look, combat.health <= 0, dt);
-    const zoom = combat.zoom > 0 ? currentWeapon(combat).zoom[combat.zoom - 1] : 1;
+    const zoom = combat.zoom > 0 ? currentWeapon(combat).zoom[combat.zoom - 1] : driver.zoomOf(player);
     controls.zoom = zoom;
     const scoped = combat.zoom > 0 && currentWeapon(combat).scope;
     const ease = scoped || combat.zoom === 0 && shownZoom > 2 ? 1 : 1 - Math.exp(-ZOOM_EASE * dt);
@@ -196,18 +208,24 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const eye = camera.position.clone();
     const forward = camera.getWorldDirection(camera.position.clone());
     // Com a luneta, a câmera volta pros olhos: de fora não dá pra mirar longe.
-    const shown = watched ? 'terceira' : combat.zoom > 0 && currentWeapon(combat).scope ? 'primeira' : viewpoint;
+    const riding = isRiding(player) && combat.health > 0;
+    const shown = watched ? (isRiding(watched) ? 'volante' : 'terceira') : riding && viewpoint !== 'segunda' ? 'volante' : combat.zoom > 0 && currentWeapon(combat).scope ? 'primeira' : viewpoint;
     if (touch) controls.grip = touch.layout.assist && !watched ? aimGrip(session.world, eye, forward, enemies()) : 1;
     controls.selfie = shown === 'segunda';
     stage.viewModel.visible = shown === 'primeira';
     const behind = placeCamera(camera, shown, session.world, aiming);
-    hud.blind(shown === 'segunda' || stage.viewModel.sighted);
+    hud.blind(shown === 'segunda' || shown === 'volante' || stage.viewModel.sighted);
     controls.aim = shown === 'terceira' && !watched ? aimUnderCrosshair(eye) : STRAIGHT;
     const cramped = behind < BODY_ROOM;
     const seen = watched && cramped ? others.filter(({ id }) => id !== watched.id) : others;
     const bodies = shown === 'primeira' || (!watched && cramped) ? seen : [...seen, ownBody()];
     const peeking = shown !== 'primeira' && !watched;
-    stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt, session.world.spots, peeking ? outOfSight(eye, forward) : undefined);
+    const own = ownBody();
+    driver.update([...others, own], own, session.world, dt);
+    race.update(session, [...others, own], dt);
+    nextbot.update(session.nextbot, dt);
+    audio.setHum(session.map.buzzing === true);
+    stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt, session.world.spots, peeking && shown !== 'volante' ? outOfSight(eye, forward) : undefined, (id) => stage.rides.leanOf(id));
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
     objective.update(session, ownTeam(), holderOf, dt);
@@ -278,11 +296,13 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       crouched: player.crouched,
       dead: combat.health <= 0,
       sitting: player.sitting,
+      heading: before.heading + shortest(player.heading - before.heading) * alpha,
+      ...unpackGear(packGear(player)),
       weapon: combat.loadout[combat.slot],
     };
   }
 
-  const modeName = () => (session.match ? MODES[session.match[1]] : null);
+  const modeName = () => (session.race ? 'kart' : session.match ? MODES[session.match[1]] : null);
   const self = () => session.members.find((member) => member.id === session.selfId);
   const ownTeam = () => self()?.team ?? 'blue';
 
@@ -344,7 +364,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     }
   }
 
-  const solo = (map: GameMap) => createSolo(map, controls, hooks, wardrobe.character, () => settings.bots, navigate);
+  const solo = (map: GameMap) => map.track ? createSoloRace(map, controls, hooks, wardrobe.character, settings.bots) : createSolo(map, controls, hooks, wardrobe.character, () => settings.bots, navigate);
 
   function useSession(next: Session): void {
     const changed = session?.map !== next.map || session?.seed !== next.seed;
@@ -359,12 +379,15 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     blindness.clear();
     wrath.clear();
     matchHud.clear();
-    audio.setRadios(next.map.pieces.filter((piece) => piece.kind === 'barTable').map(({ at: [x, y, z] }) => ({ x, y: y + 0.9, z })));
+    race.reset(next);
     next.arm(arsenal.loadout);
     if (changed) stage.setMap(next.map, next.seed);
     radar.setWorld(next.world, next.map.halfSize);
     playerCamera.reset();
-    if (started) next.enter();
+    if (started) {
+      next.enter();
+      audio.enterMatch(next.map.id);
+    }
     events.onMap(next.map);
   }
 
@@ -392,6 +415,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
 
   function goHome(): void {
     started = false;
+    audio.leaveMatch();
     backToFullscreen = isFullscreen();
     if (!room) useSession(solo(session.map));
     refreshLoop();
@@ -401,6 +425,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   async function enterRoom(opening: Promise<Room>): Promise<void> {
     room = await opening;
     started = false;
+    audio.leaveMatch();
     background.setRunning(true);
     events.onRoom(room);
     events.onMembers(room.session.members, room.session.selfId, modeName(), room.relayed);
@@ -411,10 +436,11 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const { playing } = controls;
     if (playing) {
       started = true;
+      audio.enterMatch(session.map.id);
       session.enter();
       autoScale.restart();
     } else {
-      audio.setSteps(false);
+      audio.hush();
       chat.close();
       setScreenPlaying(false);
     }
@@ -441,7 +467,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   addEventListener('pagehide', () => room?.close());
 
   async function play(): Promise<void> {
-    audio.unlock();
+    audio.wake();
     audio.play('click', { gain: 0.5 });
     menu.say('');
     const wantsFullscreen = settings.fullscreen || backToFullscreen || isFullscreen();

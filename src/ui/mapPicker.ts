@@ -22,6 +22,7 @@ export function bindMapPicker(maps: readonly GameMap[], selected: GameMap, onPic
     }
   };
   for (const map of maps) {
+    if (map.track && !list.querySelector('h3')) list.append(Object.assign(document.createElement('h3'), { textContent: 'pistas de kart' }));
     const scene = Object.assign(document.createElement('img'), { alt: '' });
     scene.dataset.map = map.id;
     art.append(scene);
