@@ -63,6 +63,8 @@ export const KART_RULES = {
   /** Segurou tanto, ganha tanto de turbo. */
   charges: [[130, 85], [55, 42]] as const,
   wallSlow: 0.4,
+  /** Encostado no muro, o bico se ajeita com a pista nesta pressa, em vez de ficar grudado. */
+  wallTurn: 3.2,
   /** Rodando, freia assim. */
   spinBrake: 30,
   /** O muro devolve pouco: a ideia é raspar e seguir. */

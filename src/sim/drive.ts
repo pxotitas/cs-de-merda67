@@ -13,6 +13,7 @@ export const isRiding = (p: { ride: number }) => p.ride !== ON_FOOT;
 export const inKart = (p: { ride: number }) => p.ride === KART;
 
 const approach = (value: number, target: number, step: number) => (value < target ? Math.min(target, value + step) : Math.max(target, value - step));
+const shortest = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
 function board(p: PlayerState, index: number, world: World): void {
@@ -214,6 +215,10 @@ function driveKart(p: PlayerState, input: PlayerInput, world: World, dt: number)
       const scrape = Math.max(0, 1 - (-into / KART_HANDLING.top) * KART_RULES.wallSlow);
       p.vx *= scrape;
       p.vz *= scrape;
+    }
+    if (input.forward > 0) {
+      const way = Math.sign(-Math.sin(p.heading) * place.dx - Math.cos(p.heading) * place.dz) || 1;
+      p.heading += shortest(Math.atan2(-place.dx * way, -place.dz * way) - p.heading) * (1 - Math.exp(-KART_RULES.wallTurn * dt));
     }
   }
   const held = walled || Math.abs(place.side) <= limit;

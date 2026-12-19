@@ -204,6 +204,13 @@ describe('pilotar', () => {
     expect(Math.abs(side)).toBeLessThan(curral.track!.width / 2 + curral.track!.shoulder);
   });
 
+  it('encostado no muro com o pé embaixo, desliza em vez de grudar', () => {
+    const { x, y, z, dx, dz } = track.at(60, curral.track!.width / 2);
+    const p = { ...createPlayer(x, y + DRIVE.kartSeat, z), ride: KART, heading: Math.atan2(-dx, -dz) - 1.2, grounded: true };
+    for (let i = 0; i < 3 * TICK_RATE; i++) stepPlayer(p, { ...IDLE_INPUT, forward: 1 }, world, TICK);
+    expect(Math.hypot(p.vx, p.vz)).toBeGreaterThan(8);
+  });
+
   it('na largada ninguém anda', () => {
     const held = { ...world, held: true };
     const { x, y, z } = track.at(-5);
