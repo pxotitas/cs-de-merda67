@@ -17,6 +17,8 @@ function captionOf(mode: MatchMode, points: number): string {
 
 const TEAM_OF: readonly (Team | null)[] = [null, 'blue', 'red'];
 const GO_SHOWN_MS = 1600;
+const TEAM_SHOWN_MS = 6000;
+const TEAM_NAME: Record<Team, string> = { blue: 'azul', red: 'vermelho' };
 
 /** Tempo, round e placar dos times no alto da tela, e o aviso grande quando um round acaba. */
 export class MatchHud {
@@ -24,16 +26,20 @@ export class MatchHud {
   private readonly banner = find<HTMLElement>('#round-banner');
   private readonly title = find<HTMLElement>('#round-banner strong');
   private readonly text = find<HTMLElement>('#round-banner p');
+  private readonly tag = find<HTMLElement>('#team-tag');
   private readonly silly = new Silly();
   private shown = '';
   private phase = -1;
   private round = 0;
   private goTimer: ReturnType<typeof setTimeout> | undefined;
+  private teamTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly audio: GameAudio) {}
 
   clear(): void {
     clearTimeout(this.goTimer);
+    clearTimeout(this.teamTimer);
+    this.tag.hidden = true;
     this.phase = -1;
     this.round = 0;
   }
@@ -42,6 +48,7 @@ export class MatchHud {
     this.bar.hidden = match === null;
     if (!match) {
       this.banner.hidden = true;
+      this.tag.hidden = true;
       return;
     }
     const armed = bomb?.[0] === BOMB_STATE.armed;
@@ -67,11 +74,13 @@ export class MatchHud {
     }
     if (phase === this.phase && round === this.round) return;
     const joined = this.phase === -1;
+    const newMatch = joined || this.phase === PHASE.over;
     this.phase = phase;
     this.round = round;
     clearTimeout(this.goTimer);
     this.banner.hidden = phase === PHASE.playing;
     if (phase === PHASE.playing) {
+      if (newMatch) this.showTeam(team);
       this.announceGo();
       if (joined) return;
       this.audio.play(round === rounds && rounds > 1 ? 'voice_final' : 'voice_fight', { gain: 0.8 });
@@ -89,6 +98,16 @@ export class MatchHud {
   }
 
   /** O "vai lá!" do começo do round: aparece um instante e some. */
+  private showTeam(team: Team): void {
+    clearTimeout(this.teamTimer);
+    this.tag.textContent = `você é do time ${TEAM_NAME[team]}`;
+    this.tag.dataset.team = team;
+    this.tag.hidden = false;
+    this.teamTimer = setTimeout(() => {
+      this.tag.hidden = true;
+    }, TEAM_SHOWN_MS);
+  }
+
   private announceGo(): void {
     this.title.textContent = 'vai lá!';
     this.text.textContent = '';
