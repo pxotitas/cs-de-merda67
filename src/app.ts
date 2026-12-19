@@ -45,6 +45,7 @@ import { find } from './ui/dom';
 import { Hud } from './ui/hud';
 import type { Menu } from './ui/menu';
 import { showUseKey } from './ui/objectiveHud';
+import { SitHint } from './ui/sitHint';
 import { Radar } from './ui/radar';
 import { Scoreboard } from './ui/scoreboard';
 import type { Settings } from './ui/settings';
@@ -114,6 +115,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const chat = new Chat();
   const spectator = new Spectator();
   const objective = new ObjectivePresenter(stage, audio);
+  const sitHint = new SitHint();
   const antialiasAtStart = settings.antialias;
 
   let session: Session;
@@ -199,6 +201,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
     objective.update(session, ownTeam(), holderOf, dt);
+    sitHint.update(session.world, player, combat.health > 0 && !watched);
     stage.pets.update(session.pets, dt, performance.now() / 1000);
     stage.blasts.update(dt);
     wrath.update(session.loose.wrath, placeOf, dt);

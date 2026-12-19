@@ -23,6 +23,7 @@ export class BreakableField {
   setBroken(broken: readonly number[]): void {
     if (broken.join() === this.broken.join()) return;
     this.broken = broken;
+    for (const spot of this.world.spots ?? []) spot.gone = spot.piece >= 0 && broken.includes(spot.piece);
     const whole = (_: unknown, i: number) => !broken.includes(i);
     this.world.solid = [...this.fixed, ...this.bodies.filter(whole).flat()];
     if (this.world.looks) this.world.looks = { ...this.world.looks, shells: [this.shells.fixed, ...this.shells.breakables.filter(whole)] };

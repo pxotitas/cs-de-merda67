@@ -411,10 +411,10 @@ export class HostSession implements Session {
     const { input, pitch } = this.local.read();
     seat.yaw = input.yaw;
     seat.pitch = pitch;
-    seat.using = input.use;
     seat.seen = this.tickCount - HOST_DELAY * TICK_RATE;
     this.before = { ...state };
     const shot = stepSoldier(state, seat.combat, input, pitch, this.world);
+    seat.using = input.use && state.sitting < 0;
     if (state.y >= this.map.voidY) this.hooks.onStep(this.before, state);
     if (shot) this.resolve(seat, shot);
   }
@@ -428,8 +428,8 @@ export class HostSession implements Session {
       seat.lastSeq = command.seq;
       seat.yaw = command.input.yaw;
       seat.pitch = command.pitch;
-      seat.using = command.input.use;
       const shot = stepSoldier(state, seat.combat, command.input, command.pitch, this.world);
+      seat.using = command.input.use && state.sitting < 0;
       if (shot) this.resolve(seat, shot);
     }
   }
