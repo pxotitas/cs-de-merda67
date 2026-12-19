@@ -83,7 +83,7 @@ export class MatchHud {
       if (newMatch) this.showTeam(team);
       this.announceGo();
       if (joined) return;
-      this.audio.play(round === rounds && rounds > 1 ? 'voice_final' : 'voice_fight', { gain: 0.8 });
+      this.audio.play(round === rounds && rounds > 1 ? 'round_final' : 'round_go', { gain: 0.8 });
       return;
     }
     const won = TEAM_OF[winner] === team;
@@ -91,9 +91,7 @@ export class MatchHud {
     this.title.textContent = winner === 0 ? 'empate!' : over ? `${WINNERS[winner]} ganhou tudo!` : `round do ${WINNERS[winner]}`;
     this.banner.dataset.team = TEAM_OF[winner] ?? '';
     this.silly.dance(this.title);
-    this.audio.play(over ? 'match_over' : won ? 'round_start' : 'round_over', { gain: 0.8 });
-    if (winner === 0) this.audio.play('voice_tie', { gain: 0.8 });
-    else if (over) this.audio.play('voice_over', { gain: 0.8 });
+    this.audio.play(winner === 0 ? 'round_tie' : over ? (won ? 'match_won' : 'match_lost') : won ? 'round_won' : 'round_lost', { gain: 0.8 });
     if (won) this.silly.sheep();
   }
 

@@ -7,7 +7,8 @@ import { KART_PAINTS } from './render/kartModel';
 import { colorOf } from './render/palette';
 import type { Stage } from './render/stage';
 import type { Session } from './session/session';
-import { KART_RULES } from './sim/driveConfig';
+import { KART_HANDLING, KART_RULES } from './sim/driveConfig';
+import type { PlayerState } from './sim/types';
 import { find } from './ui/dom';
 import { RaceHud } from './ui/raceHud';
 import { TrackMap } from './ui/trackMap';
@@ -15,6 +16,9 @@ import { TrackMap } from './ui/trackMap';
 const paintOf = (id: number) => colorOf(KART_PAINTS[id % KART_PAINTS.length]);
 /** Segundos de frente pro lado errado até avisar. */
 const WRONG_AFTER = 1;
+/** Escorregando de lado a esta velocidade, o pneu canta no volume todo. */
+const SCREECH = { from: 2.5, full: 9 };
+const BUMP_LOSS = 5;
 const THUNDER = itemIndex('trovao');
 const [BIG, SMALL] = KART_RULES.charges;
 
@@ -25,7 +29,7 @@ export class RacePresenter {
   private newestHit = 0;
   private last: RaceView | null = null;
   private backwards = 0;
-  private boosting = false;
+  private was: Pick<PlayerState, 'boost' | 'drift' | 'grounded' | 'vy'> & { speed: number } = { boost: 0, drift: 0, grounded: true, vy: 0, speed: 0 };
 
   constructor(private readonly stage: Stage, private readonly audio: GameAudio, icons: readonly string[]) {
     this.hud = new RaceHud(icons, paintOf);
@@ -37,6 +41,7 @@ export class RacePresenter {
     this.last = null;
     this.newestHit = this.backwards = 0;
     this.hud.hide();
+    this.audio.setSkid(0);
   }
 
   update({ race, members, selfId, player, world }: Session, views: readonly RemoteView[], dt: number): void {
@@ -56,9 +61,23 @@ export class RacePresenter {
     });
     this.map!.draw(views.map(({ id, x, z }) => ({ x, z, color: paintOf(id), own: id === selfId })));
     this.listen(race, members, selfId);
-    if (player.boost > 0 && !this.boosting) this.audio.play('rocket', { gain: 0.35, pitch: 1.5 });
-    this.boosting = player.boost > 0;
+    this.listenToKart(player, speed);
     this.last = race;
+  }
+
+  /** Pneu, turbo, pulo e batida do próprio kart. */
+  private listenToKart(player: PlayerState, speed: number): void {
+    const { was } = this;
+    const { boost, drift, grounded, vy, heading, vx, vz } = player;
+    const aside = Math.abs(vx * Math.cos(heading) - vz * Math.sin(heading));
+    this.audio.setSkid(grounded ? Math.min(1, Math.max(0, (aside - SCREECH.from) / (SCREECH.full - SCREECH.from))) : 0);
+    if (boost > was.boost) this.audio.play('kart_boost', { gain: 0.8 });
+    for (const [ticks] of KART_RULES.charges) {
+      if (Math.abs(drift) >= ticks && Math.abs(was.drift) < ticks) this.audio.play('kart_spark', { gain: 0.8, pitch: ticks === BIG[0] ? 1.3 : 1 });
+    }
+    if (was.grounded && !grounded && vy > KART_RULES.jumpSpeed / 2) this.audio.play('kart_hop', { gain: 0.9 });
+    if (was.speed - speed > BUMP_LOSS && player.spin === 0) this.audio.play('kart_bump', { gain: Math.min(1, (was.speed - speed) / (KART_HANDLING.top / 2)) });
+    this.was = { boost, drift, grounded, vy, speed };
   }
 
   /** Compara com a última visão pra saber o que acabou de acontecer. */
@@ -67,24 +86,25 @@ export class RacePresenter {
     const before = this.last;
     const own = racers.find(([id]) => id === selfId);
     const was = before?.[4].find(([id]) => id === selfId);
-    if (before && phase === RACE_PHASE.grid && clock <= 30 && Math.ceil(clock / 10) !== Math.ceil(before[1] / 10)) this.audio.play('ui_ask', { gain: 0.8 });
-    if (before && before[0] === RACE_PHASE.grid && phase === RACE_PHASE.racing) this.audio.play('voice_fight', { gain: 0.8 });
+    if (before && phase === RACE_PHASE.grid && clock <= 30 && Math.ceil(clock / 10) !== Math.ceil(before[1] / 10)) this.audio.play('kart_beep', { gain: 0.8 });
+    if (before && before[0] === RACE_PHASE.grid && phase === RACE_PHASE.racing) this.audio.play('kart_go', { gain: 0.9 });
     if (own && was) {
       const [, lap, place, item, rolling, finished] = own;
-      if (item > 0 && was[3] === 0) this.audio.play('pickup', { gain: 0.8 });
-      if (item > 0 && rolling === 0 && was[4] > 0) this.audio.play('ui_confirm', { gain: 0.7 });
-      if (item === 0 && was[3] > 0) this.audio.play('throw', { gain: 0.8 });
-      if (lap > was[1]) this.audio.play(lap === laps ? 'voice_final' : 'round_start', { gain: 0.7 });
-      if (finished > 0 && was[5] === 0) this.audio.play(place === 1 ? 'match_over' : 'voice_over', { gain: 0.8 });
+      if (item > 0 && was[3] === 0) for (const name of ['kart_box', 'kart_roll'] as const) this.audio.play(name, { gain: 0.8 });
+      if (item > 0 && rolling === 0 && was[4] > 0) this.audio.play('kart_item', { gain: 0.8 });
+      if (item === 0 && was[3] > 0) this.audio.play('kart_throw', { gain: 0.8 });
+      if (lap > was[1]) this.audio.play(lap === laps ? 'kart_last_lap' : 'kart_lap', { gain: 0.8 });
+      this.audio.hurryMusic(lap === laps && laps > 1 && finished === 0);
+      if (finished > 0 && was[5] === 0) this.audio.play(place === 1 ? 'kart_won' : 'kart_done', { gain: 0.8 });
     }
     const nameOf = (id: number) => members.find((member) => member.id === id)?.name ?? 'alguém';
     for (const [serial, attacker, victim, kind] of hits) {
       if (serial <= this.newestHit) continue;
       this.newestHit = serial;
       const item = ITEMS[kind]?.name ?? 'alguma coisa';
-      if (kind === THUNDER) this.audio.play('sky_beam', { gain: 0.5 });
+      if (kind === THUNDER) this.audio.play('kart_zap', { gain: 0.6 });
       if (victim === selfId) {
-        this.audio.play('break_wood', { gain: 0.9 });
+        this.audio.play('kart_spin', { gain: 0.9 });
         this.hud.say(attacker === selfId ? `caiu no próprio ${item}` : `${nameOf(attacker)} te pegou: ${item}`, true);
       } else if (attacker === selfId) {
         this.audio.play('hitmark', { gain: 0.7 });

@@ -379,12 +379,14 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     wrath.clear();
     matchHud.clear();
     race.reset(next);
-    audio.setRadios(next.map.pieces.filter((piece) => piece.kind === 'barTable').map(({ at: [x, y, z] }) => ({ x, y: y + 0.9, z })));
     next.arm(arsenal.loadout);
     if (changed) stage.setMap(next.map, next.seed);
     radar.setWorld(next.world, next.map.halfSize);
     playerCamera.reset();
-    if (started) next.enter();
+    if (started) {
+      next.enter();
+      audio.enterMatch(next.map.id);
+    }
     events.onMap(next.map);
   }
 
@@ -412,6 +414,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
 
   function goHome(): void {
     started = false;
+    audio.leaveMatch();
     backToFullscreen = isFullscreen();
     if (!room) useSession(solo(session.map));
     refreshLoop();
@@ -421,6 +424,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   async function enterRoom(opening: Promise<Room>): Promise<void> {
     room = await opening;
     started = false;
+    audio.leaveMatch();
     background.setRunning(true);
     events.onRoom(room);
     events.onMembers(room.session.members, room.session.selfId, modeName(), room.relayed);
@@ -431,6 +435,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const { playing } = controls;
     if (playing) {
       started = true;
+      audio.enterMatch(session.map.id);
       session.enter();
       autoScale.restart();
     } else {
@@ -461,7 +466,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   addEventListener('pagehide', () => room?.close());
 
   async function play(): Promise<void> {
-    audio.unlock();
+    audio.wake();
     audio.play('click', { gain: 0.5 });
     menu.say('');
     const wantsFullscreen = settings.fullscreen || backToFullscreen || isFullscreen();

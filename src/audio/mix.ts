@@ -1,4 +1,4 @@
-import type { SoundName } from './audio';
+import type { SoundName } from './sounds';
 
 /** Grupos de som com volume próprio, na ordem em que aparecem nas opções. */
 export const SOUND_GROUPS = {
@@ -7,27 +7,29 @@ export const SOUND_GROUPS = {
   acertos: { about: 'quando você acerta ou leva', sample: 'headshot' },
   mortes: { about: 'os memes de sequência', sample: 'kill_1' },
   objetos: { about: 'coisa quebrando, comida e mola', sample: 'break_glass' },
-  narrador: { about: 'vozes e vinhetas do round', sample: 'voice_fight' },
+  vinhetas: { about: 'sino do round, gongo e largada', sample: 'round_go' },
+  motores: { about: 'carro, kart e pneu cantando', sample: 'motor_kart' },
   ambiente: { about: 'passarinho e grilo', sample: 'ambience' },
-  radinho: { about: 'a batida do boteco', sample: 'radio' },
+  música: { about: 'cada mapa tem a sua', sample: 'música' },
   menu: { about: 'botões e avisos', sample: 'ui_click' },
-} as const satisfies Record<string, { about: string; sample: SoundName }>;
+} as const satisfies Record<string, { about: string; sample: SoundName | 'música' }>;
 
 export type SoundGroup = keyof typeof SOUND_GROUPS;
 export type Mix = Record<SoundGroup, number>;
 export const GROUP_NAMES = Object.keys(SOUND_GROUPS) as SoundGroup[];
 export const LOUDEST = 1.5;
 
-const OBJECTS = new Set<SoundName>(['eat', 'spring', 'pickup', 'break_clay', 'break_glass', 'break_plastic', 'break_snow', 'break_wood', 'sky_beam', 'sky_rage']);
+const OBJECTS = new Set<SoundName>(['eat', 'spring', 'pickup', 'break_clay', 'break_glass', 'break_plastic', 'break_snow', 'break_wood', 'sky_beam', 'sky_rage', 'nextbot', 'nextbot_spawn', 'kart_boost', 'kart_spark', 'kart_roll', 'kart_item', 'kart_box', 'kart_throw', 'kart_bump', 'kart_hop', 'kart_zap']);
 const STEPS = new Set<SoundName>(['step', 'steps', 'jump', 'land']);
-const HITS = new Set<SoundName>(['hit', 'hitmark', 'headshot', 'death']);
+const HITS = new Set<SoundName>(['hit', 'hitmark', 'headshot', 'death', 'kart_spin']);
+const JINGLES = new Set<SoundName>(['kart_beep', 'kart_go', 'kart_lap', 'kart_last_lap', 'kart_won', 'kart_done', 'bomb_beep', 'bomb_armed', 'good_news', 'bad_news']);
 
 export function groupOf(name: SoundName): SoundGroup {
   if (name === 'ambience' || name === 'night') return 'ambiente';
-  if (name === 'radio') return 'radinho';
+  if (name === 'skid' || name.startsWith('motor_')) return 'motores';
   if (name === 'click' || name.startsWith('ui_')) return 'menu';
   if (name.startsWith('kill_')) return 'mortes';
-  if (name.startsWith('voice_') || name.startsWith('round_') || name === 'match_over') return 'narrador';
+  if (JINGLES.has(name) || name.startsWith('round_') || name.startsWith('match_')) return 'vinhetas';
   if (OBJECTS.has(name)) return 'objetos';
   if (STEPS.has(name)) return 'passos';
   return HITS.has(name) ? 'acertos' : 'tiros';

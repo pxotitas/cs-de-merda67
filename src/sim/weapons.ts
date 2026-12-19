@@ -15,7 +15,7 @@ export type WeaponKind =
   | 'granada'
   | 'bugiganga'
   | 'cenário';
-export type ShotSound = 'pistol' | 'silenced' | 'heavy' | 'smg' | 'rifle' | 'shotgun' | 'sniper' | 'knife' | 'rocket' | 'launcher' | 'bow' | 'throw';
+export type ShotSound = 'pistol' | 'silenced' | 'heavy' | 'smg' | 'rifle' | 'carbine' | 'shotgun' | 'sniper' | 'knife' | 'rocket' | 'launcher' | 'bow' | 'throw';
 /** O que acontece quando o projétil chega. */
 export type BlastEffect = 'blast' | 'flash' | 'smoke' | 'spring' | 'arrow' | 'crumble' | 'splash';
 
@@ -116,9 +116,9 @@ export const WEAPONS: readonly Weapon[] = [
   weapon({ id: 'costureira', name: 'costureira', about: 'equilibrada, boa pra correr atirando', kind: 'submetralhadora', damage: 22, falloff: 0.65, rpm: 640, mag: 30, reload: 2.3, moveSpread: 0.02 }),
   weapon({ id: 'tijolao', name: 'tijolão', about: '50 balas num tijolo', kind: 'submetralhadora', damage: 18, rpm: 720, mag: 50, reload: 3, reserve: 100, burst: 20, rest: 0.6, speed: 0.88, pitch: 0.95 }),
   weapon({ id: 'cabuloso', name: 'cabuloso', about: 'o fuzil que bate mais forte. segura o coice', kind: 'fuzil', damage: 27, rpm: 480, mag: 30, reload: 2.6, spread: 0.0045, kick: 0.042, sway: 0.014, burst: 8, rest: 0.45, pitch: 0.9 }),
-  weapon({ id: 'quatro-queijos', name: 'quatro queijos', about: 'preciso e fácil de controlar', kind: 'fuzil', damage: 24, rpm: 540, mag: 30, reload: 2.6, kick: 0.025, sway: 0.007, speed: 0.87, pitch: 1.1 }),
+  weapon({ id: 'quatro-queijos', name: 'quatro queijos', about: 'preciso e fácil de controlar', kind: 'fuzil', damage: 24, rpm: 540, mag: 30, reload: 2.6, kick: 0.025, sway: 0.007, speed: 0.87, sound: 'carbine' }),
   weapon({ id: 'pao-duro', name: 'pão duro', about: 'o fuzil de quem tá sem grana. espalha que é uma beleza', kind: 'fuzil', damage: 22, rpm: 540, mag: 35, reload: 2.6, spread: 0.006, speed: 0.88 }),
-  weapon({ id: 'zarolho', name: 'zarolho', about: 'tem lunetinha pra ver de longe', kind: 'fuzil', damage: 24, rpm: 500, mag: 30, reload: 2.9, zoom: [1.9], scope: true, pitch: 1.05 }),
+  weapon({ id: 'zarolho', name: 'zarolho', about: 'tem lunetinha pra ver de longe', kind: 'fuzil', damage: 24, rpm: 500, mag: 30, reload: 2.9, zoom: [1.9], scope: true, pitch: 0.92, sound: 'carbine' }),
   weapon({ id: 'sai-da-frente', name: 'sai da frente', about: 'de perto apaga qualquer um', kind: 'escopeta', damage: 15, rpm: 68, mag: 8, reload: 3.2, reserve: 24 }),
   weapon({ id: 'serrada', name: 'serrada', about: 'dois tiros. reza pra acertar', kind: 'escopeta', damage: 14, rpm: 220, mag: 2, reload: 2.3, reserve: 24, pellets: 12, spread: 0.075, kick: 0.075, speed: 0.92, pitch: 0.85 }),
   weapon({ id: 'dedo-duro', name: 'dedo-duro', about: 'sniper leve pra quem não para quieto', kind: 'sniper', damage: 82, rpm: 52, mag: 10, reload: 2.5, speed: 0.9, moveSpread: 0.08, pitch: 1.25 }),

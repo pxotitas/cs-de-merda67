@@ -19,6 +19,7 @@ const LOUDNESS: Record<ShotSound, [gain: number, reach: number]> = {
   heavy: [0.8, 14],
   smg: [0.5, 11],
   rifle: [0.65, 15],
+  carbine: [0.62, 15],
   shotgun: [0.85, 14],
   sniper: [0.9, 22],
   knife: [0.5, 2],
@@ -130,7 +131,6 @@ export class CombatPresenter implements CombatHooks {
       if (life === 1) this.killSounds.restart();
       else this.audio.play(this.killSounds.next(), { gain: 0.7 });
     }
-    if (kill.victim === selfId && Math.random() < 0.35) this.audio.play('voice_loser', { gain: 0.7 });
     const at = others.find((other) => other.id === kill.victim);
     if (at || kill.victim === selfId) this.audio.play('death', { gain: 0.6, at, reach: 5 });
   }
