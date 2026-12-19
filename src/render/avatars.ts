@@ -9,7 +9,7 @@ import { AvatarRig } from './avatarRig';
 import { characterGeometry } from './characterModel';
 import { createBlockMaterial, applyLook, type Lighting, type Look } from './blockMaterial';
 import type { Lean } from './rideMeshes';
-import { modelOf, weaponGeometry } from './weaponMesh';
+import { modelOf, pairOffset, weaponGeometry } from './weaponMesh';
 import { createNameTag, disposeNameTag } from './nameTag';
 
 /** Nome de inimigo só aparece com a mira quase em cima dele. */
@@ -20,6 +20,7 @@ interface Avatar {
   body: Mesh;
   material: ShaderMaterial;
   gun: Mesh;
+  offGun: Mesh;
   shadow: Mesh;
   rig: AvatarRig;
   tag: Sprite;
@@ -55,9 +56,9 @@ export class Avatars {
   fire(id: number): Vector3 | null {
     const avatar = this.avatars.get(id);
     if (!avatar) return null;
-    avatar.rig.fire();
+    const hand = avatar.rig.fire() ? avatar.offGun : avatar.gun;
     const [y, z] = modelOf(avatar.weapon).muzzle;
-    return new Vector3(0, y, z).applyMatrix4(avatar.gun.matrixWorld);
+    return new Vector3(0, y, z).applyMatrix4(hand.matrixWorld);
   }
 
   private create(look: string, { name, team, character }: Member): Avatar {
@@ -66,15 +67,16 @@ export class Avatars {
     applyLook(material, this.look);
     const body = new Mesh(characterGeometry(character, team), material);
     const gun = new Mesh(undefined, this.gunMaterial);
-    gun.matrixAutoUpdate = false;
-    body.add(gun);
+    const offGun = new Mesh(undefined, this.gunMaterial);
+    gun.matrixAutoUpdate = offGun.matrixAutoUpdate = false;
+    body.add(gun, offGun);
     const shadow = new Mesh(this.blob, this.blobMaterial);
     shadow.position.y = 0.02;
     const tag = createNameTag(name, team);
     const root = new Group();
     root.add(body, shadow, tag);
     this.group.add(root);
-    return { root, body, material, gun, shadow, rig, tag, look, team, weapon: -1, x: 0, z: 0, hidden: false };
+    return { root, body, material, gun, offGun, shadow, rig, tag, look, team, weapon: -1, x: 0, z: 0, hidden: false };
   }
 
   private remove(id: number): void {
@@ -105,10 +107,11 @@ export class Avatars {
         this.avatars.set(view.id, avatar);
       }
       avatar.hidden = hidden.has(view.id);
-      const { root, body, rig, tag, shadow, gun } = avatar;
+      const { root, body, rig, tag, shadow, gun, offGun } = avatar;
       if (avatar.weapon !== view.weapon) {
         avatar.weapon = view.weapon;
-        gun.geometry = weaponGeometry(view.weapon);
+        gun.geometry = weaponGeometry(view.weapon, 'right');
+        if (pairOffset(view.weapon) !== null) offGun.geometry = weaponGeometry(view.weapon, 'left');
       }
       const ahead = (avatar.x - view.x) * Math.sin(view.yaw) + (avatar.z - view.z) * Math.cos(view.yaw);
       const moved = Math.hypot(avatar.x - view.x, avatar.z - view.z);
@@ -119,6 +122,8 @@ export class Avatars {
 
       gun.matrix.copy(rig.weapon.matrixWorld);
       gun.visible = !view.dead && !lean;
+      offGun.matrix.copy(rig.offWeapon.matrixWorld);
+      offGun.visible = gun.visible && pairOffset(view.weapon) !== null;
       root.position.set(view.x, view.y, view.z);
       body.rotation.set(lean?.pitch ?? 0, lean?.yaw ?? view.yaw, 0, 'YXZ');
       shadow.visible = view.grounded && !view.dead && view.sitting < 0 && !lean;

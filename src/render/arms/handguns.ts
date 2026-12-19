@@ -1,4 +1,5 @@
-import { bar, body, grip, plate, trigger, tube } from '../weaponParts';
+import { bar, body, grip, plate, trigger, tube, type Dress } from '../weaponParts';
+import type { SolidMaterial } from '../materials';
 import type { WeaponModel } from '../weaponModels';
 
 const D = 'gun_dark';
@@ -7,6 +8,10 @@ const GLOW = 'water';
 
 /** Distância entre as duas pistolas das duas caras. */
 const PAIR = 0.4;
+const pairPistol = (slide: SolidMaterial, frame: SolidMaterial) => (): Dress[] => [
+  [slide, 1.1, body(0.034, 0.042, 0.2, 0, 0.052, -0.09), bar(0.01, 0.01, 0.012, 0, 0.077, -0.18)],
+  [frame, 1, bar(0.03, 0.024, 0.16, 0, 0.022, -0.08), grip(0.034), ...trigger()],
+];
 
 export const HANDGUNS: Record<string, WeaponModel> = {
   garrucha: {
@@ -28,10 +33,8 @@ export const HANDGUNS: Record<string, WeaponModel> = {
   },
   'duas-caras': {
     support: [-PAIR, -0.04, -0.01], muzzle: [0.05, -0.2],
-    parts: () => [0, -PAIR].flatMap((x): ReturnType<WeaponModel['parts']> => [
-      [x ? 'wool_white' : D, 1.1, body(0.034, 0.042, 0.2, x, 0.052, -0.09), bar(0.01, 0.01, 0.012, x, 0.077, -0.18)],
-      [x ? D : 'wool_white', 1, bar(0.03, 0.024, 0.16, x, 0.022, -0.08), grip(0.034).translate(x, 0, 0), ...trigger().map((part) => part.translate(x, 0, 0))],
-    ]),
+    parts: pairPistol(D, 'wool_white'),
+    offHand: pairPistol('wool_white', D),
   },
   grampeador: {
     support: [0, -0.06, -0.12], muzzle: [0.01, -0.22],

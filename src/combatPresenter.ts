@@ -83,8 +83,8 @@ export class CombatPresenter implements CombatHooks {
     const own = shooter === this.view().selfId;
     const { slot, sound, pitch } = WEAPONS[weapon];
     const [gain, reach] = LOUDNESS[sound];
-    const from = this.stage.avatars.fire(shooter) ?? (own ? this.ownMuzzle() : null);
-    if (own) this.stage.viewModel.fire(weapon);
+    const side = own ? this.stage.viewModel.fire(weapon) : 1;
+    const from = this.stage.avatars.fire(shooter) ?? (own ? this.ownMuzzle(side) : null);
     if (!from) return;
     this.audio.play(sound, { gain, pitch: pitch * (0.97 + Math.random() * 0.06), reach, at: own ? undefined : from });
     this.stage.effects.shot(from, ends, slot === MELEE);
@@ -105,8 +105,8 @@ export class CombatPresenter implements CombatHooks {
   }
 
   /** Um pouco à frente, à direita e abaixo dos olhos. */
-  private ownMuzzle(): Vector3 {
-    return new Vector3(0.12, -0.11, -0.7).applyMatrix4(this.stage.camera.matrixWorld);
+  private ownMuzzle(side = 1): Vector3 {
+    return new Vector3(0.12 * side, -0.11, -0.7).applyMatrix4(this.stage.camera.matrixWorld);
   }
 
   onHit({ head }: HitEvent): void {

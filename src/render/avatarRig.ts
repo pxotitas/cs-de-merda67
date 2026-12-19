@@ -5,7 +5,7 @@ import { WEAPONS, type WeaponKind } from '../sim/weapons';
 import { BONES, type Bone } from './bones';
 import { BODY } from './characterModel';
 import { KNEE } from './sheep';
-import { modelOf } from './weaponMesh';
+import { modelOf, pairOffset } from './weaponMesh';
 
 /** Passos por metro andado. */
 const STRIDE = 3.1;
@@ -47,6 +47,8 @@ export class AvatarRig {
   readonly matrices: Matrix4[];
   /** Arma na mão, no mesmo espaço do corpo. */
   readonly weapon = new Object3D();
+  /** A segunda arma de um par. */
+  readonly offWeapon = new Object3D();
   private readonly root = new Object3D();
   /** Gira as pernas pro lado do assento enquanto o tronco segue a mira. */
   private readonly hips = new Object3D();
@@ -60,6 +62,9 @@ export class AvatarRig {
   private lean = 0;
   private fall = 0;
   private kick = 0;
+  private leftKick = 0;
+  private leftTurn = false;
+  private held = -1;
 
   constructor() {
     const { torso, head, armLeft, armRight, legLeft, legRight, shinLeft, shinRight } = this.joints;
@@ -69,7 +74,7 @@ export class AvatarRig {
     legLeft.add(shinLeft);
     legRight.add(shinRight);
     shinLeft.position.y = shinRight.position.y = -KNEE;
-    torso.add(head, armLeft, armRight, this.weapon);
+    torso.add(head, armLeft, armRight, this.weapon, this.offWeapon);
     head.position.y = BODY.neck;
     armLeft.position.set(-BODY.shoulderWidth, BODY.shoulder, 0);
     armRight.position.set(BODY.shoulderWidth, BODY.shoulder, 0);
@@ -78,11 +83,17 @@ export class AvatarRig {
     armLeft.scale.set(ARM_WIDTH, 1, ARM_WIDTH);
     armRight.scale.copy(armLeft.scale);
     this.weapon.scale.setScalar(GUN_SCALE);
+    this.offWeapon.scale.setScalar(GUN_SCALE);
     for (const joint of Object.values(this.joints)) joint.rotation.order = 'YXZ';
   }
 
-  fire(): void {
-    this.kick = 1;
+  /** Num par de armas as mãos se revezam. Devolve true quando a vez foi da esquerda. */
+  fire(): boolean {
+    const left = this.leftTurn && this.held >= 0 && pairOffset(this.held) !== null;
+    this.leftTurn = !left;
+    if (left) this.leftKick = 1;
+    else this.kick = 1;
+    return left;
   }
 
   /** forward: quanto do movimento é pra frente (1) ou pra trás (-1). seat: pra onde o assento está virado, ou null em pé. driving: as mãos vão pro volante. */
@@ -100,6 +111,11 @@ export class AvatarRig {
     this.lean += ((grounded ? pace * forward : 0) - this.lean) * ease(8);
     this.fall = dead ? Math.min(1, this.fall + dt * 2.6) : 0;
     this.kick *= Math.exp(-14 * dt);
+    this.leftKick *= Math.exp(-14 * dt);
+    if (weapon !== this.held) {
+      this.held = weapon;
+      this.leftTurn = false;
+    }
     this.phase += speed * dt * STRIDE * (forward < -0.3 ? -1 : 1);
 
     const { torso, head, legLeft, legRight, shinLeft, shinRight } = this.joints;
@@ -148,17 +164,25 @@ export class AvatarRig {
     const tilt = pitch * 0.88 + bend;
     const { kind } = WEAPONS[weapon];
     const blade = kind === 'faca';
-    const grip = new Vector3(...HOLD[kind]).sub(shoulder);
-    grip.z += this.kick * (blade ? -SLASH.reach : 0.08);
-    grip.y += bob * 0.015;
-    grip.applyAxisAngle(RIGHT, tilt).add(shoulder);
-    this.weapon.position.copy(grip);
-    this.weapon.rotation.set(tilt + (blade ? BLADE_TILT - this.kick * SLASH.turn : this.kick * 0.14), 0, 0);
+    const hold = (joint: Object3D, kick: number, offset: number) => {
+      const grip = new Vector3(...HOLD[kind]).sub(shoulder);
+      grip.x += offset * GUN_SCALE;
+      grip.z += kick * (blade ? -SLASH.reach : 0.08);
+      grip.y += bob * 0.015;
+      grip.applyAxisAngle(RIGHT, tilt).add(shoulder);
+      joint.position.copy(grip);
+      joint.rotation.set(tilt + (blade ? BLADE_TILT - kick * SLASH.turn : kick * 0.14), 0, 0);
+      return grip;
+    };
+    const grip = hold(this.weapon, this.kick, 0);
 
     this.reach(armRight, grip.clone().add(new Vector3(0.02, -0.05, 0.02)));
-    if (support) {
+    const offset = pairOffset(weapon);
+    if (offset !== null) {
+      this.reach(armLeft, hold(this.offWeapon, this.leftKick, offset).add(new Vector3(-0.02, -0.05, 0.02)));
+    } else if (support) {
       const hand = new Vector3(...support).multiplyScalar(GUN_SCALE).applyEuler(this.weapon.rotation);
-      this.reach(armLeft, hand.add(grip).add(blade ? new Vector3(-0.02, -0.05, 0.02) : new Vector3(-0.05, -0.06, 0)));
+      this.reach(armLeft, hand.add(grip).add(new Vector3(-0.05, -0.06, 0)));
     } else {
       armLeft.scale.y = 1;
       armLeft.rotation.set(0.15 + bob * 0.9 + this.air * 0.5, 0, -0.1 - this.air * 0.7);

@@ -5,16 +5,14 @@ import type { WeaponModel } from './weaponModels';
 const D = 'gun_dark';
 const M = 'gun_metal';
 
-/** Uma adaga com a guarda. x separa a da direita da da esquerda. */
-const dagger = (x: number) => ({
-  blade: plate(0.008, [[-0.04, 0.014], [-0.2, 0.012], [-0.28, 0], [-0.2, -0.012], [-0.04, -0.014]], x),
-  guard: bar(0.018, 0.07, 0.014, x, 0, -0.035),
-  handle: plate(0.022, [[-0.03, 0.013], [0.07, 0.013], [0.07, -0.013], [-0.03, -0.013]], x),
-  ball: bar(0.026, 0.028, 0.02, x, 0, 0.078),
-});
+/** Uma adaga com a guarda. */
+const dagger = (): ReturnType<WeaponModel['parts']> => [
+  ['blade', 1.1, plate(0.008, [[-0.04, 0.014], [-0.2, 0.012], [-0.28, 0], [-0.2, -0.012], [-0.04, -0.014]])],
+  ['hay', 1, bar(0.018, 0.07, 0.014, 0, 0, -0.035), bar(0.026, 0.028, 0.02, 0, 0, 0.078)],
+  ['wool_blue', 1, plate(0.022, [[-0.03, 0.013], [0.07, 0.013], [0.07, -0.013], [-0.03, -0.013]])],
+];
 /** Distância entre as duas mãos. */
 const TWIN_GAP = 0.52;
-const twins = () => [dagger(0), dagger(-TWIN_GAP)];
 
 /** Armas que não existem em loja nenhuma. Mesma origem e direção de WEAPON_MODELS. */
 export const ODD_MODELS: Record<string, WeaponModel> = {
@@ -55,11 +53,8 @@ export const ODD_MODELS: Record<string, WeaponModel> = {
   gemeas: {
     support: [-TWIN_GAP, 0, 0],
     muzzle: [0, -0.28],
-    parts: () => [
-      ['blade', 1.1, ...twins().map((d) => d.blade)],
-      ['hay', 1, ...twins().flatMap((d) => [d.guard, d.ball])],
-      ['wool_blue', 1, ...twins().map((d) => d.handle)],
-    ],
+    parts: dagger,
+    offHand: dagger,
   },
   chinelo: {
     support: null,

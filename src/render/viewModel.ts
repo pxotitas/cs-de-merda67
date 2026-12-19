@@ -18,7 +18,7 @@ import type { ShotSound, WeaponKind } from '../sim/weapons';
 import { applyLook, type Look } from './blockMaterial';
 import { armGeometry } from './characterModel';
 import { sightOf } from './sights';
-import { modelOf, weaponGeometry } from './weaponMesh';
+import { modelOf, pairOffset, weaponGeometry } from './weaponMesh';
 
 type Pose = readonly [x: number, y: number, z: number];
 const REST: Record<WeaponKind, Pose> = {
@@ -51,7 +51,11 @@ export class ViewModel {
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(56, 1, 0.02, 4);
   private readonly rig = new Group();
+  /** Num par de armas, cada mão golpeia sozinha. */
+  private readonly rightHand = new Group();
+  private readonly leftHand = new Group();
   private readonly gun: Mesh;
+  private readonly offGun: Mesh;
   private readonly right: Mesh;
   private readonly left: Mesh;
   private readonly sight: Mesh;
@@ -69,12 +73,16 @@ export class ViewModel {
   private pull = 0;
   private swing = 0;
   private flashFor = 0;
+  /** A próxima vez é da esquerda. */
+  private leftTurn = false;
+  private striking = this.rightHand;
   private sway = { x: 0, y: 0 };
   private lastLook = { yaw: 0, pitch: 0 };
 
   constructor(private readonly material: ShaderMaterial, private readonly skin: ShaderMaterial) {
     const arm = armGeometry(0);
     this.gun = new Mesh(undefined, material);
+    this.offGun = new Mesh(undefined, material);
     this.sight = new Mesh(undefined, material);
     this.gun.add(this.sight);
     this.right = new Mesh(arm, skin);
@@ -84,7 +92,9 @@ export class ViewModel {
     for (const angle of [0, Math.PI / 3, (Math.PI * 2) / 3]) this.flash.add(new Mesh(new PlaneGeometry(0.13, 0.035).rotateZ(angle), glow));
     this.flash.add(new Mesh(new PlaneGeometry(0.05, 0.05), new MeshBasicMaterial({ color: '#fff6d8', side: DoubleSide })));
     this.gun.add(this.flash);
-    this.rig.add(this.gun, this.right, this.left);
+    this.rightHand.add(this.gun, this.right);
+    this.leftHand.add(this.offGun, this.left);
+    this.rig.add(this.rightHand, this.leftHand);
     this.scene.add(this.rig);
   }
 
@@ -98,13 +108,18 @@ export class ViewModel {
     this.right.geometry = this.left.geometry = armGeometry(character);
   }
 
-  /** Chamado a cada tiro do jogador daqui. */
-  fire(weapon: number): void {
+  /** Chamado a cada tiro do jogador daqui. Devolve o lado da mão que agiu: 1 na direita, -1 na esquerda. */
+  fire(weapon: number): 1 | -1 {
+    const left = this.leftTurn && pairOffset(weapon) !== null;
+    this.leftTurn = !left;
+    this.striking = left ? this.leftHand : this.rightHand;
+    (left ? this.offGun : this.gun).add(this.flash);
     const melee = WEAPONS[weapon].slot >= MELEE;
     this.swing = melee ? SWING_TIME : 0;
     this.recoil = melee ? 0 : 1;
     this.flashFor = melee ? 0 : FLASH_TIME;
     this.flash.rotation.z = Math.random() * Math.PI;
+    return left ? -1 : 1;
   }
 
   render(renderer: WebGLRenderer, aspect: number): void {
@@ -123,7 +138,12 @@ export class ViewModel {
   private hold(weapon: number): void {
     if (weapon === this.weapon) return;
     this.weapon = weapon;
-    this.gun.geometry = weaponGeometry(weapon);
+    const offset = pairOffset(weapon);
+    this.gun.geometry = weaponGeometry(weapon, 'right');
+    this.offGun.visible = offset !== null;
+    if (offset !== null) this.offGun.geometry = weaponGeometry(weapon, 'left');
+    this.leftTurn = false;
+    this.striking = this.rightHand;
     const [y, z] = modelOf(weapon).muzzle;
     this.flash.position.set(0, y, z - 0.03);
     const sight = sightOf(weapon);
@@ -166,6 +186,9 @@ export class ViewModel {
     const reload = combat.reload > 0 ? 1 - combat.reload / (weapon.reload * TICK_RATE) : 0;
     const tilt = Math.sin(Math.min(1, reload * 1.15) * Math.PI) ** 0.6 || 0;
     const slash = Math.sin((this.swing / SWING_TIME) * Math.PI);
+    const offset = pairOffset(this.weapon);
+    // Numa arma só, o corpo todo acompanha o golpe e o coice.
+    const acting = offset === null ? this.rig : this.striking;
 
     const [restX, restY, restZ] = REST[weapon.kind];
     const { aim } = this;
@@ -179,15 +202,26 @@ export class ViewModel {
     // Olhando pela alça, balanço vira mira torta.
     const loose = 1 - aim * 0.9;
     this.rig.position.set(
-      x + this.sway.x * loose + step * 0.008 * loose - this.sprint * 0.05 - slash * 0.16,
-      y + (this.sway.y + breath - bounce * 0.008 + this.air * 0.02) * loose - this.raise * 0.3 - this.sprint * 0.03 - tilt * 0.05 + slash * 0.04,
-      z + this.recoil * 0.055 - slash * 0.14,
+      x + this.sway.x * loose + step * 0.008 * loose - this.sprint * 0.05,
+      y + (this.sway.y + breath - bounce * 0.008 + this.air * 0.02) * loose - this.raise * 0.3 - this.sprint * 0.03 - tilt * 0.05,
+      z,
     );
     this.rig.rotation.set(
-      this.recoil * 0.07 * loose - this.raise * 0.7 - this.sprint * 0.35 + tilt * 0.25 - slash * 0.3,
-      TOE_IN * (1 - aim) + this.sprint * 0.75 + slash * 0.9,
-      this.sprint * 0.25 + tilt * 0.4 + slash * 0.5 + (weapon.kind === 'arco' ? BOW_ROLL * aim : 0),
+      -this.raise * 0.7 - this.sprint * 0.35 + tilt * 0.25,
+      TOE_IN * (1 - aim) + this.sprint * 0.75,
+      this.sprint * 0.25 + tilt * 0.4 + (weapon.kind === 'arco' ? BOW_ROLL * aim : 0),
     );
+
+    const side = acting === this.leftHand ? -1 : 1;
+    this.rightHand.position.set(0, 0, 0);
+    this.leftHand.position.set(offset ?? 0, 0, 0);
+    for (const hand of [this.rightHand, this.leftHand]) hand.rotation.set(0, 0, 0);
+    acting.position.x -= slash * 0.16 * side;
+    acting.position.y += slash * 0.04;
+    acting.position.z += this.recoil * 0.055 - slash * 0.14;
+    acting.rotation.x += this.recoil * 0.07 * loose - slash * 0.3;
+    acting.rotation.y += slash * 0.9 * side;
+    acting.rotation.z += slash * 0.5 * side;
 
     this.right.position.set(0.004, -0.028, 0.03);
     this.right.rotation.set(0.28, 0.22, 0);
@@ -195,7 +229,8 @@ export class ViewModel {
   }
 
   private poseLeft(reload: number, step: number): void {
-    const { support } = modelOf(this.weapon);
+    const model = modelOf(this.weapon);
+    const support = model.offHand && model.support ? ([0, model.support[1], model.support[2]] as const) : model.support;
     if (!support) {
       this.left.position.set(-0.4, -0.06 + step * 0.03, 0.02);
       this.left.rotation.set(0.35, -0.25, -0.2);

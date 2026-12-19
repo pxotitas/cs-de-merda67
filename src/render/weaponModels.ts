@@ -6,6 +6,8 @@ export interface WeaponModel {
   support: readonly [x: number, y: number, z: number] | null;
   /** Ponta do cano: altura e distância pra frente. */
   muzzle: readonly [y: number, z: number];
+  /** Par de armas: parts é a da direita, e esta é a da esquerda. support[0] separa as duas. */
+  offHand?: () => Dress[];
 }
 
 const D = 'gun_dark';
