@@ -16,6 +16,7 @@ function captionOf(mode: MatchMode, points: number): string {
 }
 
 const TEAM_OF: readonly (Team | null)[] = [null, 'blue', 'red'];
+const GO_SHOWN_MS = 1600;
 
 /** Tempo, round e placar dos times no alto da tela, e o aviso grande quando um round acaba. */
 export class MatchHud {
@@ -27,10 +28,12 @@ export class MatchHud {
   private shown = '';
   private phase = -1;
   private round = 0;
+  private goTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly audio: GameAudio) {}
 
   clear(): void {
+    clearTimeout(this.goTimer);
     this.phase = -1;
     this.round = 0;
   }
@@ -66,9 +69,11 @@ export class MatchHud {
     const joined = this.phase === -1;
     this.phase = phase;
     this.round = round;
+    clearTimeout(this.goTimer);
     this.banner.hidden = phase === PHASE.playing;
     if (phase === PHASE.playing) {
       if (joined) return;
+      this.announceGo();
       this.audio.play(round === rounds && rounds > 1 ? 'voice_final' : 'voice_fight', { gain: 0.8 });
       return;
     }
@@ -81,5 +86,17 @@ export class MatchHud {
     if (winner === 0) this.audio.play('voice_tie', { gain: 0.8 });
     else if (over) this.audio.play('voice_over', { gain: 0.8 });
     if (won) this.silly.sheep();
+  }
+
+  /** O "vai lá!" do começo do round: aparece um instante e some. */
+  private announceGo(): void {
+    this.title.textContent = 'vai lá!';
+    this.text.textContent = '';
+    this.banner.dataset.team = '';
+    this.banner.hidden = false;
+    this.silly.dance(this.title);
+    this.goTimer = setTimeout(() => {
+      this.banner.hidden = true;
+    }, GO_SHOWN_MS);
   }
 }

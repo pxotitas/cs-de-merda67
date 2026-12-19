@@ -2034,6 +2034,10 @@ body:not(.playing) #hud {
   background: rgb(12 6 5 / 0.8);
 }
 
+#round-banner p:empty {
+  display: none;
+}
+
 #slots b {
   position: absolute;
   left: 6px;
