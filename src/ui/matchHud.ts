@@ -72,8 +72,8 @@ export class MatchHud {
     clearTimeout(this.goTimer);
     this.banner.hidden = phase === PHASE.playing;
     if (phase === PHASE.playing) {
-      if (joined) return;
       this.announceGo();
+      if (joined) return;
       this.audio.play(round === rounds && rounds > 1 ? 'voice_final' : 'voice_fight', { gain: 0.8 });
       return;
     }
