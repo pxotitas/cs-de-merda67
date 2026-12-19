@@ -13,7 +13,7 @@ import { cleanCharacter } from '../sim/characters';
 import { SLOTS, WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 23;
+export const PROTOCOL_VERSION = 24;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 /** Até esta quantidade de convidados, o host manda o estado a cada tick. Com mais gente, a cada dois, pra não encher a internet dele. */
@@ -171,8 +171,8 @@ export function packFlags(p: PlayerState, dead = false): number {
   return (p.grounded ? GROUNDED : 0) | (p.crouched ? CROUCHED : 0) | (dead ? DEAD : 0) | (p.usedLast ? USED : 0) | ((p.sitting + 1) << SIT_SHIFT);
 }
 
-export function unpackFlags(flags: number): { grounded: boolean; crouched: boolean; dead: boolean } {
-  return { grounded: (flags & GROUNDED) > 0, crouched: (flags & CROUCHED) > 0, dead: (flags & DEAD) > 0 };
+export function unpackFlags(flags: number): { grounded: boolean; crouched: boolean; dead: boolean; sitting: number } {
+  return { grounded: (flags & GROUNDED) > 0, crouched: (flags & CROUCHED) > 0, dead: (flags & DEAD) > 0, sitting: (flags >> SIT_SHIFT) - 1 };
 }
 
 function packState(p: PlayerState): PackedState {
@@ -180,8 +180,8 @@ function packState(p: PlayerState): PackedState {
 }
 
 function unpackState([x, y, z, vx, vy, vz, flags, groundTicks, stamina]: PackedState): PlayerState {
-  const { grounded, crouched } = unpackFlags(flags);
-  return { x, y, z, vx, vy, vz, grounded, crouched, winded: (flags & WINDED) > 0, groundTicks, stamina, sitting: (flags >> SIT_SHIFT) - 1, usedLast: (flags & USED) > 0 };
+  const { grounded, crouched, sitting } = unpackFlags(flags);
+  return { x, y, z, vx, vy, vz, grounded, crouched, winded: (flags & WINDED) > 0, groundTicks, stamina, sitting, usedLast: (flags & USED) > 0 };
 }
 
 const STATE_LENGTH = 9;

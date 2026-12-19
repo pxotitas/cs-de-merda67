@@ -67,12 +67,20 @@ const dressed = (bone: Bone, color: Color | undefined, points: readonly Vec[]) =
 
 const HOOF = 0.15;
 const LEG = 0.667;
+/** Do quadril ao joelho. A canela tem a origem no joelho. */
+export const KNEE = 0.32;
 
 /** color: calça ou metal no lugar do pelo. */
-export const leg = (bone: Bone, x: number, color?: Color): Prop[] => [
-  dressed(bone, color, [...ring(5, 0.02, 0.12, x), ...ring(5, HOOF - LEG, 0.08, x)]),
-  flat(bone, 'grafite', [...square(x, HOOF - LEG, -0.1, 0.08, 0).map(([px, y, z]): Vec => [px, y, z]), ...[-0.14, 0.1].flatMap((z): Vec[] => [[x - 0.1, -LEG, z], [x + 0.1, -LEG, z]]), [x - 0.08, HOOF - LEG, 0.08], [x + 0.08, HOOF - LEG, 0.08]]),
-];
+export const leg = (side: 'Left' | 'Right', x: number, color?: Color): Prop[] => {
+  const [thigh, shin]: Bone[] = [`leg${side}`, `shin${side}`];
+  const ankle = HOOF - LEG + KNEE;
+  const sole = KNEE - LEG;
+  return [
+    dressed(thigh, color, [...ring(5, 0.02, 0.12, x), ...ring(5, -KNEE, 0.102, x), ...ring(5, -KNEE - 0.06, 0.06, x)]),
+    dressed(shin, color, [...ring(5, 0.06, 0.06, x), ...ring(5, 0, 0.1, x), ...ring(5, ankle, 0.08, x)]),
+    flat(shin, 'grafite', [...square(x, ankle, -0.1, 0.08, 0), ...[-0.14, 0.1].flatMap((z): Vec[] => [[x - 0.1, sole, z], [x + 0.1, sole, z]]), [x - 0.08, ankle, 0.08], [x + 0.08, ankle, 0.08]]),
+  ];
+};
 
 /** O ombro fica por fora da lã e o casco termina no meio, onde está a arma. */
 const SHOULDER_OUT = 0.07;
@@ -92,8 +100,8 @@ export const bandana = (): Prop[] => [
 export const limbs = (color?: Color): Prop[] => [
   ...arm('armLeft', -1, color),
   ...arm('armRight', 1, color),
-  ...leg('legLeft', -0.03, color),
-  ...leg('legRight', 0.03, color),
+  ...leg('Left', -0.03, color),
+  ...leg('Right', 0.03, color),
 ];
 
 export const face = (lids?: Lids): Prop[] => [...skull(), ...both((s) => [...ear(s), ...eye(s, lids)])];

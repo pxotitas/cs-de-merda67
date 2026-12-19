@@ -153,7 +153,12 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       playerCamera.reset();
       touch?.unlatch();
     },
-    onStep: (before, now) => playStepSounds(audio, before, now),
+    onStep(before, now) {
+      playStepSounds(audio, before, now);
+      // Quem chega no banco tá olhando pro encosto: sentar vira a pessoa pra frente.
+      const seat = before.sitting < 0 && session.world.spots?.[now.sitting];
+      if (seat) Object.assign(controls.look, { yaw: seat.yaw, pitch: 0 });
+    },
     onShot: (event) => presenter.onShot(event),
     onHurt: (event) => presenter.onHurt(event),
     onHit: (event) => presenter.onHit(event),
@@ -202,7 +207,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const seen = watched && cramped ? others.filter(({ id }) => id !== watched.id) : others;
     const bodies = shown === 'primeira' || (!watched && cramped) ? seen : [...seen, ownBody()];
     const peeking = shown !== 'primeira' && !watched;
-    stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt, peeking ? outOfSight(eye, forward) : undefined);
+    stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt, session.world.spots, peeking ? outOfSight(eye, forward) : undefined);
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
     objective.update(session, ownTeam(), holderOf, dt);
@@ -272,6 +277,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       grounded: player.grounded,
       crouched: player.crouched,
       dead: combat.health <= 0,
+      sitting: player.sitting,
       weapon: combat.loadout[combat.slot],
     };
   }

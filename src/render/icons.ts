@@ -71,7 +71,7 @@ export function drawIcons(renderer: WebGLRenderer, lighting: Lighting, skins: Da
   });
 
   const rig = new AvatarRig();
-  rig.update({ id: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, grounded: true, crouched: false, dead: false, weapon: weaponIndex('peixeira') }, 0, 1);
+  rig.update({ id: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, grounded: true, crouched: false, dead: false, sitting: -1, weapon: weaponIndex('peixeira') }, 0, 1);
   const cloth = createBlockMaterial(lighting, { bones: rig.matrices, textures: skins });
   const characters = CHARACTERS.map((_, index): Shot => {
     const object = new Mesh(characterGeometry(index, 'blue'), cloth);

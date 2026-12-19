@@ -12,6 +12,8 @@ export interface RemoteView {
   grounded: boolean;
   crouched: boolean;
   dead: boolean;
+  /** Em qual assento está (posição em World.spots), ou -1. */
+  sitting: number;
   weapon: number;
 }
 

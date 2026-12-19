@@ -4,6 +4,7 @@ import { PLAYER, RUN_SPEED } from '../sim/config';
 import { WEAPONS, type WeaponKind } from '../sim/weapons';
 import { BONES, type Bone } from './bones';
 import { BODY } from './characterModel';
+import { KNEE } from './sheep';
 import { modelOf } from './weaponMesh';
 
 /** Passos por metro andado. */
@@ -35,25 +36,36 @@ const CROUCH_HIP = BODY.hip - (PLAYER.height - PLAYER.crouchHeight) * 0.84;
 const CROUCH_SPLAY = 0.85;
 const CROUCH_LEG = CROUCH_HIP / Math.cos(CROUCH_SPLAY) / BODY.hip;
 
+/** Sentado: coxa deitada no assento, joelhos abertos, canela pendurada balançando devagar e costas no encosto. */
+const SIT = { thigh: 1.5, splay: 0.16, shin: -1.4, swing: 0.16, pace: 2.2, recline: 0.06 };
+
 /** Esqueleto de um boneco: recebe o que o jogador está fazendo e devolve as matrizes dos ossos. */
 export class AvatarRig {
   readonly matrices: Matrix4[];
   /** Arma na mão, no mesmo espaço do corpo. */
   readonly weapon = new Object3D();
   private readonly root = new Object3D();
+  /** Gira as pernas pro lado do assento enquanto o tronco segue a mira. */
+  private readonly hips = new Object3D();
   private readonly joints = Object.fromEntries(BONES.map((name) => [name, new Object3D()])) as Record<Bone, Object3D>;
   private phase = 0;
   private run = 0;
   private crouch = 0;
+  private sit = 0;
+  private idle = 0;
   private air = 0;
   private lean = 0;
   private fall = 0;
   private kick = 0;
 
   constructor() {
-    const { torso, head, armLeft, armRight, legLeft, legRight } = this.joints;
+    const { torso, head, armLeft, armRight, legLeft, legRight, shinLeft, shinRight } = this.joints;
     this.matrices = BONES.map((name) => this.joints[name].matrixWorld);
-    this.root.add(torso, legLeft, legRight);
+    this.root.add(torso, this.hips);
+    this.hips.add(legLeft, legRight);
+    legLeft.add(shinLeft);
+    legRight.add(shinRight);
+    shinLeft.position.y = shinRight.position.y = -KNEE;
     torso.add(head, armLeft, armRight, this.weapon);
     head.position.y = BODY.neck;
     armLeft.position.set(-BODY.shoulderWidth, BODY.shoulder, 0);
@@ -70,31 +82,38 @@ export class AvatarRig {
     this.kick = 1;
   }
 
-  /** forward: quanto do movimento é pra frente (1) ou pra trás (-1). */
-  update({ speed, grounded, crouched, pitch, dead, weapon }: RemoteView, forward: number, dt: number): void {
+  /** forward: quanto do movimento é pra frente (1) ou pra trás (-1). seat: pra onde o assento está virado, ou null em pé. */
+  update({ speed, grounded, crouched, yaw, pitch, dead, weapon }: RemoteView, forward: number, dt: number, seat: number | null = null): void {
     const ease = (rate: number) => 1 - Math.exp(-rate * dt);
     const pace = Math.min(1.2, speed / RUN_SPEED);
     this.run += ((grounded ? pace : 0) - this.run) * ease(12);
-    this.crouch += (Number(crouched) - this.crouch) * ease(16);
+    const seated = seat !== null && !dead;
+    this.crouch += (Number(crouched && !seated) - this.crouch) * ease(16);
+    this.sit += (Number(seated) - this.sit) * ease(10);
+    this.idle += dt;
+    if (seated) this.hips.rotation.y = seat - yaw;
+    else if (this.sit < 0.05) this.hips.rotation.y = 0;
     this.air += (Number(!grounded) - this.air) * ease(12);
     this.lean += ((grounded ? pace * forward : 0) - this.lean) * ease(8);
     this.fall = dead ? Math.min(1, this.fall + dt * 2.6) : 0;
     this.kick *= Math.exp(-14 * dt);
     this.phase += speed * dt * STRIDE * (forward < -0.3 ? -1 : 1);
 
-    const { torso, head, legLeft, legRight } = this.joints;
-    const { run, crouch, air } = this;
+    const { torso, head, legLeft, legRight, shinLeft, shinRight } = this.joints;
+    const { run, crouch, sit, air } = this;
     const swing = Math.sin(this.phase);
 
     const hop = Math.abs(Math.cos(this.phase)) * run * 0.06 * (1 - crouch);
-    const hip = BODY.hip + (CROUCH_HIP - BODY.hip) * crouch + hop;
-    for (const [leg, side] of [[legLeft, -1], [legRight, 1]] as const) {
+    const hip = BODY.hip + (CROUCH_HIP - BODY.hip) * Math.min(1, crouch + sit) + hop;
+    for (const [leg, shin, side] of [[legLeft, shinLeft, -1], [legRight, shinRight, 1]] as const) {
       leg.position.y = hip;
       leg.scale.y = 1 + (CROUCH_LEG - 1) * crouch;
-      leg.rotation.x = swing * side * run * (0.95 - crouch * 0.6) + crouch * CROUCH_SPLAY * side + air * (side > 0 ? 0.7 : -0.35);
+      leg.rotation.x = swing * side * run * (0.95 - crouch * 0.6) + crouch * CROUCH_SPLAY * side + air * (side > 0 ? 0.7 : -0.35) + sit * SIT.thigh;
+      leg.rotation.y = -side * sit * SIT.splay;
+      shin.rotation.x = sit * (SIT.shin + Math.sin(this.idle * SIT.pace + side) * SIT.swing);
     }
 
-    const bend = this.lean * 0.12 + crouch * 0.22;
+    const bend = this.lean * 0.12 + crouch * 0.22 - sit * SIT.recline;
     torso.position.y = hip;
     torso.rotation.set(-bend + pitch * 0.12, swing * run * 0.12, Math.cos(this.phase) * run * 0.04);
     head.rotation.set(pitch * 0.7 + bend, -swing * run * 0.12, -Math.cos(this.phase) * run * 0.05);

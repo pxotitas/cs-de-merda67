@@ -90,6 +90,8 @@ export interface SitSpot {
   y: number;
   /** O chão embaixo da peça: onde o jogador pisa ao levantar. */
   base: number;
+  /** Pra onde olha quem senta encostado. */
+  yaw: number;
   /** A peça quebrou: ninguém senta, e quem estava sentado levanta. */
   gone: boolean;
   /** Posição da peça em breakablesOf, ou -1 se ela não quebra. */

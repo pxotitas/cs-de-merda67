@@ -67,8 +67,8 @@ const halfRobot = (): Prop[] => {
     flat('head', 'vermelho', [...ring(4, 0.63, 0.035, 0.27, 0.02), ...ring(4, 0.7, 0.035, 0.27, 0.02)]),
     ...arm('armLeft', -1),
     ...arm('armRight', 1, 'ferro'),
-    ...leg('legLeft', -0.03),
-    ...leg('legRight', 0.03, 'ferro'),
+    ...leg('Left', -0.03),
+    ...leg('Right', 0.03, 'ferro'),
   ];
 };
 

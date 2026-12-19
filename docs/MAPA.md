@@ -83,6 +83,8 @@ o que quebra está em `src/map/breaks.ts`, com a vida e o material (que decide o
 
 caixa (`crate`) de até 1,25 m vira caixote sozinha em `src/map/fragile.ts`, menos a que segura outra coisa. mesa, banco e vaso que seguram alguma coisa ou comida em cima também ficam firmes (`steady`), senão ela sobraria no ar. janela de casa já vem com vidro, e o vidro nunca fica firme: a parede de cima é da casa e se aguenta sozinha, então qualquer tiro quebra.
 
+pra uma peça nova servir de assento, põe a altura e o lugar do quadril dela em `SEATS`, em `src/map/sitting.ts`. a frente da peça sem giro é o norte.
+
 todo mapa novo precisa dos dois lugares de plantar e da base da bandeira em `src/map/sites.ts`. `tests/modes.test.ts` confere se eles estão livres.
 
 moita, cerca viva, mato, tapete e caminho no chão não têm colisão.

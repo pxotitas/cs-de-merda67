@@ -3,6 +3,7 @@ import type { Team } from '../map/types';
 import type { RemoteView } from '../net/interpolation';
 import type { Member } from '../net/protocol';
 import { PLAYER } from '../sim/config';
+import type { SitSpot } from '../sim/types';
 import { AvatarRig } from './avatarRig';
 import { characterGeometry } from './characterModel';
 import { createBlockMaterial, applyLook, type Lighting, type Look } from './blockMaterial';
@@ -87,7 +88,7 @@ export class Avatars {
     for (const id of [...this.avatars.keys()]) this.remove(id);
   }
 
-  update(views: readonly RemoteView[], members: readonly Member[], own: { id: number; team: Team }, eye: Vector3, forward: Vector3, dt: number, hidden: ReadonlySet<number> = new Set()): void {
+  update(views: readonly RemoteView[], members: readonly Member[], own: { id: number; team: Team }, eye: Vector3, forward: Vector3, dt: number, spots: readonly SitSpot[] = [], hidden: ReadonlySet<number> = new Set()): void {
     const present = new Set(views.map((view) => view.id));
     for (const id of [...this.avatars.keys()]) if (!present.has(id)) this.remove(id);
 
@@ -110,13 +111,13 @@ export class Avatars {
       const ahead = (avatar.x - view.x) * Math.sin(view.yaw) + (avatar.z - view.z) * Math.cos(view.yaw);
       const moved = Math.hypot(avatar.x - view.x, avatar.z - view.z);
       [avatar.x, avatar.z] = [view.x, view.z];
-      rig.update(view, moved > 1e-4 ? ahead / moved : 0, dt);
+      rig.update(view, moved > 1e-4 ? ahead / moved : 0, dt, spots[view.sitting]?.yaw);
 
       gun.matrix.copy(rig.weapon.matrixWorld);
       gun.visible = !view.dead;
       root.position.set(view.x, view.y, view.z);
       body.rotation.y = view.yaw;
-      shadow.visible = view.grounded && !view.dead;
+      shadow.visible = view.grounded && !view.dead && view.sitting < 0;
       tag.position.y = (view.crouched ? PLAYER.crouchHeight : PLAYER.height) + 0.16;
       const to = new Vector3(view.x, view.y + 1, view.z).sub(eye);
       tag.visible = !view.dead && view.id !== own.id && (member.team === own.team || to.normalize().dot(forward) > AIM_COSINE);

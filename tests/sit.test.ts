@@ -10,7 +10,9 @@ import type { Piece } from '../src/pieces';
 import { createCombat } from '../src/sim/combat';
 import { PLAYER, TICK } from '../src/sim/config';
 import { isFree } from '../src/sim/collision';
+import { traceWorld } from '../src/sim/hitscan';
 import { createPlayer, stepPlayer } from '../src/sim/player';
+import { SINK } from '../src/sim/sit';
 import { IDLE_INPUT, type PlayerInput, type PlayerState, type World } from '../src/sim/types';
 import { DEFAULT_LOADOUT } from '../src/sim/weapons';
 
@@ -29,7 +31,7 @@ describe('sentar', () => {
     const spot = world.spots![p.sitting];
     expect(spot.x).toBeCloseTo(0.45);
     expect(p).toMatchObject({ x: spot.x, z: spot.z, crouched: true, grounded: true });
-    expect(p.y).toBeCloseTo(spot.y - 0.45);
+    expect(p.y).toBeCloseTo(spot.y - SINK);
   });
 
   it('sentado não anda, e segurar usar não levanta', () => {
@@ -39,6 +41,25 @@ describe('sentar', () => {
     const seated = { ...p };
     for (let i = 0; i < 30; i++) step(p, world, { use: i < 10, forward: 1, right: 1, crouch: i > 20 });
     expect(p).toMatchObject({ x: seated.x, y: seated.y, z: seated.z, sitting: seated.sitting, crouched: true });
+  });
+
+  it('a bunda encosta no assento desenhado, de costas pro encosto, com a peça girada pra qualquer lado', () => {
+    const at = [0, 0, 0] as const;
+    for (const turn of [0, 1, 2, 3] as const) {
+      const seats: Piece[] = [{ kind: 'chair', at, turn }, { kind: 'bench', at, turn }, { kind: 'prop', model: 'sofa', at, turn }, { kind: 'prop', model: 'privada', at, turn }];
+      for (const piece of seats) {
+        const world = createWorld(roomOf([piece]));
+        const name = `${piece.kind} ${turn}`;
+        for (const { x, y, z, yaw } of world.spots!) {
+          const above = 0.2;
+          const from = { x, y: y + above, z };
+          expect(traceWorld(world, { ...from, dx: 0, dy: -1, dz: 0 }, 2), name).toBeCloseTo(above, 1);
+          const [backX, backZ] = [Math.sin(yaw), Math.cos(yaw)];
+          expect(traceWorld(world, { ...from, dx: backX, dy: 0, dz: backZ }, 2), name).toBeLessThan(0.6);
+          expect(traceWorld(world, { ...from, dx: -backX, dy: 0, dz: -backZ }, 2), name).toBe(2);
+        }
+      }
+    }
   });
 
   it('solta e aperta de novo pra levantar, em pé no chão e num lugar livre', () => {
@@ -92,6 +113,18 @@ describe('sentar', () => {
     for (const sitting of [-1, 0, 1, 37]) {
       const p: PlayerState = { ...createPlayer(1, 2, 3), grounded: true, crouched: sitting >= 0, sitting, usedLast: sitting === 1 };
       expect(unpackSelf(packSelf(p, combat)).player).toEqual(p);
+    }
+  });
+
+  it('de todo assento dos mapas dá pra levantar num lugar livre', () => {
+    for (const map of MAPS) {
+      const world = createWorld(map);
+      const bodies = [...world.solid, ...world.surf];
+      world.spots!.forEach((spot, sitting) => {
+        const p: PlayerState = { ...createPlayer(spot.x, spot.y - SINK, spot.z), grounded: true, crouched: true, sitting };
+        step(p, world, { use: true, yaw: spot.yaw });
+        expect(isFree(bodies, p.x, p.y, p.z, PLAYER.height), `${map.name} ${sitting}`).toBe(true);
+      });
     }
   });
 

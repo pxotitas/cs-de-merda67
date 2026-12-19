@@ -6,8 +6,8 @@ import type { PlayerInput, PlayerState, World } from './types';
 const REACH = 1.5;
 /** Diferença de altura aceita entre os pés e o chão do assento. */
 const LEVEL = 0.9;
-/** Os pés ficam abaixo do assento: o quadril cai no assento e a cabeça fica onde fica a de quem está sentado. */
-const SINK = 0.45;
+/** Quanto a altura dos pés fica abaixo do assento, pra bunda do boneco encostar nele e a cabeça bater com a de quem está agachado. */
+export const SINK = 0.12;
 /** Onde tentar pôr os pés ao levantar, em volta do assento: primeiro pra onde o jogador olha. */
 const AWAY = [0.8, 1.1];
 const TURNS = [0, 1, -1, 2, -2, 3, -3, 4].map((n) => (n * Math.PI) / 4);
