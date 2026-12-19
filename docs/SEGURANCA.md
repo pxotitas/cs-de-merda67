@@ -1,35 +1,35 @@
-# Segurança
+# segurança
 
-## O que guardamos
+## o que a gente guarda
 
-Nome, senha embaralhada pelo Supabase (a gente nunca vê), opções do jogo, amizades e salas abertas. Não pedimos e-mail nem nada pessoal.
+nome, senha embaralhada pelo supabase (a gente nunca vê), opções do jogo, amizades e salas abertas. não pedimos e-mail nem nada pessoal.
 
-## Contas
+## contas
 
-| Proteção | Onde |
+| proteção | onde |
 |---|---|
-| Cada pessoa só lê e muda o que é dela (RLS em todas as tabelas) | `supabase/migrations/` |
-| Cadastro só pela função `signup`, que confere origem, nome, tamanho da senha e limite por IP. O banco só aceita o usuário que ela anunciou no último minuto | `supabase/functions/signup/`, `0003_fix_signup_guard.sql` |
-| Adicionar amigo e pedir bilhete têm limite de tentativas | `limit_rate`, na migração 0001 |
-| Trocar a senha e apagar a conta pedem a senha atual | `src/account/client.ts` |
-| Apagar a conta apaga tudo dela | `on delete cascade` |
+| cada pessoa só lê e muda o que é dela (RLS em todas as tabelas) | `supabase/migrations/` |
+| só dá pra se cadastrar pela função `signup`, que confere origem, nome, tamanho da senha e limite por IP. o banco só aceita o usuário que ela anunciou no último minuto | `supabase/functions/signup/`, `0003_fix_signup_guard.sql` |
+| adicionar amigo e pedir bilhete têm limite de tentativas | `limit_rate`, na migração 0001 |
+| trocar a senha e apagar a conta pedem a senha atual | `src/account/client.ts` |
+| apagar a conta apaga tudo dela | `on delete cascade` |
 
-A chave em `src/account/client.ts` é a **publicável**, feita pra ficar no navegador. O que protege os dados é o RLS. A chave de serviço (`service_role` ou `sb_secret`) passa por cima dele e **nunca** vai pro repo nem pro navegador.
+a chave que aparece em `src/account/client.ts` é a publicável, feita pra ficar no navegador mesmo. quem protege os dados é o RLS. já a chave de serviço (`service_role` ou `sb_secret`) passa por cima dele, então **nunca** vai pro repo nem pro navegador.
 
-## Salas
+## salas
 
-- O código tem 6 caracteres sorteados com `crypto`.
-- Quem tem conta prova quem é com um bilhete de uso único, que vence rápido. O host nunca recebe a senha nem a sessão de ninguém.
-- Numa sala só pra amigos, o servidor só dá bilhete pra amigo de quem criou.
-- Os dois lados conferem toda mensagem. Veja "Cuidados" em `REDE.md`.
+- o código tem 6 caracteres sorteados com `crypto`.
+- quem tem conta prova quem é com um bilhete que só vale uma vez e vence rápido. o host nunca recebe a senha nem a sessão de ninguém.
+- em sala só pra amigos, o servidor só dá bilhete pra amigo de quem criou.
+- os dois lados conferem toda mensagem. tem mais em "cuidados", no `REDE.md`.
 
-## Site
+## site
 
-`vercel.json` manda uma política que só deixa rodar script do próprio site e só deixa conectar no Supabase e no PeerJS. Serviço novo precisa entrar em `connect-src`, senão o navegador bloqueia.
+o `vercel.json` só deixa rodar script do próprio site e só deixa conectar no supabase e no peerjs. se entrar um serviço novo, coloca ele em `connect-src`, senão o navegador bloqueia.
 
-## O que não dá pra prometer
+## o que não dá pra prometer
 
-- **P2P mostra o IP** de quem está na sala pros outros. A tela avisa na sala pública.
-- **O host pode trapacear**, porque a partida roda no PC dele.
-- **Senha esquecida não volta**, porque não há e-mail.
-- Projeto grátis do Supabase pausa depois de um tempo sem uso. Jogar em sala privada continua funcionando; conta e lista de salas, não. Pra voltar, é só religar no painel.
+- p2p mostra o IP de quem tá na sala pros outros. na sala pública a tela avisa.
+- o host pode trapacear, porque a partida roda no pc dele.
+- senha esquecida não volta, porque não tem e-mail.
+- projeto grátis do supabase pausa depois de um tempo sem uso. sala privada continua funcionando, mas conta e lista de salas não. pra voltar é só religar no painel.
