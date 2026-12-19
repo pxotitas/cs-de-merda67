@@ -53,6 +53,7 @@ import { table, type Table } from './table';
 import { tank, type Tank } from './tank';
 import { tomb, type Tomb } from './tomb';
 import { tower, type Tower } from './tower';
+import { track, type TrackPiece } from './track';
 import { tree, type Tree } from './tree';
 import { wall, type Wall } from './wall';
 import { wardrobe, type Wardrobe } from './wardrobe';
@@ -117,6 +118,7 @@ export type Piece =
   | Tank
   | Tomb
   | Tower
+  | TrackPiece
   | Tree
   | Wall
   | Wardrobe
@@ -179,6 +181,7 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   tank,
   tomb,
   tower,
+  track,
   tree,
   wall,
   wardrobe,

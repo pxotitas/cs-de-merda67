@@ -6,6 +6,8 @@ import type { PlayerState, World } from './sim/types';
 
 /** Olhar um pouco pra baixo mostra a pista, e não o céu. */
 const DOWNWARD = -0.16;
+/** Mais que isto, a câmera entra no chão ou olha o carro de cima. */
+const [LOWEST, HIGHEST] = [-0.9, 0.08];
 /** Sem mexer no mouse por este tempo, a câmera volta pra trás do carro. */
 const PATIENCE_MS = { car: 1100, kart: 250 };
 const RECENTER = 4.5;
@@ -33,7 +35,9 @@ export class DriverPresenter {
 
   /** lookedAt: quando a pessoa mexeu a mira pela última vez. */
   recenter(player: PlayerState, look: Look, lookedAt: number, dt: number): void {
-    if (!isRiding(player) || performance.now() - lookedAt < (inKart(player) ? PATIENCE_MS.kart : PATIENCE_MS.car)) return;
+    if (!isRiding(player)) return;
+    look.pitch = Math.min(HIGHEST, Math.max(LOWEST, look.pitch));
+    if (performance.now() - lookedAt < (inKart(player) ? PATIENCE_MS.kart : PATIENCE_MS.car)) return;
     const ease = 1 - Math.exp(-RECENTER * dt);
     look.yaw += shortest(player.heading - look.yaw) * ease;
     look.pitch += (DOWNWARD - look.pitch) * ease;

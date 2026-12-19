@@ -47,6 +47,8 @@ export interface Session {
   /** As duas do rouba-bandeira. */
   readonly flags: Snapshot['flags'];
   readonly pets: Snapshot['pets'];
+  /** Voltas, colocação e itens do modo kart. */
+  readonly race: Snapshot['race'];
   /** Quanto do próximo tick já passou (0 a 1). */
   readonly alpha: number;
   /** Sobra de correção do host, que some aos poucos pra câmera não pular. */

@@ -88,6 +88,8 @@ export interface SoundOptions {
   reach?: number;
 }
 
+const HUM = [60, 120.4, 181];
+const HUM_GAIN = 0.07;
 const DAY_GAIN = 0.25;
 const NIGHT_GAIN = 0.3;
 
@@ -97,6 +99,8 @@ export class GameAudio {
   private readonly groups = Object.fromEntries(GROUP_NAMES.map((group) => [group, this.context.createGain()])) as Record<SoundGroup, GainNode>;
   private readonly buffers = new Map<SoundName, AudioBuffer>();
   private steps: GainNode | null = null;
+  private hum: GainNode | null = null;
+  private humming = false;
   private engines: Engine[] | null = null;
   private ears: Point = { x: 0, y: 0, z: 0 };
   private day: AudioParam | null = null;
@@ -206,6 +210,31 @@ export class GameAudio {
     this.engines ??= [0, 1].map(() => new Engine(this.context, this.groups.objetos));
     this.engines[0].set(own, this.ears, toy);
     this.engines[1].set(other?.speed ?? null, other?.at ?? this.ears, toy);
+  }
+
+  /** Pausou: cala o que é contínuo. O jogo religa no próximo quadro. */
+  hush(): void {
+    this.setSteps(false);
+    this.setHum(false);
+    this.setEngines(null, null, false);
+  }
+
+  /** Zumbido de lâmpada velha, feito na hora. */
+  setHum(on: boolean): void {
+    if (!this.hum) {
+      if (!on) return;
+      this.hum = new GainNode(this.context, { gain: 0 });
+      const muffled = new BiquadFilterNode(this.context, { type: 'bandpass', frequency: 240, Q: 1.2 });
+      for (const frequency of HUM) {
+        const wave = new OscillatorNode(this.context, { type: 'sawtooth', frequency });
+        wave.connect(muffled);
+        wave.start();
+      }
+      muffled.connect(this.hum).connect(this.groups.ambiente);
+    }
+    if (on === this.humming) return;
+    this.humming = on;
+    this.hum.gain.setTargetAtTime(on ? HUM_GAIN : 0, this.context.currentTime, 0.4);
   }
 
   setSteps(audible: boolean): void {

@@ -5,6 +5,10 @@ import { decode, encode } from '../src/net/codec';
 import { Interpolation } from '../src/net/interpolation';
 import { cleanChat, cleanName, packCommand, quantizeYaw, readCommands, readHello, readHostEvent, readSnapshot, type CommandMessage, type Snapshot } from '../src/net/protocol';
 import { ClientSession } from '../src/session/clientSession';
+import { curral } from '../src/kart/tracks/curral';
+import { favela } from '../src/map/favela';
+import { DEFAULT_RULES, type MatchRules } from '../src/session/match';
+import { KART } from '../src/sim/drive';
 import { HostSession } from '../src/session/hostSession';
 import type { LocalInput, SessionHooks } from '../src/session/session';
 import { eyeOf } from '../src/sim/combat';
@@ -25,7 +29,7 @@ interface Network {
 }
 
 /** Host e convidado ligados por uma rede de mentira, passando pelo binário como na vida real. */
-function connect(map = vila, { delay, jitter = 0, loss = 0 }: Network, guest: LocalInput, clientHooks: Partial<SessionHooks> = {}) {
+function connect(map = vila, { delay, jitter = 0, loss = 0 }: Network, guest: LocalInput, clientHooks: Partial<SessionHooks> = {}, rules: MatchRules | null = null) {
   let now = 0;
   let seed = 7;
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -43,7 +47,7 @@ function connect(map = vila, { delay, jitter = 0, loss = 0 }: Network, guest: Lo
       if (snapshot) post(snapshot, (data) => client.receive(readSnapshot(data)!));
     },
     onKill: () => {},
-  });
+  }, false, rules);
   // Peixe solto é sorteio, e aqui tudo precisa repetir igual.
   host['fish']['list'].length = 0;
   const member = host.addMember('visita');
@@ -92,6 +96,34 @@ describe('previsão e host', () => {
     const { run, errors } = connect(vila, { delay: 0.05, jitter: 0.04, loss: 0.15 }, keys({ forward: 1, right: 1 }));
     run(5);
     expect(Math.max(...errors)).toBeLessThan(0.3);
+  });
+
+  it('pilotando kart com 100 ms de ping, a previsão também bate', () => {
+    const { client, run, errors } = connect(curral, { delay: 0.05 }, keys({ forward: 1, right: -1, jump: true }), {}, { ...DEFAULT_RULES, mode: 'kart' });
+    run(5);
+    errors.length = 0;
+    run(3);
+    expect(client.race).not.toBeNull();
+    expect(client.player.ride).toBe(KART);
+    expect(Math.hypot(client.player.vx, client.player.vz)).toBeGreaterThan(3);
+    expect(Math.max(...errors)).toBeLessThan(0.05);
+  });
+
+  it('convidado entra num carro, dirige e o host vê o mesmo lugar', () => {
+    let pressed = 0;
+    const { host, client, member, run, errors } = connect(favela, { delay: 0.05 }, { read: () => ({ pitch: 0, input: { ...idle, forward: 1, use: pressed-- > 0 } }) });
+    run(0.5);
+    const seat = host['seats'].get(member.id)!;
+    const [car] = host.world.cars!;
+    Object.assign(seat.state!, { x: car.x + 1.7, y: 0, z: car.z, vx: 0, vz: 0, grounded: true });
+    pressed = 60;
+    run(1);
+    errors.length = 0;
+    run(1);
+    expect(seat.state!.ride).toBe(0);
+    expect(client.player.ride).toBe(0);
+    expect(client.world.cars![0].driver).toBe(member.id);
+    expect(Math.max(...errors)).toBeLessThan(0.05);
   });
 
   it('vê o host andando suave, sem voltar pra trás', () => {

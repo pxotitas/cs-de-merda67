@@ -93,6 +93,8 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] 5.13 bots que patrulham, atacam, cercam, se escondem e se curam, em quatro níveis. *falta:* acertar a dificuldade jogando
 - [x] 5.14 quem volta no meio da partida nasce num de uns 28 cantos do mapa, longe e fora da vista de inimigo (`src/map/hideouts.ts`). *falta:* jogar e ver se algum canto é ruim
 - [x] 5.15 carro da favela e da cidade dá pra dirigir: atropela, quebra o que quebra e volta pra vaga se largarem longe (`src/sim/drive.ts` e `src/combat/garage.ts`). *falta:* sentir o peso dele jogando, e carona
+- [x] 5.17 modo kart: dez pistas, sete itens, derrapagem com turbo, HUD próprio e sete bots pra quem corre sozinho (leia `docs/KART.md`). *falta:* sentir a direção, a força dos itens e testar no celular
+- [ ] bots de kart dentro das salas, pra completar o grid
 - [ ] bots dentro das salas, se o grupo quiser completar time
 - [x] entrar na sala tenta três vezes, usa o intermediário também por tcp e diz o motivo quando não dá (`src/net/dial.ts`). *falta:* testar com quem não conseguia entrar
 - [ ] medir o ping com amigos em internets diferentes, antes e depois

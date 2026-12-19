@@ -3,7 +3,7 @@ import type { Team } from '../map/types';
 import type { RemoteView } from '../net/interpolation';
 import type { Member } from '../net/protocol';
 import { PLAYER } from '../sim/config';
-import { isRiding } from '../sim/drive';
+import { inKart, isRiding } from '../sim/drive';
 import type { SitSpot } from '../sim/types';
 import { AvatarRig } from './avatarRig';
 import { characterGeometry } from './characterModel';
@@ -124,7 +124,7 @@ export class Avatars {
       shadow.visible = view.grounded && !view.dead && view.sitting < 0 && !lean;
       tag.position.y = (view.crouched ? PLAYER.crouchHeight : PLAYER.height) + 0.16;
       const to = new Vector3(view.x, view.y + 1, view.z).sub(eye);
-      tag.visible = !view.dead && view.id !== own.id && (member.team === own.team || to.normalize().dot(forward) > AIM_COSINE);
+      tag.visible = !view.dead && view.id !== own.id && (member.team === own.team || inKart(view) || to.normalize().dot(forward) > AIM_COSINE);
     }
   }
 

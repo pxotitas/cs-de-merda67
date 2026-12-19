@@ -51,8 +51,8 @@ export const KART_RULES = {
   roughBrake: 22,
   driftFrom: 9,
   /** Na derrapagem a curva já vem, e o volante só abre ou fecha ela. */
-  driftTurn: 1.05,
-  driftSteer: 0.75,
+  driftTurn: 0.95,
+  driftSteer: 0.55,
   /** Segurou tanto, ganha tanto de turbo. */
   charges: [[130, 85], [55, 42]] as const,
   wallSlow: 0.55,

@@ -31,6 +31,8 @@ import { PLAYER } from './sim/config';
 import type { World } from './sim/types';
 import { createSolo } from './session/solo';
 import { canSee } from './sight';
+import { RacePresenter } from './racePresenter';
+import { createSoloRace } from './session/soloRace';
 import { DriverPresenter } from './driverPresenter';
 import { isRiding } from './sim/drive';
 import { SkyWrath } from './skyWrath';
@@ -125,6 +127,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const objective = new ObjectivePresenter(stage, audio);
   const sitHint = new SitHint();
   const driver = new DriverPresenter(stage, audio);
+  const race = new RacePresenter(stage, audio, icons.items);
   const antialiasAtStart = settings.antialias;
 
   let session: Session;
@@ -216,6 +219,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const peeking = shown !== 'primeira' && !watched;
     const own = ownBody();
     driver.update([...others, own], own, session.world, dt);
+    race.update(session, [...others, own], dt);
     stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt, session.world.spots, peeking && shown !== 'volante' ? outOfSight(eye, forward) : undefined, (id) => stage.rides.leanOf(id));
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
@@ -293,7 +297,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     };
   }
 
-  const modeName = () => (session.match ? MODES[session.match[1]] : null);
+  const modeName = () => (session.race ? 'kart' : session.match ? MODES[session.match[1]] : null);
   const self = () => session.members.find((member) => member.id === session.selfId);
   const ownTeam = () => self()?.team ?? 'blue';
 
@@ -355,7 +359,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     }
   }
 
-  const solo = (map: GameMap) => createSolo(map, controls, hooks, wardrobe.character, () => settings.bots, navigate);
+  const solo = (map: GameMap) => map.track ? createSoloRace(map, controls, hooks, wardrobe.character, settings.bots) : createSolo(map, controls, hooks, wardrobe.character, () => settings.bots, navigate);
 
   function useSession(next: Session): void {
     const changed = session?.map !== next.map || session?.seed !== next.seed;
@@ -370,6 +374,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     blindness.clear();
     wrath.clear();
     matchHud.clear();
+    race.reset(next);
     audio.setRadios(next.map.pieces.filter((piece) => piece.kind === 'barTable').map(({ at: [x, y, z] }) => ({ x, y: y + 0.9, z })));
     next.arm(arsenal.loadout);
     if (changed) stage.setMap(next.map, next.seed);
@@ -426,6 +431,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       autoScale.restart();
     } else {
       audio.setSteps(false);
+      audio.setEngines(null, null, false);
       chat.close();
       setScreenPlaying(false);
     }

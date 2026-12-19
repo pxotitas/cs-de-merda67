@@ -30,6 +30,7 @@ function barrier([x, z]: GameMap['halfSize']): Collider[] {
 
 /** O que quebra fica no fim de solid, na ordem de breakablesOf, pra BreakableField tirar os que quebraram. */
 export function createWorld(map: GameMap): World {
+  if (map.track) return { solid: [], surf: [], track: new Track(map.track) };
   const ground: Collider[] = map.ground
     ? [{ minX: -200, maxX: 200, minY: -5, maxY: 0, minZ: -200, maxZ: 200 }]
     : [];
@@ -41,7 +42,6 @@ export function createWorld(map: GameMap): World {
     ...splitColliders([...edge, ...fixed.flatMap(collidersOf), ...fragile]),
     spots: sitSpotsOf(map),
     looks: { edge, shells: [scenery, ...breakables] },
-    ...(map.track && { track: new Track(map.track) }),
   };
   setCars(world, carsOf(map));
   return world;

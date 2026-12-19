@@ -118,6 +118,10 @@ use as formas de `geometry.ts`:
 
 o visual é pixel art, mas em formas variadas. se a peça nova parece só um cubo, corta umas quinas, inclina alguma coisa ou junta duas formas.
 
+## pistas de kart
+
+ficam em `src/kart/tracks/` e têm documento próprio: [KART.md](KART.md).
+
 ## texturas
 
 PNG de 16×16 em `public/textures`, com bordas que se repetem sem emenda. pra adicionar:

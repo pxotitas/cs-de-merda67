@@ -85,6 +85,19 @@
         <strong></strong>
         <p><span></span><img alt="" /></p>
       </div>
+      <div id="race" hidden>
+        <div id="race-top"><span id="race-lap"></span><time id="race-time"></time></div>
+        <ol id="race-order" aria-label="classificação"></ol>
+        <strong id="race-place"></strong>
+        <div id="race-item" class="empty"><img alt="" /><span></span></div>
+        <canvas id="race-map" aria-hidden="true"></canvas>
+        <div id="race-speed"><strong>0</strong><span>km/h</span><div class="meter"><i></i></div></div>
+        <div id="race-note" role="status" hidden></div>
+        <div id="race-wrong">contramão!</div>
+        <div id="race-lights" role="status" hidden></div>
+        <div id="race-help" hidden><span class="mouse-only">acelera com as teclas de andar, pular segura a derrapagem (solta e ganha turbo) e atirar usa o item</span><span class="touch-only">o direcional acelera e vira, pular segura a derrapagem e atirar usa o item</span></div>
+        <div id="race-podium" hidden><strong></strong><ol></ol><p></p></div>
+      </div>
       <div id="motion">
         <div id="stamina" role="meter" aria-label="fôlego" aria-valuemin="0" aria-valuemax="100"><i></i></div>
         <div id="speed">0</div>
@@ -93,6 +106,7 @@
 
     <div id="glare" aria-hidden="true"></div>
     <div id="wrath" aria-hidden="true"></div>
+    <div id="dread" aria-hidden="true"></div>
 
     <section id="scoreboard" class="panel" aria-label="placar" hidden></section>
 
@@ -189,7 +203,7 @@
           <fieldset id="create-rotation" class="chips" aria-label="mapas que entram na troca"></fieldset>
           <div class="pair">
             <div>
-              <h3>rounds</h3>
+              <h3 id="create-rounds-title">rounds</h3>
               <fieldset id="create-rounds" class="chips" aria-label="rounds"></fieldset>
             </div>
             <div>

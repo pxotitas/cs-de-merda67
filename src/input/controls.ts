@@ -96,7 +96,7 @@ export class Controls implements LocalInput {
 
   private turn(x: number, y: number, speed: number): void {
     const scale = speed / this.zoom;
-    this.lookedAt = performance.now();
+    if (x !== 0 || y !== 0) this.lookedAt = performance.now();
     this.look.yaw -= x * scale;
     this.look.pitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.look.pitch - y * scale * (this.selfie ? -1 : 1)));
   }

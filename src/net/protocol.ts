@@ -8,6 +8,7 @@ import { DROPS } from '../combat/drops';
 import { FISH, PET_LENGTH, type PackedPet } from '../combat/pets';
 import { MATCH_LENGTH, type MatchView } from '../session/match';
 import { WRATH_LENGTH, type WrathView } from '../combat/wrath';
+import { isRaceView, type RaceView } from '../kart/raceView';
 import { SKY_BODIES } from '../sim/daylight';
 import { cleanCharacter } from '../sim/characters';
 import { SLOTS, WEAPONS, type Loadout, type Slot } from '../sim/weapons';
@@ -102,6 +103,8 @@ export interface Snapshot {
   flags: FlagsView | null;
   pets: PackedPet[];
   cars: PackedCar[];
+  /** Só no modo kart. */
+  race: RaceView | null;
 }
 
 /** id, tipo e posição. */
@@ -371,6 +374,7 @@ export function readSnapshot(data: unknown): Snapshot | null {
   if (!isNumbers(data.respawn, 2) || !(data.self === null || isNumbers(data.self, SELF_LENGTH))) return null;
   if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 10) && WEAPONS[o[7]] !== undefined)) return null;
   if (data.self && !isNumbers(data.self.slice(LOADOUT_AT, LOADOUT_AT + SLOTS).filter((w: number) => WEAPONS[w]), SLOTS)) return null;
+  if (!(data.race === null || isRaceView(data.race))) return null;
   if (!Array.isArray(data.cars) || data.cars.length > MAX_CARS || !data.cars.every((car) => isNumbers(car, 6))) return null;
   if (!Array.isArray(data.news) || !data.news.every(isNews)) return null;
   return data as unknown as Snapshot;

@@ -7,6 +7,7 @@ import { Garage } from '../combat/garage';
 import { History } from '../combat/history';
 import { Wrath } from '../combat/wrath';
 import { Referee, type Fighter, type Verdict } from '../combat/referee';
+import { Race } from '../kart/race';
 import type { GameMap, Spawn, Team } from '../map/types';
 import { createWorld } from '../map/world';
 import { packGear } from '../net/gear';
@@ -25,11 +26,12 @@ import {
 } from '../net/protocol';
 import { createCombat, type CombatState, type Shot } from '../sim/combat';
 import { COMBAT, TICK, TICK_RATE } from '../sim/config';
-import { isRiding } from '../sim/drive';
+import { isRiding, KART } from '../sim/drive';
+import { DRIVE } from '../sim/driveConfig';
 import { createPlayer } from '../sim/player';
 import { SnackShelf } from '../sim/snacks';
 import { stepSoldier } from '../sim/soldier';
-import type { PlayerState, World } from '../sim/types';
+import type { PlayerInput, PlayerState, World } from '../sim/types';
 import { DEFAULT_LOADOUT, MELEE, weaponIndex, WEAPONS, type Loadout } from '../sim/weapons';
 import { TickClock } from './clock';
 import { Match, type MatchRules } from './match';
@@ -47,6 +49,7 @@ const REPEAT_TICKS = 8;
 /** Quantos respawns lembrar, pra não repetir lugar. */
 const RECENT_SPAWNS = 6;
 const BOMB_WEAPON = weaponIndex('bombona');
+const KART_BOOM = weaponIndex('barril');
 const FISH_WEAPON = weaponIndex('peixada');
 
 /** O que um bot recebe da partida a cada tick. Enxergar através da parede é por conta dele não fazer. */
@@ -86,6 +89,9 @@ interface Seat {
   spawnYaw: number;
   /** Segurando a tecla de usar. */
   using: boolean;
+  /** Atirando, e dando ré: no kart é o que solta o item, e pra que lado. */
+  firing: boolean;
+  backing: boolean;
 }
 
 /** O que aconteceu entre dois envios. */
@@ -120,6 +126,7 @@ export class HostSession implements Session {
   private readonly garage: Garage;
   private rounds: Match | null;
   private readonly objective: Objective | null;
+  private racing: Race | null = null;
   private roundStart = 0;
   private frame: Frame = { tick: 0, shots: [], hits: [] };
   /** Os últimos envios com novidade, repetidos caso um se perca. */
@@ -152,8 +159,10 @@ export class HostSession implements Session {
       const { projectile } = WEAPONS[weapon];
       if (projectile?.effect === 'blast') this.fry(this.fish.blast(at, projectile.radius, this.tickCount));
     };
-    this.rounds = rules && new Match(rules);
-    this.objective = rules && new Objective(rules.mode, map, this.world, this.rounds!.attackers);
+    const shooting = rules?.mode === 'kart' ? null : rules;
+    this.rounds = shooting && new Match(shooting);
+    this.objective = shooting && new Objective(shooting.mode, map, this.world, this.rounds!.attackers);
+    if (rules?.mode === 'kart' && this.world.track) this.startRace();
     this.seats.set(0, this.createSeat(0, self.name, self.character));
     const spawn = pickSpawn(map, 'blue', []);
     this.before = createPlayer(spawn.x, spawn.y, spawn.z);
@@ -193,8 +202,12 @@ export class HostSession implements Session {
     return this.objective?.flagsView(this.tickCount) ?? null;
   }
 
+  get race(): Snapshot['race'] {
+    return this.racing?.view(this.tickCount) ?? null;
+  }
+
   get pets(): Snapshot['pets'] {
-    return this.fish.pack();
+    return this.racing ? [] : this.fish.pack();
   }
 
   get members(): Member[] {
@@ -226,6 +239,8 @@ export class HostSession implements Session {
       respawns: 0,
       spawnYaw: 0,
       using: false,
+      firing: false,
+      backing: false,
     };
   }
 
@@ -247,6 +262,7 @@ export class HostSession implements Session {
 
   removeMember(id: number): void {
     this.garage.follow(id, null, this.tickCount);
+    this.racing?.leave(id);
     this.seats.delete(id);
   }
 
@@ -324,6 +340,7 @@ export class HostSession implements Session {
   }
 
   private placeFor(seat: Seat, midRound: boolean): Spawn {
+    if (this.racing) return this.racing.enlist(seat.member.id);
     const { team } = seat.member;
     const alive = [...this.seats.values()].filter((other) => other !== seat && other.state && other.combat.health > 0);
     const bodies = (list: readonly Seat[]) => list.map(({ state }) => state!);
@@ -345,6 +362,7 @@ export class HostSession implements Session {
   private spawn(seat: Seat, midRound = false): void {
     const spawn = this.placeFor(seat, midRound);
     seat.state = createPlayer(spawn.x, spawn.y, spawn.z);
+    if (this.racing) Object.assign(seat.state, { y: spawn.y + DRIVE.kartSeat, ride: KART, heading: spawn.yaw, crouched: true });
     this.garage.follow(seat.member.id, seat.state, this.tickCount);
     seat.yaw = seat.spawnYaw = spawn.yaw;
     seat.respawns++;
@@ -380,9 +398,12 @@ export class HostSession implements Session {
     for (const { at, driver } of this.garage.noses(this.fighters())) this.arena.ram(at, driver, this.tickCount);
     this.settle(this.garage.step(this.tickCount, this.fighters(), this.referee));
     this.settle(this.arena.step(this.tickCount, this.fighters()));
-    this.settle(this.wrath.step(this.tickCount, this.fighters()));
-    this.fish.step(this.tickCount, this.handlers());
-    this.stepMatch();
+    if (this.racing) this.stepRace(this.racing);
+    else {
+      this.settle(this.wrath.step(this.tickCount, this.fighters()));
+      this.fish.step(this.tickCount, this.handlers());
+      this.stepMatch();
+    }
     const now = this.tickCount * TICK;
     this.interpolation.push(now, now, this.packOthers(0));
   }
@@ -429,6 +450,30 @@ export class HostSession implements Session {
     for (const at of spots) this.arena.announce(at, FISH_WEAPON, this.tickCount);
   }
 
+  private startRace(): void {
+    this.racing = new Race(this.map, this.world.track!, this.rules!.rounds, this.tickCount);
+    this.world.held = true;
+    this.racing.onBoom = (at) => this.arena.announce(at, KART_BOOM, this.tickCount);
+    this.racing.onHit = (attacker, victim) => {
+      const [from, to] = [this.seats.get(attacker), this.seats.get(victim)];
+      if (from) from.member.kills++;
+      if (to) to.member.deaths++;
+    };
+  }
+
+  private stepRace(race: Race): void {
+    if ([...this.seats.values()].some(({ state }) => !state)) race.wait(this.tickCount);
+    race.step(this.tickCount, [...this.seats.values()].flatMap(({ state, member, firing, backing }) => (state ? [{ id: member.id, body: state, fire: firing, backward: backing }] : [])));
+    this.world.held = race.isHeld(this.tickCount);
+    if (!race.isDone(this.tickCount)) return;
+    if (this.rules!.changeMap && this.output.onMatchOver) this.output.onMatchOver();
+    this.startRace();
+    for (const seat of this.seats.values()) {
+      Object.assign(seat.member, { kills: 0, deaths: 0 });
+      if (seat.state) this.spawn(seat);
+    }
+  }
+
   private stepMatch(): void {
     if (!this.rounds) return;
     const players = this.handlers();
@@ -469,6 +514,7 @@ export class HostSession implements Session {
     this.before = { ...state };
     const shot = stepSoldier(state, seat.combat, input, pitch, this.world);
     seat.using = input.use && state.sitting < 0 && !isRiding(state);
+    this.noteKeys(seat, input);
     if (state.y >= this.map.voidY) this.hooks.onStep(this.before, state);
     if (shot) this.resolve(seat, shot);
   }
@@ -484,8 +530,14 @@ export class HostSession implements Session {
       seat.pitch = command.pitch;
       const shot = stepSoldier(state, seat.combat, command.input, command.pitch, this.world);
       seat.using = command.input.use && state.sitting < 0 && !isRiding(state);
+      this.noteKeys(seat, command.input);
       if (shot) this.resolve(seat, shot);
     }
+  }
+
+  private noteKeys(seat: Seat, { fire, forward }: PlayerInput): void {
+    seat.firing = fire;
+    seat.backing = forward < 0;
   }
 
   private fighterOf({ member, combat, history, shieldUntil, state }: Seat): Fighter {
@@ -577,6 +629,7 @@ export class HostSession implements Session {
       flags: this.flags,
       pets: this.pets,
       cars: this.garage.pack(),
+      race: this.race,
       bomb: this.objective?.viewFor(seat.member.team, this.tickCount) ?? null,
       others: this.packOthers(id),
       news: this.recent.map(({ tick, shots, hits }) => [
