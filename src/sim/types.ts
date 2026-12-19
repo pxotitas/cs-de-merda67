@@ -62,16 +62,36 @@ export interface PlayerState {
   stamina: number;
   /** Zerou o fôlego e ainda não recuperou o bastante. */
   winded: boolean;
+  /** Em qual assento está sentado (posição em World.spots), ou -1. */
+  sitting: number;
+  /** A tecla de usar estava apertada no tick anterior: sentar e levantar só valem no aperto. */
+  usedLast: boolean;
 }
 
 /** Colliders separados pelo jeito de tocar: chão e parede, ou rampa de surf. */
 export interface World {
   solid: readonly Collider[];
   surf: readonly Collider[];
+  /** Onde dá pra sentar. */
+  spots?: SitSpot[];
   /** O formato desenhado do mapa. Com ele, tiro e olhar param no desenho, e não nas caixas. */
   looks?: {
     /** Chão e limite do mapa, que não têm desenho. */
     edge: readonly Collider[];
     shells: readonly Shell[];
   };
+}
+
+/** Um lugar de sentar, tirado de banco, cadeira, sofá ou privada. */
+export interface SitSpot {
+  x: number;
+  z: number;
+  /** Altura do assento. */
+  y: number;
+  /** O chão embaixo da peça: onde o jogador pisa ao levantar. */
+  base: number;
+  /** A peça quebrou: ninguém senta, e quem estava sentado levanta. */
+  gone: boolean;
+  /** Posição da peça em breakablesOf, ou -1 se ela não quebra. */
+  piece: number;
 }

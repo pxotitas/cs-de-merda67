@@ -26,6 +26,7 @@ let useKey = 'E';
 export function showUseKey(name: string): void {
   useKey = name;
 }
+export const useKeyName = (): string => useKey;
 
 const nameIn = (members: readonly Member[]) => (id: number) => members.find((member) => member.id === id)?.name ?? 'alguém';
 

@@ -3,6 +3,7 @@ import { traceWorld, type Ray } from '../sim/hitscan';
 import type { Collider, World } from '../sim/types';
 import { splitColliders } from '../sim/world';
 import { breakablesOf, isBreakable } from './breaks';
+import { sitSpotsOf } from './sitting';
 import { shellsOf } from './skin';
 import type { GameMap } from './types';
 
@@ -32,7 +33,7 @@ export function createWorld(map: GameMap): World {
   const fixed = map.pieces.filter((piece) => !isBreakable(piece));
   const edge = [...ground, ...barrier(map.halfSize)];
   const { fixed: scenery, breakables } = shellsOf(map);
-  return { ...splitColliders([...edge, ...fixed.flatMap(collidersOf), ...breakablesOf(map).flatMap(collidersOf)]), looks: { edge, shells: [scenery, ...breakables] } };
+  return { ...splitColliders([...edge, ...fixed.flatMap(collidersOf), ...breakablesOf(map).flatMap(collidersOf)]), spots: sitSpotsOf(map), looks: { edge, shells: [scenery, ...breakables] } };
 }
 
 /** Tem alguma peça entre este raio e o céu? A barreira invisível não conta. */

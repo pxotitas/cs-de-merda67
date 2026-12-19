@@ -1,5 +1,6 @@
 import { findCeiling, findFloor, isFree, moveHorizontal } from './collision';
 import { MOVE, PLAYER, SPRINT } from './config';
+import { stepSitting } from './sit';
 import { isSurfing, resolveSurf, slideOnSurf } from './surf';
 import type { PlayerInput, PlayerState, World } from './types';
 import { nearby } from './world';
@@ -7,7 +8,7 @@ import { nearby } from './world';
 const CROUCH_DROP = PLAYER.height - PLAYER.crouchHeight;
 
 export function createPlayer(x: number, y: number, z: number): PlayerState {
-  return { x, y, z, vx: 0, vy: 0, vz: 0, grounded: false, crouched: false, groundTicks: 0, stamina: 1, winded: false };
+  return { x, y, z, vx: 0, vy: 0, vz: 0, grounded: false, crouched: false, groundTicks: 0, stamina: 1, winded: false, sitting: -1, usedLast: false };
 }
 
 export function heightOf(player: PlayerState): number {
@@ -154,6 +155,7 @@ function moveVertical(p: PlayerState, { solid }: World, height: number, wasGroun
  * carry: quanto a arma na mão deixa andar.
  */
 export function stepPlayer(p: PlayerState, input: PlayerInput, world: World, dt: number, carry = 1): void {
+  if (stepSitting(p, input, world)) return;
   const near = nearby(world, p);
   updateCrouch(p, input.crouch, near);
   const height = heightOf(p);
