@@ -27,6 +27,7 @@ const LOUDNESS: Record<ShotSound, [gain: number, reach: number]> = {
   launcher: [0.8, 10],
   bow: [0.7, 5],
   throw: [0.5, 3],
+  plasma: [0.6, 11],
 };
 /** Som, volume e distância de cada tipo de explosão. */
 const BLAST_SOUNDS: Record<BlastEffect, [sound: SoundName, gain: number, reach: number]> = {
@@ -35,6 +36,7 @@ const BLAST_SOUNDS: Record<BlastEffect, [sound: SoundName, gain: number, reach: 
   smoke: ['smoke', 0.7, 6],
   spring: ['spring', 0.9, 9],
   arrow: ['impact', 0.8, 4],
+  plasma: ['plasma_hit', 0.7, 6],
   crumble: ['break_wood', 1, 8],
   splash: ['eat', 1, 8],
 };

@@ -14,6 +14,8 @@ export const SHORT_SOUNDS = [
   'rocket',
   'launcher',
   'bow',
+  'plasma',
+  'plasma_hit',
   'throw',
   'reload',
   'empty',

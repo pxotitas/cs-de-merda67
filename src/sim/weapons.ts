@@ -1,3 +1,5 @@
+import { MORE_WEAPONS } from './moreWeapons';
+
 /** Onde a arma fica: 0 principal, 1 secundária, 2 corpo a corpo, 3 granada, 4 bugiganga. */
 export type Slot = 0 | 1 | 2 | 3 | 4;
 export const MELEE: Slot = 2;
@@ -15,9 +17,9 @@ export type WeaponKind =
   | 'granada'
   | 'bugiganga'
   | 'cenário';
-export type ShotSound = 'pistol' | 'silenced' | 'heavy' | 'smg' | 'rifle' | 'carbine' | 'shotgun' | 'sniper' | 'knife' | 'rocket' | 'launcher' | 'bow' | 'throw';
+export type ShotSound = 'pistol' | 'silenced' | 'heavy' | 'smg' | 'rifle' | 'carbine' | 'shotgun' | 'sniper' | 'knife' | 'rocket' | 'launcher' | 'bow' | 'throw' | 'plasma';
 /** O que acontece quando o projétil chega. */
-export type BlastEffect = 'blast' | 'flash' | 'smoke' | 'spring' | 'arrow' | 'crumble' | 'splash';
+export type BlastEffect = 'blast' | 'flash' | 'smoke' | 'spring' | 'arrow' | 'plasma' | 'crumble' | 'splash';
 
 /** Coisa que voa de verdade, em vez de acertar na hora. */
 export interface Projectile {
@@ -82,7 +84,7 @@ export interface Weapon {
   knock: number;
 }
 
-type Spec = Pick<Weapon, 'id' | 'name' | 'about' | 'kind' | 'damage' | 'rpm' | 'mag' | 'reload'> & Partial<Weapon>;
+export type WeaponSpec = Pick<Weapon, 'id' | 'name' | 'about' | 'kind' | 'damage' | 'rpm' | 'mag' | 'reload'> & Partial<Weapon>;
 type Defaults = Omit<Weapon, 'id' | 'name' | 'about' | 'kind' | 'damage' | 'rpm' | 'mag' | 'reload' | 'reserve'>;
 
 const BASE: Defaults = {
@@ -104,7 +106,7 @@ const KIND_DEFAULTS: Record<WeaponKind, Defaults> = {
   cenário: { ...BASE },
 };
 
-const weapon = (spec: Spec): Weapon => ({ ...KIND_DEFAULTS[spec.kind], reserve: spec.mag * 3, ...spec });
+const weapon = (spec: WeaponSpec): Weapon => ({ ...KIND_DEFAULTS[spec.kind], reserve: spec.mag * 3, ...spec });
 
 /** A posição na lista é o número que viaja pela rede. Arma nova entra no fim. */
 export const WEAPONS: readonly Weapon[] = [
@@ -144,6 +146,7 @@ export const WEAPONS: readonly Weapon[] = [
   weapon({ id: 'cacos', name: 'cacos', about: 'era um caixote', kind: 'cenário', damage: 0, rpm: 1, mag: 0, reload: 0, projectile: { effect: 'crumble', speed: 0, gravity: 0, bounce: 0, fuse: 0, radius: 0, push: 0 } }),
   weapon({ id: 'atropelo', name: 'atropelo', about: 'não olhou pros dois lados', kind: 'cenário', damage: 0, rpm: 1, mag: 0, reload: 0 }),
   weapon({ id: 'nextbot', name: 'nextbot', about: 'era só um quadro na parede', kind: 'cenário', damage: 0, rpm: 1, mag: 0, reload: 0 }),
+  ...MORE_WEAPONS.map(weapon),
 ];
 
 /** Índice da arma em cada lugar, na ordem de Slot. */

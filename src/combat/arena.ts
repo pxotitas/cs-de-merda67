@@ -7,7 +7,7 @@ import { BARREL, BLAST, PLAYER } from '../sim/config';
 import { DRIVE } from '../sim/driveConfig';
 import { heightOf } from '../sim/player';
 import type { Collider, World } from '../sim/types';
-import { WEAPONS, weaponIndex } from '../sim/weapons';
+import { WEAPONS, weaponIndex, type BlastEffect } from '../sim/weapons';
 import { blast, type Point } from './blast';
 import { DROPS, Drops } from './drops';
 import type { ShotEnd } from './events';
@@ -48,6 +48,8 @@ const REPEAT = 24;
 const MAX_FLYING = 60;
 /** Folga entre onde a bala parou e a peça que ela acertou. */
 const TOUCH = 0.03;
+/** Machuca só quem acerta em cheio, sem explosão em volta. */
+const isDirect = (effect: BlastEffect) => effect === 'arrow' || effect === 'plasma';
 const RAM_DAMAGE = 999;
 const RAM_SLACK = 0.15;
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -134,7 +136,7 @@ export class Arena {
     const found = fly(this.world, thing, spec, targets);
     if (!found) return true;
     const { hit } = found;
-    if (spec.effect === 'arrow' && hit) {
+    if (isDirect(spec.effect) && hit) {
       const victim = fighters.find(({ id }) => id === hit.id)!;
       const scale = hit.part === 'head' ? BLAST.headArrow : hit.part === 'legs' ? 0.75 : 1;
       this.referee.hurt(outcome, thing.owner, victim, WEAPONS[thing.weapon].damage * thing.power * scale, thing.weapon, hit.part === 'head', tick);
@@ -156,7 +158,7 @@ export class Arena {
   private explode(at: Point, weapon: number, owner: number, tick: number, fighters: readonly Fighter[], outcome: Outcome): void {
     const { damage, projectile } = WEAPONS[weapon];
     this.announce(at, weapon, tick);
-    if (projectile!.effect === 'arrow') {
+    if (isDirect(projectile!.effect)) {
       this.damageAt(at, 0.12, damage, owner, tick);
       return;
     }

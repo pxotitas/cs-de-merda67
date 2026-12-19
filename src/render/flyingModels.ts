@@ -51,7 +51,25 @@ function arrow(): Dress[] {
   ];
 }
 
-const FLYING: Record<string, () => Dress[]> = { pasteleira: pastel, rojao: rocket, arco: arrow };
+/** Bola de energia: miolo claro com a casca girando junto. */
+const energy = (radius: number): Dress[] => {
+  const ball = (r: number) => lathe([[r * 0.35, -r * 0.95], [r, -r * 0.4], [r, r * 0.4], [r * 0.35, r * 0.95]], 8).rotateX(-Math.PI / 2);
+  return [['branco', ball(radius * 0.8).scale(1, 1, 1.7)], ['tela', ball(radius)]];
+};
+
+const ball = (color: Color, radius: number, tall = radius): Dress[] => [[color, lathe([[radius * 0.4, -tall], [radius, -tall * 0.35], [radius * 0.95, tall * 0.35], [radius * 0.35, tall]], 8)]];
+const melon = (): Dress[] => [...ball('verde', 0.17, 0.2), ['tinta verde', ...[0, 1, 2].map((i) => chamferBox(0.02, 0.3, 0.35, 0.01, 0, -0.15).rotateY((i * Math.PI) / 3))]];
+const firework = (): Dress[] => [
+  ['vermelho', pointing([[0.03, -0.1], [0.03, 0.08]])],
+  ['amarelo', pointing([[0.032, 0.08], [0.003, 0.15]])],
+  ['laranja', pointing([[0.003, -0.26], [0.024, -0.15], [0.02, -0.1]], 6)],
+];
+
+const FLYING: Record<string, () => Dress[]> = {
+  pasteleira: pastel, rojao: rocket, arco: arrow, besta: arrow, 'arco-iris': arrow, 'arco-de-bambu': arrow, arpao: arrow, zarabatana: arrow,
+  faisca: () => energy(0.05), vagalume: () => energy(0.05), plasmatico: () => energy(0.065), supernova: () => energy(0.22), 'bolinha-de-plasma': () => energy(0.08),
+  estilingue: () => ball('cinza', 0.035), ovada: () => ball('branco', 0.05, 0.065), bexiga: () => ball('azul', 0.1, 0.12), melanciao: melon, caramuru: firework,
+};
 const cache = new Map<number, BufferGeometry>();
 
 /** O que sai voando da arma. Granada, faca e bugiganga voam elas mesmas. */

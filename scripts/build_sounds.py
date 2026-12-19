@@ -142,6 +142,8 @@ SOUNDS = {
     "rocket": (-10, lambda: mix(cut(WAR + "weapons/rocket_fire_strong.ogg", 0.9))),
     "launcher": (-9, lambda: mix(cut(WAR + "weapons/grenlaunch_strong.ogg", 0.5))),
     "bow": (-20, lambda: mix(pluck(150, 0.35), cut("Micro Pack - Organic Wooshes/Swish 3.wav", 0.3, gain=0.6))),
+    "plasma": (-12, lambda: mix(tone(1500, 0.2, decay=12, shape="square", slide=0.18), tone(2600, 0.1, 0.4, decay=20, slide=0.3), cut(WAR + "weapons/electrobolt_strong.ogg", 0.18, gain=0.35, pitch=1.5))),
+    "plasma_hit": (-16, lambda: mix(tone(700, 0.16, decay=18, slide=0.25), cut("25-CC0-bang-sfx/bang_03.ogg", 0.14, gain=0.4, high=1800))),
     "knife": (-12, lambda: mix(cut("Micro Pack - Organic Wooshes/Classic Swish 2.wav", 0.28))),
     "throw": (-14, lambda: mix(cut("Micro Pack - Organic Wooshes/Classic Swish 1.wav", 0.35, pitch=0.85))),
     "reload": (-17, lambda: mix(cut(FOLEY + "AR-15/D_5.wav", 0.2, gain=0.7), cut(FOLEY + "AR-15/D_4.wav", 0.25, gain=0.9, at=0.3), cut(FOLEY + "AR-15/D_13.wav", 0.16, at=0.58))),
