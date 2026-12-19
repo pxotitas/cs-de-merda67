@@ -13,6 +13,8 @@ export interface SoundOptions {
   at?: Point;
   /** Distância em que o volume cai pela metade. */
   reach?: number;
+  /** Som que precisa dizer de onde vem, na frente e atrás também. Custa mais. */
+  sharp?: boolean;
 }
 
 const HUM = [60, 120.4, 181];
@@ -36,7 +38,7 @@ export class GameAudio {
   private readonly buffers = new Map<SoundName, AudioBuffer>();
   private readonly loops = new Map<string, LoopSound | null>();
   private readonly music = new Music(this.context, this.groups.música);
-  private steps: GainNode | null = null;
+  private started = false;
   private hum: GainNode | null = null;
   private humming = false;
   private ears: Point = NOWHERE;
@@ -73,8 +75,8 @@ export class GameAudio {
     this.wake();
     this.match.gain.setTargetAtTime(1, this.context.currentTime, HUSH);
     this.music.play(song);
-    if (this.steps) return;
-    this.steps = this.start('steps', { gain: 0 }, true);
+    if (this.started) return;
+    this.started = true;
     const later = (name: LoopName, begin: () => void) => this.fetchSound(name).then(begin, () => undefined);
     void later('ambience', () => (this.day = this.start('ambience', { gain: DAY_GAIN * (1 - this.night) }, true).gain));
     void later('night', () => (this.crickets = this.start('night', { gain: NIGHT_GAIN * this.night }, true).gain));
@@ -135,7 +137,7 @@ export class GameAudio {
 
   /** Corta tudo quando a aba fica escondida. */
   setPaused(paused: boolean): void {
-    if (!this.steps) return;
+    if (!this.started) return;
     void (paused ? this.context.suspend() : this.context.resume());
     if (paused) this.music.pause();
     else this.music.resume();
@@ -195,7 +197,6 @@ export class GameAudio {
 
   /** Pausou: cala o que é contínuo. O jogo religa no próximo quadro. */
   hush(): void {
-    this.setSteps(false);
     this.setHum(false);
     this.setEngines(null, null, false);
     this.setSkid(0);
@@ -220,17 +221,13 @@ export class GameAudio {
     this.hum.gain.setTargetAtTime(on ? HUM_GAIN : 0, this.context.currentTime, 0.4);
   }
 
-  setSteps(audible: boolean): void {
-    this.steps?.gain.setTargetAtTime(audible ? 0.5 : 0, this.context.currentTime, 0.03);
-  }
-
-  private start(name: SoundName, { gain = 1, pitch = 1, at, reach = 8 }: SoundOptions, loop: boolean): GainNode {
+  private start(name: SoundName, { gain = 1, pitch = 1, at, reach = 8, sharp = false }: SoundOptions, loop: boolean): GainNode {
     const source = new AudioBufferSourceNode(this.context, { buffer: this.buffers.get(name), loop, playbackRate: pitch });
     const node = new GainNode(this.context, { gain });
     source.connect(node);
     if (at) {
       const panner = new PannerNode(this.context, {
-        panningModel: 'equalpower',
+        panningModel: sharp ? 'HRTF' : 'equalpower',
         distanceModel: 'inverse',
         refDistance: reach,
         positionX: at.x,

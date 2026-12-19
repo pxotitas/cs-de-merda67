@@ -1,5 +1,6 @@
 import { COMBAT, PLAYER, RUN_SPEED, TICK_RATE } from './config';
 import { aimRay, type BodyPart, type Ray } from './hitscan';
+import { LEAN } from './cabin';
 import { heightOf } from './player';
 import type { PlayerInput, PlayerState } from './types';
 import { FIRST_CONSUMABLE, MELEE, WEAPONS, type Loadout, type Slot, type Weapon } from './weapons';
@@ -87,7 +88,7 @@ function noise(a: number, b: number): number {
 export function spreadOf(c: CombatState, p: PlayerState): number {
   const weapon = currentWeapon(c);
   const focus = c.zoom === 0 ? 1 : weapon.scope ? COMBAT.scopeSpread : COMBAT.aimSpread;
-  const pace = Math.min(1.3, Math.hypot(p.vx, p.vz) / RUN_SPEED);
+  const pace = Math.min(1.3, Math.hypot(p.vx, p.vz) / RUN_SPEED) * (p.ride >= 0 ? LEAN.shake : 1);
   // Abaixo da velocidade de andar em silêncio ainda dá pra mirar bem.
   const moving = (Math.max(0, pace - 0.35) / 0.65) * weapon.moveSpread * COMBAT.moveSpread;
   const air = p.grounded ? 0 : weapon.moveSpread * COMBAT.airSpread;

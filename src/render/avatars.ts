@@ -3,12 +3,14 @@ import type { Team } from '../map/types';
 import type { RemoteView } from '../net/interpolation';
 import type { Member } from '../net/protocol';
 import { PLAYER } from '../sim/config';
-import { inKart, isRiding } from '../sim/drive';
+import { DRIVER_SEAT } from '../sim/cabin';
+import { inCar, inKart } from '../sim/drive';
 import type { SitSpot } from '../sim/types';
 import { AvatarRig } from './avatarRig';
 import { characterGeometry } from './characterModel';
 import { createBlockMaterial, applyLook, type Lighting, type Look } from './blockMaterial';
-import type { Lean } from './rideMeshes';
+import type { RideMeshes } from './rideMeshes';
+import type { Death } from './deathPose';
 import { modelOf, pairOffset, weaponGeometry } from './weaponMesh';
 import { createNameTag, disposeNameTag } from './nameTag';
 
@@ -40,6 +42,7 @@ export class Avatars {
   private readonly blob = new CircleGeometry(0.36, 10).rotateX(-Math.PI / 2);
   private readonly blobMaterial = new MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.3, depthWrite: false });
   private readonly gunMaterial: ShaderMaterial;
+  private readonly deaths = new Map<number, Death>();
   private look: Look = { shadows: true, shadowTaps: 1, wind: false, fried: false };
 
   constructor(private readonly lighting: Lighting, private readonly skins: DataArrayTexture) {
@@ -59,6 +62,13 @@ export class Avatars {
     const hand = avatar.rig.fire() ? avatar.offGun : avatar.gun;
     const [y, z] = modelOf(avatar.weapon).muzzle;
     return new Vector3(0, y, z).applyMatrix4(hand.matrixWorld);
+  }
+
+  /** Conta pro boneco como ele morreu. Vale também pra quem ainda não foi desenhado. */
+  die(id: number, death: Death): void {
+    const avatar = this.avatars.get(id);
+    if (avatar) avatar.rig.die(death);
+    else this.deaths.set(id, death);
   }
 
   private create(look: string, { name, team, character }: Member): Avatar {
@@ -92,7 +102,7 @@ export class Avatars {
     for (const id of [...this.avatars.keys()]) this.remove(id);
   }
 
-  update(views: readonly RemoteView[], members: readonly Member[], own: { id: number; team: Team }, eye: Vector3, forward: Vector3, dt: number, spots: readonly SitSpot[] = [], hidden: ReadonlySet<number> = new Set(), leanOf: (id: number) => Lean | null = () => null): void {
+  update(views: readonly RemoteView[], members: readonly Member[], own: { id: number; team: Team }, eye: Vector3, forward: Vector3, dt: number, spots: readonly SitSpot[] = [], hidden: ReadonlySet<number> = new Set(), rides: Pick<RideMeshes, 'leanOf' | 'riderOf'> | null = null): void {
     const present = new Set(views.map((view) => view.id));
     for (const id of [...this.avatars.keys()]) if (!present.has(id)) this.remove(id);
 
@@ -105,6 +115,9 @@ export class Avatars {
         this.remove(view.id);
         avatar = this.create(look, member);
         this.avatars.set(view.id, avatar);
+        const death = this.deaths.get(view.id);
+        if (death && view.dead) avatar.rig.die(death);
+        this.deaths.delete(view.id);
       }
       avatar.hidden = hidden.has(view.id);
       const { root, body, rig, tag, shadow, gun, offGun } = avatar;
@@ -116,17 +129,23 @@ export class Avatars {
       const ahead = (avatar.x - view.x) * Math.sin(view.yaw) + (avatar.z - view.z) * Math.cos(view.yaw);
       const moved = Math.hypot(avatar.x - view.x, avatar.z - view.z);
       [avatar.x, avatar.z] = [view.x, view.z];
-      const lean = isRiding(view) ? leanOf(view.id) : null;
-      if (lean) rig.update({ ...view, yaw: lean.yaw, pitch: 0, speed: 0, grounded: true }, 0, dt, lean.yaw, true);
+      const lean = inKart(view) ? (rides?.leanOf(view.id) ?? null) : null;
+      const rider = inCar(view) && !view.dead ? (rides?.riderOf(view) ?? null) : null;
+      const armed = !lean && (!rider || view.lean > 0.5);
+      const still = { ...view, speed: 0, grounded: true };
+      if (lean) rig.update({ ...still, yaw: lean.yaw, pitch: 0 }, 0, dt, lean.yaw, 'wheel');
+      else if (rider && armed) rig.update(still, 0, dt, rider.legs, 'window');
+      else if (rider) rig.update({ ...still, yaw: rider.legs, pitch: 0 }, 0, dt, rider.legs, view.seat === DRIVER_SEAT ? 'wheel' : 'lap');
       else rig.update(view, moved > 1e-4 ? ahead / moved : 0, dt, spots[view.sitting]?.yaw);
 
       gun.matrix.copy(rig.weapon.matrixWorld);
-      gun.visible = !view.dead && !lean;
+      gun.visible = !view.dead && armed;
       offGun.matrix.copy(rig.offWeapon.matrixWorld);
       offGun.visible = gun.visible && pairOffset(view.weapon) !== null;
-      root.position.set(view.x, view.y, view.z);
-      body.rotation.set(lean?.pitch ?? 0, lean?.yaw ?? view.yaw, 0, 'YXZ');
-      shadow.visible = view.grounded && !view.dead && view.sitting < 0 && !lean;
+      if (rider) root.position.copy(rider.at);
+      else root.position.set(view.x, view.y, view.z);
+      body.rotation.set(lean?.pitch ?? 0, lean?.yaw ?? (rider && !armed ? rider.legs : view.yaw), 0, 'YXZ');
+      shadow.visible = view.grounded && !view.dead && view.sitting < 0 && !lean && !rider;
       tag.position.y = (view.crouched ? PLAYER.crouchHeight : PLAYER.height) + 0.16;
       const to = new Vector3(view.x, view.y + 1, view.z).sub(eye);
       tag.visible = !view.dead && view.id !== own.id && (member.team === own.team || inKart(view) || to.normalize().dot(forward) > AIM_COSINE);

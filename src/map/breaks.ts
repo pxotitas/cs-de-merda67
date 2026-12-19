@@ -4,16 +4,20 @@ import type { Collider } from '../sim/types';
 import type { GameMap } from './types';
 
 /** Do que a peça é feita: decide o barulho e a cor dos cacos. */
-export const STUFFS = ['madeira', 'vidro', 'barro', 'plástico', 'neve', 'abóbora'] as const;
+export const STUFFS = ['madeira', 'vidro', 'barro', 'plástico', 'neve', 'abóbora', 'metal', 'concreto'] as const;
 export type Stuff = (typeof STUFFS)[number];
 
 interface Break {
   health: number;
   stuff: Stuff;
+  /** Não quebra com tiro: batida e explosão derrubam. voa sai rolando, e tomba cai em volta do pé. */
+  knock?: 'voa' | 'tomba';
 }
 
 const CRATE: Break = { health: FRAGILE.caixote, stuff: 'madeira' };
 const PANE: Break = { health: FRAGILE.vidro, stuff: 'vidro' };
+const flies = (stuff: Stuff): Break => ({ health: Infinity, stuff, knock: 'voa' });
+const topples = (stuff: Stuff): Break => ({ health: Infinity, stuff, knock: 'tomba' });
 const BY_KIND: Partial<Record<Piece['kind'], Break>> = {
   barrel: { health: BARREL.health, stuff: 'madeira' },
   pot: { health: FRAGILE.vaso, stuff: 'barro' },
@@ -22,10 +26,19 @@ const BY_KIND: Partial<Record<Piece['kind'], Break>> = {
   table: { health: FRAGILE.mesa, stuff: 'madeira' },
   bench: { health: FRAGILE.banco, stuff: 'madeira' },
   snowman: { health: FRAGILE.neve, stuff: 'neve' },
+  pole: topples('concreto'),
+  payphone: topples('plástico'),
+  lamp: topples('metal'),
+  parasol: topples('metal'),
+  flag: topples('metal'),
+  tomb: topples('concreto'),
 };
 const BY_MODEL: Partial<Record<Extract<Piece, { kind: 'prop' }>['model'], Break>> = {
   abobora: { health: FRAGILE.abobora, stuff: 'abóbora' },
   'abobora-inteira': { health: FRAGILE.abobora, stuff: 'abóbora' },
+  cone: flies('plástico'),
+  barreira: flies('plástico'),
+  boia: flies('plástico'),
   presente: { health: FRAGILE.presente, stuff: 'madeira' },
   privada: { health: FRAGILE.privada, stuff: 'barro' },
   'boneco-de-neve': { health: FRAGILE.neve, stuff: 'neve' },

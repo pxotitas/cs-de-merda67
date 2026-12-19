@@ -1,12 +1,13 @@
-import { CircleGeometry, Group, Mesh, MeshBasicMaterial, type BufferGeometry, type ShaderMaterial } from 'three';
+import { CircleGeometry, Group, Vector3, Mesh, MeshBasicMaterial, type BufferGeometry, type ShaderMaterial } from 'three';
 import { carPiecesOf } from '../map/parking';
 import type { GameMap } from '../map/types';
 import type { RemoteView } from '../net/interpolation';
-import { partsOf } from '../pieces';
-import { liftOf } from '../sim/cars';
-import { inKart, isRiding } from '../sim/drive';
+import { CABINS, DRIVER_SEAT, carCenter, seatPlace, sideOf } from '../sim/cabin';
+import { ZONE } from '../sim/carHull';
+import { inCar, inKart, isRiding } from '../sim/drive';
+import { DRIVE } from '../sim/driveConfig';
 import type { World } from '../sim/types';
-import { mergeParts } from './arenaMeshes';
+import { CarMesh } from './carMesh';
 import { flameGeometry, haloGeometry, kartGeometry, KART_PAINTS, sparkGeometry } from './kartModel';
 
 /** Derrapando, a traseira sai mais do que a conta diz, que é pra ver. */
@@ -33,10 +34,18 @@ export interface Lean {
   roll: number;
 }
 
+/** Onde alguém está dentro do carro desenhado. */
+export interface Rider {
+  at: Vector3;
+  /** Pra onde apontam as pernas: pra frente sentado, e pra dentro com o corpo na janela. */
+  legs: number;
+}
+
 /** Carros do mapa e karts. O que anda segue quem dirige, e o parado fica onde o host disse. */
 export class RideMeshes {
   readonly group = new Group();
-  private cars: Mesh[] = [];
+  private cars: CarMesh[] = [];
+  private cabins: (typeof CABINS)[keyof typeof CABINS][] = [];
   private readonly karts = new Map<number, Mesh & { extras?: Extras }>();
   private readonly paints = new Map<string, BufferGeometry>();
   private readonly shade = new MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.32, depthWrite: false });
@@ -48,24 +57,32 @@ export class RideMeshes {
 
   constructor(private readonly material: ShaderMaterial) {}
 
-  private shadowed(geometry: BufferGeometry, small = false): Mesh {
-    const mesh = new Mesh(geometry, this.material);
+  private shadow(scale: [number, number, number]): Mesh {
     const shadow = new Mesh(this.blob, this.shade);
     shadow.position.y = 0.03;
-    if (small) shadow.scale.set(0.75, 1, 0.55);
-    mesh.add(shadow);
+    shadow.scale.set(...scale);
+    return shadow;
+  }
+
+  private shadowed(geometry: BufferGeometry): Mesh {
+    const mesh = new Mesh(geometry, this.material);
+    mesh.add(this.shadow([0.75, 1, 0.55]));
     mesh.rotation.order = 'YXZ';
     this.group.add(mesh);
     return mesh;
   }
 
   setMap(map: GameMap): void {
-    for (const mesh of this.cars) {
-      mesh.geometry.dispose();
-      mesh.removeFromParent();
-    }
+    for (const car of this.cars) car.dispose();
     this.clearKarts();
-    this.cars = carPiecesOf(map).map((piece) => this.shadowed(mergeParts(partsOf({ ...piece, at: [0, 0, 0], turn: 0 }))));
+    const pieces = carPiecesOf(map);
+    this.cabins = pieces.map(({ model = 'sedan' }) => CABINS[model]);
+    this.cars = pieces.map((piece, i) => {
+      const car = new CarMesh(piece, this.material, this.cabins[i].length);
+      car.root.add(this.shadow([1, 1, 1]));
+      this.group.add(car.root);
+      return car;
+    });
   }
 
   private clearKarts(): void {
@@ -79,7 +96,7 @@ export class RideMeshes {
     if (mesh) return mesh;
     const paint = KART_PAINTS[id % KART_PAINTS.length];
     if (!this.paints.has(paint)) this.paints.set(paint, kartGeometry(paint));
-    mesh = this.shadowed(this.paints.get(paint)!, true);
+    mesh = this.shadowed(this.paints.get(paint)!);
     this.flame ??= flameGeometry();
     this.spark ??= sparkGeometry();
     this.halo ??= haloGeometry();
@@ -101,6 +118,16 @@ export class RideMeshes {
     return this.leans.get(id) ?? null;
   }
 
+  /** O lugar de alguém no carro como ele aparece na tela, e não como a rede contou. */
+  riderOf({ ride, seat, lean, yaw }: Pick<RemoteView, 'ride' | 'seat' | 'lean' | 'yaw'>): Rider | null {
+    const car = this.cars[ride]?.root;
+    if (!car) return null;
+    const heading = car.rotation.y;
+    const { x, y, z } = seatPlace(car.position, heading, this.cabins[ride], seat, lean);
+    // Na janela, a perna entra no carro: do banco da esquerda ela aponta pra direita.
+    return { at: new Vector3(x, y, z), legs: lean > 0.5 ? heading + (sideOf(seat) * Math.PI) / 2 : lean > 0 ? yaw + shortest(heading - yaw) : heading };
+  }
+
   update(views: readonly RemoteView[], world: World, dt: number, seconds: number): void {
     const drivers = new Map(views.filter(isRiding).map((view) => [view.id, view]));
     for (const [id, mesh] of this.karts) {
@@ -110,23 +137,28 @@ export class RideMeshes {
     }
     for (const id of this.leans.keys()) if (!drivers.has(id)) this.leans.delete(id);
     world.cars?.forEach((car, i) => {
-      this.cars[i]?.position.set(car.x, car.y, car.z);
-      this.cars[i]?.rotation.set(0, car.yaw, 0);
+      let open = 0;
+      for (const { ride, seat, lean } of views) if (ride === i && lean > 0) open |= 1 << (sideOf(seat) < 0 ? ZONE.leftGlass : ZONE.rightGlass);
+      this.cars[i]?.root.position.set(car.x, car.y, car.z);
+      this.cars[i]?.root.rotation.set(0, car.yaw, 0);
+      this.cars[i]?.update(car, open, seconds);
     });
     const ease = 1 - Math.exp(-7 * dt);
     for (const view of drivers.values()) {
       const kart = inKart(view);
-      const mesh = kart ? this.kartOf(view.id) : this.cars[view.ride];
-      if (!mesh) continue;
+      const passenger = inCar(view) && view.seat !== DRIVER_SEAT;
+      const mesh = kart ? this.kartOf(view.id) : this.cars[view.ride]?.root;
+      if (!mesh || passenger) continue;
       const lean = this.leans.get(view.id) ?? { yaw: view.heading, pitch: 0, slip: 0, heading: view.heading, roll: 0 };
       const slip = lean.slip + (-view.drift * DRIFT_LEAN - lean.slip) * ease;
       const turning = dt > 0 ? shortest(view.heading - lean.heading) / dt : 0;
       const roll = lean.roll + (Math.max(-ROLL.most, Math.min(ROLL.most, -turning * ROLL.per)) - lean.roll) * ease;
       const next = { slip, roll, heading: view.heading, yaw: view.heading + slip + (view.spinning ? seconds * SPIN_SPEED : 0), pitch: lean.pitch + (this.slope(world, view) - lean.pitch) * ease };
       this.leans.set(view.id, next);
-      mesh.position.set(view.x, view.y - liftOf(kart ? undefined : world.cars?.[view.ride]), view.z);
+      const at = kart ? { x: view.x, y: view.y - DRIVE.kartSeat, z: view.z } : carCenter(view, view.heading, this.cabins[view.ride], view.seat, view.lean);
+      mesh.position.set(at.x, at.y, at.z);
       mesh.rotation.set(next.pitch, next.yaw, next.roll);
-      if (kart) this.dress(mesh, view, seconds);
+      if (kart) this.dress(mesh as Mesh & { extras?: Extras }, view, seconds);
     }
   }
 

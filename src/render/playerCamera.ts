@@ -6,9 +6,8 @@ import type { PlayerState } from '../sim/types';
 
 const BOB = 0.03;
 const MAX_LAG = 0.8;
-/** Altura dos olhos de quem morreu, e quanto a cabeça tomba. */
-const DEAD_EYE = 0.35;
-const DEAD_ROLL = 0.5;
+/** Pra que altura a câmera desce quando a pessoa morre. */
+const DEAD_EYE = 0.7;
 const SHAKE = 0.05;
 /** Com que pressa a câmera acompanha a altura, a pé e dirigindo. */
 const SETTLE = { foot: 16, wheels: 8 };
@@ -64,6 +63,6 @@ export class PlayerCamera {
     camera.position.set(mix(before.x, now.x) + correction.x, eye + this.lag + correction.y + bob - this.dip - drop, mix(before.z, now.z) + correction.z);
     this.shake *= Math.exp(-6 * dt);
     const wobble = (speed: number) => Math.sin(performance.now() * speed) * this.shake * SHAKE;
-    camera.rotation.set(look.pitch + wobble(0.051), look.yaw + wobble(0.043), this.fall * DEAD_ROLL + wobble(0.037));
+    camera.rotation.set(look.pitch + wobble(0.051), look.yaw + wobble(0.043), wobble(0.037));
   }
 }

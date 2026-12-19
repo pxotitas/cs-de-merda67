@@ -1,3 +1,4 @@
+import { traceCars } from './carHull';
 import type { Collider, World } from './types';
 
 export interface Ray {
@@ -49,14 +50,22 @@ function hitCollider(c: Collider, r: Ray, limit: number): number | null {
   return span.near;
 }
 
-/** Distância até a primeira parede, ou limit se não houver nada no caminho. */
-export function traceWorld({ solid, surf, looks, parked = [] }: World, ray: Ray, limit: number): number {
+export interface TraceOptions {
+  /** O carro de onde o raio sai, que não fica na frente dele. */
+  car?: number;
+  /** É olhar, e não bala: vidro de carro não atrapalha. */
+  sight?: boolean;
+}
+
+/** Distância até a primeira parede ou carro, ou limit se não houver nada no caminho. */
+export function traceWorld(world: World, ray: Ray, limit: number, { car, sight }: TraceOptions = {}): number {
+  const { solid, surf, looks } = world;
   let nearest = limit;
-  for (const list of looks ? [looks.edge, parked] : [solid, surf, parked]) {
+  for (const list of looks ? [looks.edge] : [solid, surf]) {
     for (const c of list) nearest = hitCollider(c, ray, nearest) ?? nearest;
   }
   for (const shell of looks?.shells ?? []) nearest = shell.trace(ray, nearest);
-  return nearest;
+  return traceCars(world, ray, nearest, car, sight)?.distance ?? nearest;
 }
 
 function hitCylinder(r: Ray, x: number, z: number, radius: number, bottom: number, top: number): number | null {

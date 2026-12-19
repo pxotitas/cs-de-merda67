@@ -35,7 +35,7 @@ export function isClear(world: World, from: Point, to: Point, clouds: readonly P
   const length = Math.hypot(way.x, way.y, way.z);
   if (length < 0.1) return true;
   const ray = { ...from, dx: way.x / length, dy: way.y / length, dz: way.z / length };
-  return traceWorld(world, ray, length) >= length - 0.05 && !throughSmoke(from, to, clouds);
+  return traceWorld(world, ray, length, { sight: true }) >= length - 0.05 && !throughSmoke(from, to, clouds);
 }
 
 /** Pra que lado a pessoa aparece: cabeça, peito ou nada. */

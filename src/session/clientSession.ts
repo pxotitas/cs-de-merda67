@@ -43,7 +43,7 @@ export class ClientSession implements Session {
   /** Do aperto da tecla até a resposta do host, contando os quadros dos dois lados. */
   response = 0;
   snacksTaken = 0;
-  loose: LooseThings = { flying: [], broken: [], drops: [], wrath: null };
+  loose: LooseThings = { flying: [], broken: [], knocks: [], drops: [], wrath: null };
   match: Snapshot['match'] = null;
   bomb: Snapshot['bomb'] = null;
   flags: Snapshot['flags'] = null;
@@ -138,7 +138,7 @@ export class ClientSession implements Session {
       return enemy && !view.dead ? [{ ...view, height: view.crouched ? PLAYER.crouchHeight : PLAYER.height }] : [];
     });
     const { range } = WEAPONS[shot.weapon];
-    const ends = shot.rays.map((ray) => traceShot(this.world, ray, range, targets).end);
+    const ends = shot.rays.map((ray) => traceShot(this.world, ray, range, targets, { car: this.player.ride }).end);
     this.hooks.onShot({ shooter: this.selfId, weapon: shot.weapon, ends });
   }
 

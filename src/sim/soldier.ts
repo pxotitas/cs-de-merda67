@@ -1,14 +1,22 @@
 import { carrySpeed, stepCombat, type CombatState, type Shot } from './combat';
 import { TICK } from './config';
-import { inKart, isRiding, leaveCar } from './drive';
+import { LEAN } from './cabin';
+import { leaveCar } from './carRide';
+import { inCar, isRiding } from './drive';
 import { stepPlayer } from './player';
 import { IDLE_INPUT, type PlayerInput, type PlayerState, type World } from './types';
 
-/** Um tick inteiro de um jogador: corpo e arma. Morto só cai, e quem dirige fica com as mãos no volante. */
+/** Dentro do carro dá pra trocar de arma e recarregar, mas só atira quem já está com o corpo pra fora. */
+function handsOf(p: PlayerState, input: PlayerInput, idle: PlayerInput): PlayerInput {
+  if (!isRiding(p) || (inCar(p) && p.out >= LEAN.ticks)) return input;
+  return inCar(p) ? { ...idle, slot: input.slot, reload: input.reload } : idle;
+}
+
+/** Um tick inteiro de um jogador: corpo e arma. Morto só cai. */
 export function stepSoldier(p: PlayerState, c: CombatState, input: PlayerInput, pitch: number, world: World): Shot | null {
   const idle = { ...IDLE_INPUT, yaw: input.yaw };
   const alive = c.health > 0;
-  if (!alive && isRiding(p) && !inKart(p)) leaveCar(p, world);
+  if (!alive && inCar(p)) leaveCar(p, world);
   stepPlayer(p, alive ? input : idle, world, TICK, carrySpeed(c));
-  return stepCombat(c, p, alive && !isRiding(p) ? input : idle, pitch);
+  return stepCombat(c, p, alive ? handsOf(p, input, idle) : idle, pitch);
 }

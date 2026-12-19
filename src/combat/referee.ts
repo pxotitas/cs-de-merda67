@@ -43,7 +43,7 @@ export class Referee {
     const { range, knock } = WEAPONS[shot.weapon];
     const damage = new Map<number, { amount: number; head: boolean }>();
     const ends = shot.rays.map((ray) => {
-      const { end, distance, hit } = traceShot(this.world, ray, range, targets);
+      const { end, distance, hit } = traceShot(this.world, ray, range, targets, { car: shooter.body?.ride });
       if (hit) {
         const total = damage.get(hit.id) ?? { amount: 0, head: false };
         total.amount += damageOf(shot, hit.part, distance);

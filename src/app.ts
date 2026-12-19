@@ -39,7 +39,10 @@ import { isRiding } from './sim/drive';
 import { SkyWrath } from './skyWrath';
 import { ObjectivePresenter, type Holder } from './objectivePresenter';
 import { lookThrough, Spectator } from './spectator';
+import { Footsteps } from './footsteps';
+import { leanOf } from './sim/cabin';
 import { playStepSounds } from './stepSounds';
+import { WreckPresenter } from './wreckPresenter';
 import { Arsenal } from './ui/arsenal';
 import { HotbarForm } from './ui/hotbarForm';
 import { Blindness } from './ui/blindness';
@@ -132,6 +135,8 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const sitHint = new SitHint();
   const driver = new DriverPresenter(stage, audio);
   const nextbot = new NextbotPresenter(stage, audio);
+  const footsteps = new Footsteps(audio);
+  const wreck = new WreckPresenter(stage, audio, () => session.map);
   const race = new RacePresenter(stage, audio, icons.items);
   const antialiasAtStart = settings.antialias;
 
@@ -197,6 +202,8 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     driver.recenter(player, controls.look, controls.lookedAt, dt);
     const look = { yaw: controls.look.yaw + combat.kickYaw + driver.swing(session.before, player, session.alpha, dt), pitch: controls.look.pitch + combat.kickPitch };
     playerCamera.update(camera, session.before, player, session.alpha, session.correction, look, combat.health <= 0, dt);
+    const ride = driver.passengerAt(player, others, session.world);
+    if (ride) camera.position.add(ride).sub(feetNow());
     const zoom = combat.zoom > 0 ? currentWeapon(combat).zoom[combat.zoom - 1] : driver.zoomOf(player);
     controls.zoom = zoom;
     const scoped = combat.zoom > 0 && currentWeapon(combat).scope;
@@ -211,12 +218,14 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const forward = camera.getWorldDirection(camera.position.clone());
     // Com a luneta, a câmera volta pros olhos: de fora não dá pra mirar longe.
     const riding = isRiding(player) && combat.health > 0;
-    const shown = watched ? (isRiding(watched) ? 'volante' : 'terceira') : riding && viewpoint !== 'segunda' ? 'volante' : combat.zoom > 0 && currentWeapon(combat).scope ? 'primeira' : viewpoint;
+    const leaning = riding && player.out > 0;
+    const fallen = combat.health <= 0 && !watched && started;
+    const shown = fallen ? 'queda' : leaning ? (viewpoint === 'primeira' || (combat.zoom > 0 && currentWeapon(combat).scope) ? 'primeira' : 'terceira') : watched ? (isRiding(watched) ? 'volante' : 'terceira') : riding && viewpoint !== 'segunda' ? 'volante' : combat.zoom > 0 && currentWeapon(combat).scope ? 'primeira' : viewpoint;
     if (touch) controls.grip = touch.layout.assist && !watched ? aimGrip(session.world, eye, forward, enemies()) : 1;
     controls.selfie = shown === 'segunda';
     stage.viewModel.visible = shown === 'primeira';
-    const behind = placeCamera(camera, shown, session.world, aiming);
-    hud.blind(shown === 'segunda' || shown === 'volante' || stage.viewModel.sighted);
+    const behind = placeCamera(camera, shown, session.world, aiming, watched?.ride ?? player.ride);
+    hud.blind(shown === 'segunda' || shown === 'queda' || shown === 'volante' || stage.viewModel.sighted);
     controls.aim = shown === 'terceira' && !watched ? aimUnderCrosshair(eye) : STRAIGHT;
     const cramped = behind < BODY_ROOM;
     const seen = watched && cramped ? others.filter(({ id }) => id !== watched.id) : others;
@@ -227,7 +236,10 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     race.update(session, [...others, own], dt);
     nextbot.update(session.nextbot, dt);
     audio.setHum(session.map.buzzing === true);
-    stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt, session.world.spots, peeking && shown !== 'volante' ? outOfSight(eye, forward) : undefined, (id) => stage.rides.leanOf(id));
+    stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt, session.world.spots, peeking && shown !== 'volante' ? outOfSight(eye, forward) : undefined, stage.rides);
+    stage.ghosts.update(dt, camera.position);
+    footsteps.update(session.map, own, others, (id) => enemies().some((enemy) => enemy.id === id));
+    wreck.update(session.world);
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
     objective.update(session, ownTeam(), holderOf, dt);
@@ -251,7 +263,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     // Começa na altura do jogador: o que está entre a câmera e ele não é alvo.
     const start = camera.position.clone().addScaledVector(way, Math.max(0, eye.clone().sub(camera.position).dot(way)));
     const bodies = others.filter((other) => !other.dead).map((other) => ({ ...other, height: other.crouched ? PLAYER.crouchHeight : PLAYER.height }));
-    const { distance } = traceShot(session.world, { x: start.x, y: start.y, z: start.z, dx: way.x, dy: way.y, dz: way.z }, AIM_REACH, bodies);
+    const { distance } = traceShot(session.world, { x: start.x, y: start.y, z: start.z, dx: way.x, dy: way.y, dz: way.z }, AIM_REACH, bodies, { car: session.player.ride });
     const to = start.addScaledVector(way, Math.max(AIM_NEAREST, distance)).sub(eye).normalize();
     const turn = Math.atan2(-to.x, -to.z) - Math.atan2(-way.x, -way.z);
     return { yaw: Math.atan2(Math.sin(turn), Math.cos(turn)), pitch: Math.asin(to.y) - Math.asin(way.y) };
@@ -282,15 +294,22 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     });
   }
 
+  /** Onde os pés estão neste quadro, entre dois ticks. */
+  function feetNow(): Vector3 {
+    const { before, player, alpha, correction } = session;
+    const mix = (axis: 'x' | 'y' | 'z') => before[axis] + (player[axis] - before[axis]) * alpha + correction[axis];
+    return new Vector3(mix('x'), mix('y'), mix('z'));
+  }
+
   /** O próprio jogador, como os outros o veem. Só aparece em segunda e terceira pessoa. */
   function ownBody(): RemoteView {
-    const { before, player, alpha, correction, combat, selfId } = session;
-    const mix = (axis: 'x' | 'y' | 'z') => before[axis] + (player[axis] - before[axis]) * alpha + correction[axis];
+    const { before, player, alpha, combat, selfId } = session;
+    const at = driver.passengerAt(player, others, session.world) ?? feetNow();
     return {
       id: selfId,
-      x: mix('x'),
-      y: mix('y'),
-      z: mix('z'),
+      x: at.x,
+      y: at.y,
+      z: at.z,
       yaw: controls.look.yaw,
       pitch: controls.look.pitch,
       speed: Math.hypot(player.vx, player.vz),
@@ -299,7 +318,8 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       dead: combat.health <= 0,
       sitting: player.sitting,
       heading: before.heading + shortest(player.heading - before.heading) * alpha,
-      ...unpackGear(packGear(player)),
+      lean: leanOf(player.out),
+      ...unpackGear(packGear(player, combat.reload > 0)),
       weapon: combat.loadout[combat.slot],
     };
   }

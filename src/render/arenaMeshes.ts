@@ -2,14 +2,16 @@ import { Group, Mesh, Vector3, type BufferGeometry, type ShaderMaterial } from '
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DROPS, type DropKind } from '../combat/drops';
 import type { GameMap } from '../map/types';
-import { breakablesOf } from '../map/breaks';
-import { partsOf } from '../pieces';
+import { breakOf, breakablesOf } from '../map/breaks';
+import type { Knock } from '../net/protocol';
+import { partsOf, type Piece } from '../pieces';
 import { chamferBox, lathe } from '../pieces/geometry';
 import type { Part } from '../pieces/types';
 import type { LooseThings } from '../session/session';
 import { WEAPONS } from '../sim/weapons';
 import { flyingGeometry } from './flyingModels';
 import { isCutout } from './materials';
+import { Fallen } from './fallen';
 import { Mesher } from './mesher';
 import { SUN_DIRECTION } from './sun';
 
@@ -51,6 +53,9 @@ export class ArenaMeshes {
   private readonly dropped = new Map<number, Mesh>();
   private map: GameMap | null = null;
   private shownBroken = '';
+  /** O que foi derrubado e ainda está no chão. */
+  private readonly fallen = new Map<number, Fallen>();
+  private loose: readonly Piece[] = [];
   private pieces: { solid: BufferGeometry | null; glass: BufferGeometry | null }[] = [];
 
   constructor(private readonly material: ShaderMaterial, glass: ShaderMaterial) {
@@ -65,6 +70,8 @@ export class ArenaMeshes {
       for (const mesh of list.values()) mesh.removeFromParent();
       list.clear();
     }
+    for (const one of this.fallen.values()) one.mesh.removeFromParent();
+    this.fallen.clear();
     this.prepare();
     this.buildBreakables([]);
   }
@@ -72,7 +79,8 @@ export class ArenaMeshes {
   /** Monta cada peça uma vez só. Quando algo quebra, juntar o que sobrou é só copiar números. */
   private prepare(): void {
     for (const { solid, glass } of this.pieces) for (const geometry of [solid, glass]) geometry?.dispose();
-    this.pieces = breakablesOf(this.map!).map((piece) => {
+    this.loose = breakablesOf(this.map!);
+    this.pieces = this.loose.map((piece) => {
       const parts = partsOf(piece);
       const pick = (cutout: boolean) => {
         const list = parts.filter(({ material }) => isCutout(material) === cutout);
@@ -95,7 +103,30 @@ export class ArenaMeshes {
     fill(this.glass, left.map(({ glass }) => glass));
   }
 
-  update({ flying, broken, drops }: LooseThings, dt: number, seconds: number): void {
+  private topple(knocks: readonly Knock[], dt: number): void {
+    for (const [index, one] of this.fallen) {
+      if (knocks.some(([piece]) => piece === index)) continue;
+      one.mesh.removeFromParent();
+      this.fallen.delete(index);
+    }
+    for (const [index, way, force] of knocks) {
+      let one = this.fallen.get(index);
+      if (!one) {
+        const piece = this.loose[index];
+        one = new Fallen(piece, breakOf(piece)!.knock!, way, force, this.material);
+        this.fallen.set(index, one);
+        this.group.add(one.mesh);
+        this.onKnock(index, one.mesh.position);
+      }
+      one.update(dt);
+    }
+  }
+
+  /** Alguma coisa acabou de ser derrubada. */
+  onKnock: (piece: number, at: Vector3) => void = () => {};
+
+  update({ flying, broken, knocks, drops }: LooseThings, dt: number, seconds: number): void {
+    this.topple(knocks, dt);
     if (broken.join() !== this.shownBroken) this.buildBreakables(broken);
     this.sync(this.moving, flying, flyingGeometry);
     this.sync(this.dropped, drops, (kind) => this.dropGeometry[kind]);

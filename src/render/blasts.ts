@@ -27,6 +27,8 @@ const SHARDS: Record<Stuff, readonly string[]> = {
   plástico: ['#ffd21f', '#e0ac10', '#fff0a0'],
   neve: ['#ffffff', '#e4f0fa', '#c6dcee'],
   abóbora: ['#f08a1d', '#c9650f', '#ffd27a'],
+  metal: ['#9aa0aa', '#6d727c', '#d4d8de'],
+  concreto: ['#b5aea2', '#8f887c', '#d6d0c4'],
 };
 const COUNT: Record<BlastEffect, number> = { blast: 46, flash: 18, smoke: 6, spring: 26, arrow: 4, plasma: 8, crumble: 16, splash: 20 };
 

@@ -23,6 +23,15 @@ export const KART_HANDLING: Handling = { top: 34.5, reverse: 9, accel: 19, brake
 /** Volante que chega aos poucos, em fração do caminho por segundo: virando, e voltando pro meio. */
 export const WHEEL = { turn: 7, back: 10 };
 
+/** Carro estragado. */
+export const CAR_WEAR = {
+  /** Quanto anda com cada número de pneus furados. Com dois ou mais, não sai do lugar. */
+  power: [1, 0.45] as readonly number[],
+  /** Cada pneu furado puxa o volante pro lado dele. */
+  pull: 0.12,
+  drag: 8,
+};
+
 export const DRIVE = {
   gravity: 19,
   /** Degrau que o carro sobe. Acima disso é parede. */
@@ -32,8 +41,6 @@ export const DRIVE = {
   axle: 1.05,
   kartRadius: 0.75,
   bounce: 0.25,
-  /** Quanto da altura do carro fica acima dos pés de quem dirige: a cabeça sai pelo teto. */
-  seat: 0.75,
   kartSeat: 0.22,
   boardReach: 2.6,
   /** Até onde procurar parede, em volta do carro. */

@@ -1,8 +1,9 @@
-import { Matrix4, Object3D, Vector3 } from 'three';
+import { Matrix4, Object3D, Quaternion, Vector3 } from 'three';
 import type { RemoteView } from '../net/interpolation';
 import { PLAYER, RUN_SPEED } from '../sim/config';
 import { WEAPONS, type WeaponKind } from '../sim/weapons';
 import { BONES, type Bone } from './bones';
+import { CORE, deathPose, type Death, type DeathPose } from './deathPose';
 import { BODY } from './characterModel';
 import { KNEE } from './sheep';
 import { modelOf, pairOffset } from './weaponMesh';
@@ -11,6 +12,9 @@ import { modelOf, pairOffset } from './weaponMesh';
 const STRIDE = 3.1;
 const DOWN = new Vector3(0, -1, 0);
 const RIGHT = new Vector3(1, 0, 0);
+const UP = new Vector3(0, 1, 0);
+/** Levou o tiro de frente, sem mais nenhuma notícia. */
+const PLAIN_DEATH = { style: 'joelhos' } as const;
 const ARM_WIDTH = 0.82;
 /** A arma fica maior que o real, pra combinar com mãos desse tamanho. */
 const GUN_SCALE = 1.3;
@@ -41,6 +45,13 @@ const SIT = { thigh: 1.5, splay: 0.16, shin: -1.4, swing: 0.16, pace: 2.2, recli
 
 /** Onde cada mão segura o volante, a partir do quadril. */
 const WHEEL = [0.16, 0.3, -0.56] as const;
+/** De carona, as mãos descansam no joelho. */
+const LAP = [0.15, 0.12, -0.36] as const;
+/** Na janela, a mão que sobra segura a beirada do teto: altura e distância pra dentro do carro. */
+const RAIL = { up: 0.34, inward: 0.5 };
+
+/** O que as mãos fazem: arma, volante, joelho, ou arma numa e o carro na outra. */
+export type Hands = 'gun' | 'wheel' | 'lap' | 'window';
 
 /** Esqueleto de um boneco: recebe o que o jogador está fazendo e devolve as matrizes dos ossos. */
 export class AvatarRig {
@@ -60,7 +71,10 @@ export class AvatarRig {
   private idle = 0;
   private air = 0;
   private lean = 0;
-  private fall = 0;
+  /** Segundos desde que morreu, ou -1 vivo. */
+  private dying = -1;
+  private death: Death | null = null;
+  private wasDead = false;
   private kick = 0;
   private leftKick = 0;
   private leftTurn = false;
@@ -96,8 +110,13 @@ export class AvatarRig {
     return left;
   }
 
-  /** forward: quanto do movimento é pra frente (1) ou pra trás (-1). seat: pra onde o assento está virado, ou null em pé. driving: as mãos vão pro volante. */
-  update({ speed, grounded, crouched, yaw, pitch, dead, weapon }: RemoteView, forward: number, dt: number, seat: number | null = null, driving = false): void {
+  /** Como vai cair. Pode chegar um pouco antes ou depois da notícia de que morreu. */
+  die(death: Death): void {
+    this.death = death;
+  }
+
+  /** forward: quanto do movimento é pra frente (1) ou pra trás (-1). seat: pra onde o assento está virado, ou null em pé. */
+  update({ speed, grounded, crouched, yaw, pitch, dead, weapon }: RemoteView, forward: number, dt: number, seat: number | null = null, hands: Hands = 'gun'): void {
     const ease = (rate: number) => 1 - Math.exp(-rate * dt);
     const pace = Math.min(1.2, speed / RUN_SPEED);
     this.run += ((grounded ? pace : 0) - this.run) * ease(12);
@@ -109,7 +128,9 @@ export class AvatarRig {
     else if (this.sit < 0.05) this.hips.rotation.y = 0;
     this.air += (Number(!grounded) - this.air) * ease(12);
     this.lean += ((grounded ? pace * forward : 0) - this.lean) * ease(8);
-    this.fall = dead ? Math.min(1, this.fall + dt * 2.6) : 0;
+    this.dying = dead ? Math.max(0, this.dying) + dt : -1;
+    if (!dead && this.death && this.dying < 0 && this.wasDead) this.death = null;
+    this.wasDead = dead;
     this.kick *= Math.exp(-14 * dt);
     this.leftKick *= Math.exp(-14 * dt);
     if (weapon !== this.held) {
@@ -136,11 +157,12 @@ export class AvatarRig {
     torso.position.y = hip;
     torso.rotation.set(-bend + pitch * 0.12, swing * run * 0.12, Math.cos(this.phase) * run * 0.04);
     head.rotation.set(pitch * 0.7 + bend, -swing * run * 0.12, -Math.cos(this.phase) * run * 0.05);
-    if (driving) this.steer();
+    if (hands === 'wheel' || hands === 'lap') this.rest(hands === 'wheel' ? WHEEL : LAP);
     else this.aim(weapon, pitch, bend, swing * run);
-    // Cai de costas em volta dos pés, acelerando como quem perdeu o equilíbrio.
-    this.root.rotation.x = this.fall ** 2 * 1.5;
-    this.root.position.y = this.fall * 0.2;
+    if (hands === 'window' && seat !== null && !modelOf(weapon).support) this.holdRail(seat - yaw);
+    this.root.quaternion.identity();
+    this.root.position.set(0, 0, 0);
+    if (dead) this.collapse(yaw);
     this.root.updateMatrixWorld(true);
   }
 
@@ -150,8 +172,41 @@ export class AvatarRig {
     joint.quaternion.setFromUnitVectors(DOWN, way.normalize());
   }
 
-  private steer(): void {
-    const [x, y, z] = WHEEL;
+  /** A queda manda em tudo: deita em volta do meio do corpo, e não dos pés. */
+  private collapse(yaw: number): void {
+    const { style, way } = this.death ?? { ...PLAIN_DEATH, way: yaw + Math.PI };
+    const pose = deathPose(style, this.dying);
+    const local = way - yaw;
+    const along = new Vector3(-Math.sin(local), 0, -Math.cos(local));
+    this.root.quaternion.setFromAxisAngle(UP.clone().cross(along), pose.tilt).multiply(new Quaternion().setFromAxisAngle(UP, pose.spin));
+    const middle = new Vector3(0, CORE - pose.sink, 0);
+    this.root.position.copy(along).multiplyScalar(pose.slide).setY(pose.core - pose.sink).sub(middle.applyQuaternion(this.root.quaternion));
+    this.loosen(pose);
+  }
+
+  private loosen({ bend, head: nod, arms, thighs, shins, sink }: DeathPose): void {
+    const { torso, head, armLeft, armRight, legLeft, legRight, shinLeft, shinRight } = this.joints;
+    torso.position.y = BODY.hip - sink;
+    torso.rotation.set(-bend, 0, 0);
+    head.rotation.set(nod, 0, nod * 0.3);
+    [armLeft, armRight].forEach((arm, i) => {
+      arm.scale.y = 1;
+      arm.rotation.set(arms[i][0], 0, arms[i][1]);
+    });
+    [legLeft, legRight].forEach((leg, i) => {
+      leg.position.y = BODY.hip - sink;
+      leg.scale.y = 1;
+      leg.rotation.set(thighs[i], 0, 0);
+    });
+    [shinLeft, shinRight].forEach((shin, i) => (shin.rotation.x = shins[i]));
+  }
+
+  /** inward: pra que lado fica o carro, a partir de onde a pessoa olha. */
+  private holdRail(inward: number): void {
+    this.reach(this.joints.armLeft, new Vector3(-Math.sin(inward) * RAIL.inward, RAIL.up, -Math.cos(inward) * RAIL.inward));
+  }
+
+  private rest([x, y, z]: readonly [number, number, number]): void {
     this.reach(this.joints.armLeft, new Vector3(-x, y, z));
     this.reach(this.joints.armRight, new Vector3(x, y, z));
   }

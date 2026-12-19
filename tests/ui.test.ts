@@ -33,7 +33,7 @@ it('cinco minutos de dia e cinco de noite', () => {
 
 describe('volume dos sons', () => {
   it('cada som cai no grupo certo', () => {
-    expect((['rifle', 'steps', 'kill_4', 'break_glass', 'round_tie', 'kart_go', 'night', 'motor_kart', 'ui_key', 'headshot'] as const).map(groupOf))
+    expect((['rifle', 'step_wood_1', 'kill_4', 'break_glass', 'round_tie', 'kart_go', 'night', 'motor_kart', 'ui_key', 'headshot'] as const).map(groupOf))
       .toEqual(['tiros', 'passos', 'mortes', 'objetos', 'vinhetas', 'vinhetas', 'ambiente', 'motores', 'menu', 'acertos']);
   });
 

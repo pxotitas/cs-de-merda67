@@ -4,6 +4,7 @@ import type { Point } from '../combat/blast';
 import type { Handler } from '../combat/bomb';
 import { Pets } from '../combat/pets';
 import { Garage } from '../combat/garage';
+import { leanOf } from '../sim/cabin';
 import { Nextbot } from '../combat/nextbot';
 import { History } from '../combat/history';
 import { Wrath } from '../combat/wrath';
@@ -160,7 +161,8 @@ export class HostSession implements Session {
     this.hunter = new Nextbot(map, this.world, seed);
     this.arena.onBlast = (weapon, at) => {
       hooks.onBlast({ weapon, ...at });
-      const { projectile } = WEAPONS[weapon];
+      const { projectile, damage } = WEAPONS[weapon];
+      if (damage > 0 && projectile && projectile.push > 0) this.garage.blast(at, projectile.radius, damage);
       if (projectile?.effect === 'blast') this.fry(this.fish.blast(at, projectile.radius, this.tickCount));
     };
     const shooting = rules?.mode === 'kart' ? null : rules;
@@ -403,7 +405,8 @@ export class HostSession implements Session {
       const gone = seat.combat.health <= 0 && this.tickCount >= seat.respawnAt;
       if (gone || seat.state.y < this.map.voidY) this.fellOrReturned(seat, gone);
     }
-    for (const { at, driver } of this.garage.noses(this.fighters())) this.arena.ram(at, driver, this.tickCount);
+    this.garage.carry(this.fighters(), this.tickCount);
+    for (const { at, driver, way } of this.garage.noses(this.fighters())) this.arena.ram(at, driver, this.tickCount, way);
     this.settle(this.garage.step(this.tickCount, this.fighters(), this.referee));
     this.settle(this.arena.step(this.tickCount, this.fighters()));
     if (this.racing) this.stepRace(this.racing);
@@ -566,7 +569,8 @@ export class HostSession implements Session {
       this.show({ shooter: self.id, weapon: shot.weapon, ends: [] });
       return;
     }
-    const verdict = this.referee.judge(self, shot, shooter.seen, this.tickCount, this.fighters());
+    const verdict = this.garage.rewound(shooter.seen, this.tickCount, () => this.referee.judge(self, shot, shooter.seen, this.tickCount, this.fighters()));
+    this.garage.strike(self, shot, verdict.shot.ends, shooter.seen, this.tickCount);
     const { range, slot } = WEAPONS[shot.weapon];
     shot.rays.forEach((ray, i) => {
       const { x, y, z, surface } = verdict.shot.ends[i];
@@ -619,7 +623,7 @@ export class HostSession implements Session {
     const round = (n: number) => Math.round(n * 1e3) / 1e3;
     return [...this.seats.values()].flatMap(({ member, state, combat, yaw, pitch }): Snapshot['others'] =>
       state && member.id !== except
-        ? [[member.id, round(state.x), round(state.y), round(state.z), round(yaw), round(pitch), packFlags(state, combat.health <= 0), combat.loadout[combat.slot], round(state.heading), packGear(state)]]
+        ? [[member.id, round(state.x), round(state.y), round(state.z), round(yaw), round(pitch), packFlags(state, combat.health <= 0), combat.loadout[combat.slot], round(state.heading), packGear(state, combat.reload > 0), round(leanOf(state.out))]]
         : [],
     );
   }

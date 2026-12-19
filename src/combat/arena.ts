@@ -1,6 +1,7 @@
 import { BreakableField } from '../map/breakableField';
 import { boundsOf, breakablesOf, breakOf, middleOf } from '../map/breaks';
 import type { GameMap } from '../map/types';
+import type { Knock } from '../net/protocol';
 import type { Piece } from '../pieces';
 import { damageOf, type Shot } from '../sim/combat';
 import { BARREL, BLAST, PLAYER } from '../sim/config';
@@ -52,6 +53,11 @@ const TOUCH = 0.03;
 const isDirect = (effect: BlastEffect) => effect === 'arrow' || effect === 'plasma';
 const RAM_DAMAGE = 999;
 const RAM_SLACK = 0.15;
+/** Quanto da distância até a explosão vira empurrão. */
+const BLAST_KNOCK = 2.5;
+const STILL = { x: 0, z: 0 };
+/** Pra onde e com que velocidade a batida vinha. */
+type Way = Pick<Point, 'x' | 'z'>;
 const round = (n: number) => Math.round(n * 100) / 100;
 const placed = (id: number, kind: number, { x, y, z }: Point): Placed => [id, kind, round(x), round(y), round(z)];
 
@@ -69,6 +75,7 @@ export class Arena {
   private readonly breakables: { piece: Piece; health: number; burstAt: number; backAt: number; owner: number }[];
   private flying: Flying[] = [];
   private blasts: Blast[] = [];
+  private readonly knocks = new Map<number, Knock>();
   private nextId = 1;
 
   constructor(private readonly map: GameMap, private readonly world: World, private readonly referee: Referee) {
@@ -94,17 +101,27 @@ export class Arena {
     });
   }
 
-  /** Carro passando por cima: o que quebra, quebra na hora. */
-  ram(at: Point, driver: number, tick: number): void {
-    this.damageAt(at, DRIVE.radius + RAM_SLACK, RAM_DAMAGE, driver, tick);
+  /** Carro passando por cima: o que quebra, quebra na hora, e o resto é derrubado pro lado em que ele ia. */
+  ram(at: Point, driver: number, tick: number, way: Way): void {
+    this.damageAt(at, DRIVE.radius + RAM_SLACK, RAM_DAMAGE, driver, tick, () => way);
   }
 
-  private damageAt(at: Point, reach: number, damage: number, owner: number, tick: number): void {
+  private damageAt(at: Point, reach: number, damage: number, owner: number, tick: number, wayOf: (to: Point) => Way): void {
     this.field.bodies.forEach((boxes, i) => {
       const thing = this.breakables[i];
       if (thing.health <= 0) return;
-      if (Math.min(...boxes.map((box) => gapTo(box, at))) <= reach) this.damage(i, damage, owner, tick, thing.piece.kind === 'barrel' ? BARREL.chain : 0);
+      if (Math.min(...boxes.map((box) => gapTo(box, at))) > reach) return;
+      if (breakOf(thing.piece)!.knock) this.knock(i, wayOf(middleOf(boxes[0])), tick);
+      else this.damage(i, damage, owner, tick, thing.piece.kind === 'barrel' ? BARREL.chain : 0);
     });
+  }
+
+  /** Derrubou: não quebra nem explode, só deixa de ser parede. */
+  private knock(index: number, { x, z }: Way, tick: number): void {
+    const force = Math.hypot(x, z);
+    Object.assign(this.breakables[index], { health: 0, backAt: tick + BARREL.backTicks });
+    this.knocks.set(index, [index, round(Math.atan2(x, z)), round(force)]);
+    this.refresh();
   }
 
   private damage(index: number, amount: number, owner: number, tick: number, delay: number): void {
@@ -159,7 +176,7 @@ export class Arena {
     const { damage, projectile } = WEAPONS[weapon];
     this.announce(at, weapon, tick);
     if (isDirect(projectile!.effect)) {
-      this.damageAt(at, 0.12, damage, owner, tick);
+      this.damageAt(at, 0.12, damage, owner, tick, () => STILL);
       return;
     }
     if (projectile!.push === 0) return;
@@ -168,13 +185,14 @@ export class Arena {
     for (const hit of blast(this.world, at, projectile!, damage, source, fighters)) {
       this.referee.hurt(outcome, owner, hit.fighter, hit.damage, weapon, false, tick);
     }
-    if (damage > 0) this.damageAt(at, projectile!.radius * 0.8, damage, owner, tick);
+    if (damage > 0) this.damageAt(at, projectile!.radius * 0.8, damage, owner, tick, (to) => ({ x: (to.x - at.x) * BLAST_KNOCK, z: (to.z - at.z) * BLAST_KNOCK }));
   }
 
   private stepBreakables(tick: number, fighters: readonly Fighter[], outcome: Outcome): void {
     this.breakables.forEach((thing, i) => {
       if (thing.health > 0) return;
-      const box = boundsOf(this.field.bodies[i]);
+      const standing = breakOf(thing.piece)!.knock ? this.field.bodies[i].slice(0, 1) : this.field.bodies[i];
+      const box = boundsOf(standing);
       const middle = middleOf(box);
       if (thing.health <= 0 && thing.burstAt > 0 && tick >= thing.burstAt) {
         thing.burstAt = 0;
@@ -188,6 +206,7 @@ export class Arena {
       const crowded = fighters.some(({ body }) => body && gapTo(box, { ...body, y: box.minY }) < ROOM && Math.abs(body.y - box.minY) < PLAYER.height);
       if (crowded) return;
       Object.assign(thing, { health: healthOf(thing.piece), backAt: 0, owner: -1 });
+      this.knocks.delete(i);
       this.refresh();
     });
   }
@@ -197,11 +216,12 @@ export class Arena {
   }
 
   /** O mundo como os convidados recebem. */
-  pack(): { flying: Placed[]; blasts: Placed[]; broken: number[]; drops: Placed[] } {
+  pack(): { flying: Placed[]; blasts: Placed[]; broken: number[]; knocks: Knock[]; drops: Placed[] } {
     return {
       flying: this.flying.map((thing) => placed(thing.id, thing.weapon, thing)),
       blasts: this.blasts.map((one) => placed(one.id, one.weapon, one)),
       broken: [...this.field.brokenList],
+      knocks: [...this.knocks.values()],
       drops: this.drops.pack(),
     };
   }

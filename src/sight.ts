@@ -28,6 +28,6 @@ export function canSee(world: World, eye: Point, forward: Point, body: Point & {
     if (distance < CLOSE) return true;
     const ray = { ...eye, dx: way.x / distance, dy: way.y / distance, dz: way.z / distance };
     if (ray.dx * forward.x + ray.dy * forward.y + ray.dz * forward.z < VIEW_COSINE) return false;
-    return traceWorld(world, ray, distance) >= distance;
+    return traceWorld(world, ray, distance, { sight: true }) >= distance;
   });
 }

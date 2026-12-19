@@ -37,7 +37,7 @@ function sees(world: World, from: PlayerState, spawn: Spawn): boolean {
   const [dx, dy, dz] = [spawn.x - from.x, spawn.y - from.y, spawn.z - from.z];
   const length = Math.hypot(dx, dy, dz) || 1;
   const ray = { x: from.x, y: from.y + EYE, z: from.z, dx: dx / length, dy: dy / length, dz: dz / length };
-  return traceWorld(world, ray, length) >= length - 0.5;
+  return traceWorld(world, ray, length, { sight: true }) >= length - 0.5;
 }
 
 /** Renascer no meio da partida: longe de inimigo, fora da vista dele e num lugar diferente do último. */

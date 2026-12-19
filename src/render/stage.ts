@@ -17,6 +17,7 @@ import { ObjectiveMeshes } from './objectiveMeshes';
 import { PetMeshes } from './petMeshes';
 import { NextbotMesh } from './nextbotMesh';
 import { RaceMeshes } from './raceMeshes';
+import { Ghosts } from './ghosts';
 import { RideMeshes } from './rideMeshes';
 import { SnackMeshes } from './snacks';
 import { SkyBeam } from './skyBeam';
@@ -41,6 +42,7 @@ export class Stage {
   readonly flags: FlagMeshes;
   readonly pets: PetMeshes;
   readonly rides: RideMeshes;
+  readonly ghosts = new Ghosts();
   readonly race: RaceMeshes;
   readonly nextbot: NextbotMesh;
   readonly blasts = new Blasts();
@@ -90,7 +92,7 @@ export class Stage {
     this.nextbot = new NextbotMesh(this.assets.pictures);
     this.flags = new FlagMeshes(this.materials.solid);
     this.backdrop.setStickers(assets.sun, assets.moon);
-    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.objective.group, this.flags.group, this.pets.group, this.rides.group, this.race.group, this.nextbot.group, this.blasts.group, this.avatars.group, this.effects.group, this.beam.group);
+    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.objective.group, this.flags.group, this.pets.group, this.rides.group, this.ghosts.group, this.race.group, this.nextbot.group, this.blasts.group, this.avatars.group, this.effects.group, this.beam.group);
     this.scene.fog = this.fog;
     this.viewport = this.resize();
   }
@@ -112,6 +114,7 @@ export class Stage {
     this.arena.setMap(map);
     this.nextbot.setMap(mesh.posters.meshes, mesh.posters.images);
     this.rides.setMap(map);
+    this.ghosts.clear();
     this.race.setMap(map);
     this.blasts.clear();
     this.pets.clear();

@@ -18,6 +18,8 @@ export interface RemoteView extends Gear {
   weapon: number;
   /** Pra onde o carro aponta. */
   heading: number;
+  /** Quanto do corpo tá pra fora da janela do carro, de 0 a 1. */
+  lean: number;
 }
 
 interface Sample {
@@ -31,6 +33,7 @@ interface Sample {
   weapon: number;
   heading: number;
   gear: number;
+  lean: number;
 }
 
 const KEEP_SECONDS = 1;
@@ -81,12 +84,12 @@ export class Interpolation {
     this.newest = hostTime;
 
     const present = new Set<number>();
-    for (const [id, x, y, z, yaw, pitch, flags, weapon, heading, gear] of others) {
+    for (const [id, x, y, z, yaw, pitch, flags, weapon, heading, gear, lean] of others) {
       present.add(id);
       const track = this.tracks.get(id) ?? [];
       this.tracks.set(id, track);
       if (track.length > 0 && track[track.length - 1].time >= hostTime) continue;
-      track.push({ time: hostTime, x, y, z, yaw, pitch, flags, weapon, heading, gear });
+      track.push({ time: hostTime, x, y, z, yaw, pitch, flags, weapon, heading, gear, lean });
       while (track.length > 2 && track[0].time < hostTime - KEEP_SECONDS) track.shift();
     }
     for (const id of this.tracks.keys()) if (!present.has(id)) this.tracks.delete(id);
@@ -119,6 +122,7 @@ export class Interpolation {
         speed: moving ? Math.hypot(b.x - a.x, b.z - a.z) / span : 0,
         weapon: b.weapon,
         heading: mixAngle(a.heading, b.heading, t),
+        lean: mix(a.lean, b.lean),
         ...unpackGear(b.gear),
         ...unpackFlags(b.flags),
       };
