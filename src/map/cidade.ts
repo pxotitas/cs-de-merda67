@@ -1,6 +1,8 @@
 import type { Piece } from '../pieces';
 import { AIR, at, block, crates, plan, ring, terrace } from './build';
 import { twoStoryHouse, UPPER_FLOOR } from './buildings';
+import { outskirts, WIDER } from './lots';
+import { buildingSite, junkyard, market, parking, slabHouse, square, townhouse } from './lots/urban';
 
 const stripes = [3, 8, 13, 18, 23, 28].map((z): Piece => ({ kind: 'floor', at: [0, 0, z], size: [0.3, 2.4], material: 'wool_white', layer: 3 }));
 
@@ -8,11 +10,12 @@ export const cidade = plan({
   id: 'cidade',
   name: 'cidade',
   about: 'engarrafamento eterno. prédio dos dois lados e carro pra se esconder.',
-  half: [24, 35],
+  half: [24 + WIDER, 35],
   ground: 'stone',
   wall: { material: 'brick_red', height: 6 },
   air: AIR.cidade,
   blue: [
+    ...outskirts(24, [6, 17, 28], [townhouse('stone', 'gun_dark'), parking, slabHouse('brick_red', 'stone', false), buildingSite('stone'), townhouse('plaster', 'stone'), square, square, slabHouse('plaster', 'stone', false), townhouse('brick_red', 'stone'), market('wool_blue', 'wool_red'), parking, junkyard('metal')]),
     { kind: 'floor', at: [0, 0, 17.5], size: [11, 35], material: 'asphalt' },
     ...stripes,
     ...twoStoryHouse({ at: [-14.6, 23], size: [10, 10], wall: 'brick_red', trim: 'stone', floor: 'oak_planks', north: 'window', south: 'door', east: 'door', roof: 'flat' }),
@@ -45,8 +48,10 @@ export const cidade = plan({
     { kind: 'sanduíche', at: [13, 0.06, 10] },
     { kind: 'café', at: [-15.4, 3.7, 9.4] },
     { kind: 'café', at: [-13, 0.06, 20] },
+    { kind: 'sanduíche', at: [37, 0, 29.5] },
+    { kind: 'café', at: [-42, 0, 5.5] },
   ],
   scenery: [
-    ...ring(30, 44, 56, ([x, , z], i): Piece => ({ kind: 'building', at: [x, 0, z], size: [9, 12 + ((i * 7) % 6) * 4, 9], material: (['brick_red', 'plaster', 'stone'] as const)[i % 3] })),
+    ...ring(38, 68, 58, ([x, , z], i): Piece => ({ kind: 'building', at: [x, 0, z], size: [9, 12 + ((i * 7) % 6) * 4, 9], material: (['brick_red', 'plaster', 'stone'] as const)[i % 3] })),
   ],
 });

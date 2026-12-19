@@ -1,5 +1,8 @@
 import type { Piece } from '../pieces';
 import { AIR, at, block, crates, plan, ring } from './build';
+import { outskirts, WIDER } from './lots';
+import { cottage } from './lots/country';
+import { junkyard, market, parking, pitch, square } from './lots/urban';
 
 const line = (x: number, z: number, width: number, depth: number): Piece => ({ kind: 'floor', at: [x, 0, z], size: [width, depth], material: 'wool_white', layer: 2 });
 
@@ -7,11 +10,12 @@ export const estadio = plan({
   id: 'estadio',
   name: 'estádio',
   about: 'futebol com regras novas. arquibancada dos dois lados e o gol como trincheira.',
-  half: [26, 38],
+  half: [26 + WIDER, 38],
   ground: 'grass_top',
   wall: { material: 'plaster', height: 5 },
   air: AIR.limpo,
   blue: [
+    ...outskirts(26, [7, 18.5, 30], [market('wool_red', 'wool_blue'), cottage({ wall: 'plaster', trim: 'stone', floor: 'stone', roof: 'flat' }), parking, pitch, junkyard('plastic_orange'), parking, pitch, cottage({ wall: 'plaster', trim: 'stone', floor: 'stone', roof: 'flat' }), square, parking, market('plastic_yellow', 'wool_blue'), junkyard('wool_blue')]),
     { kind: 'goal', at: [0, 0, 30] },
     line(0, 29.9, 30, 0.16),
     line(-15, 15, 0.16, 30),
@@ -48,6 +52,8 @@ export const estadio = plan({
     { kind: 'sanduíche', at: [23.6, 2, 23] },
     { kind: 'picolé', at: [-22.6, 0, 8] },
     { kind: 'picolé', at: [0, 0, 26] },
+    { kind: 'sanduíche', at: [41, 0, 13.5] },
+    { kind: 'picolé', at: [-33, 0, 5.5] },
   ],
-  scenery: ring(24, 46, 58, ([x, , z], i): Piece => ({ kind: 'building', at: [x, 0, z], size: [9, 8 + ((i * 7) % 5) * 2, 9], material: i % 2 ? 'plaster' : 'stone' })),
+  scenery: ring(32, 70, 60, ([x, , z], i): Piece => ({ kind: 'building', at: [x, 0, z], size: [9, 8 + ((i * 7) % 5) * 2, 9], material: i % 2 ? 'plaster' : 'stone' })),
 });

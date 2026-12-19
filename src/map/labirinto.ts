@@ -3,8 +3,8 @@ import { seeded } from '../pieces/geometry';
 import { AIR, at, plan, ring } from './build';
 
 const CELL = 3.6;
-const COLUMNS = 12;
-const ROWS = 7;
+const COLUMNS = 20;
+const ROWS = 8;
 const HEIGHT = 2.3;
 const X = (COLUMNS * CELL) / 2;
 const Z = ROWS * CELL + 6;
@@ -41,15 +41,17 @@ export const labirinto = plan({
     ...at('lamp', [-X + 1, CELL * 2], [X - 1, CELL * 4], [-3.6, Z - 5], [3.6, Z - 5]),
     ...at('barrel', [-X + 1.2, CELL * 5.5], [X - 1.2, CELL * 1.5], [CELL * 1.5, CELL * 3.5], [-CELL * 2.5, CELL * 1.5]),
     { kind: 'bench', at: [8, 0, Z - 2], turn: 0 },
-    { kind: 'plants', at: [0, 0, 14], area: [36, 24], count: 26, material: 'mushroom_red' },
+    { kind: 'plants', at: [0, 0, 14], area: [64, 26], count: 44, material: 'mushroom_red' },
   ],
   center: [{ kind: 'fountain', at: [0, 0, 0] }],
   snacks: [
     { kind: 'abóbora', at: [CELL * 3.5, 0, CELL * 2.5] },
     { kind: 'maçã', at: [-CELL * 4.5, 0, CELL * 3.5] },
+    { kind: 'maçã', at: [25, 0, 22.3] },
+    { kind: 'maçã', at: [-25, 0, 22.3] },
   ],
   scenery: [
-    ...ring(26, 38, 46, (spot, i): Piece => ({ kind: 'tree', at: spot, height: 8 + ((i * 5) % 4), simple: true })),
-    ...ring(10, 88, 92, (spot, i): Piece => ({ kind: 'hill', at: spot, size: [52, 14 + ((i * 5) % 4) * 5, 44] })),
+    ...ring(34, 56, 50, (spot, i): Piece => ({ kind: 'tree', at: spot, height: 8 + ((i * 5) % 4), simple: true })),
+    ...ring(10, 104, 96, (spot, i): Piece => ({ kind: 'hill', at: spot, size: [52, 14 + ((i * 5) % 4) * 5, 44] })),
   ],
 });

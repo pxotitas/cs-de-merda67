@@ -3,14 +3,14 @@ import { seeded } from '../pieces/geometry';
 import { block, plan } from './build';
 
 const CELL = 4;
-const COLUMNS = 13;
-const ROWS = 7;
+const COLUMNS = 19;
+const ROWS = 9;
 const HEIGHT = 3.4;
 const THICK = 0.3;
 const X = (COLUMNS * CELL) / 2;
 const Z = ROWS * CELL + 6;
 /** Sorteio que deixa salão, corredor e beco na medida. O teste confere se tudo se liga. */
-const SEED = 23;
+const SEED = 36;
 const LAMP_STEP = 4;
 
 /** De cada quina sai no máximo uma parede, então nunca fecha um pedaço. As que faltam viram salão. */
@@ -54,7 +54,7 @@ export const backrooms = plan({
   blue: [
     ...walls(),
     ...lamps(),
-    { kind: 'chair', at: [-10, 0, 10.5], turn: 2 },
+    { kind: 'chair', at: [-10, 0, 14], turn: 2 },
     { kind: 'chair', at: [14.4, 0, 22], turn: 1 },
     { kind: 'table', at: [5.8, 0, 14] },
     { kind: 'prop', model: 'sofa', at: [-21.6, 0, 18], turn: 3 },
@@ -67,5 +67,7 @@ export const backrooms = plan({
   snacks: [
     { kind: 'guaraná', at: [-14, 0, 14] },
     { kind: 'sanduíche', at: [18, 0, 18] },
+    { kind: 'guaraná', at: [33, 0, 37.5] },
+    { kind: 'sanduíche', at: [-28, 0, 12.5] },
   ],
 });

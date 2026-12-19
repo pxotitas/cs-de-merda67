@@ -1,5 +1,7 @@
 import type { Piece } from '../pieces';
 import { AIR, at, block, crates, plan, ring } from './build';
+import { outskirts, WIDER } from './lots';
+import { camp, cottage, grove, keep, ruin, siege } from './lots/country';
 
 const X = 27;
 const Z = 38;
@@ -19,11 +21,12 @@ export const castelo = plan({
   id: 'castelo',
   name: 'castelo',
   about: 'dois castelos, um campo de batalha no meio e canhão que não funciona.',
-  half: [X, Z],
+  half: [X + WIDER, Z],
   ground: 'grass_top',
   wall: { material: 'stone_bricks', height: 5.5 },
   air: AIR.limpo,
   blue: [
+    ...outskirts(X, [7, 18.5, 30], [siege, cottage({ wall: 'stone_bricks', trim: 'dark_planks', roof: 'gable' }), camp, grove(null), keep, cottage({ wall: 'plaster', trim: 'dark_planks', roof: 'gable' }), ruin('stone_bricks_mossy'), camp, grove(null), siege, ruin('stone_bricks'), keep]),
     ...rampart,
     { kind: 'floor', at: [0, 0, 27], size: [5, 20], material: 'cobblestone' },
     { kind: 'flag', at: [-4.4, 0, 17.4], cloth: 'wool_blue', height: 6 },
@@ -63,9 +66,11 @@ export const castelo = plan({
     { kind: 'queijo', at: [0, TOP, 20.4] },
     { kind: 'maçã', at: [-14, 0, 11] },
     { kind: 'maçã', at: [22, 0, 8.4] },
+    { kind: 'pão', at: [42, 0, 12.5] },
+    { kind: 'queijo', at: [-31, 0, 13.5] },
   ],
   scenery: [
-    ...ring(26, 46, 58, (spot, i): Piece => ({ kind: 'tree', at: spot, height: 8 + ((i * 5) % 4), simple: true })),
-    ...ring(11, 92, 100, (spot, i): Piece => ({ kind: 'hill', at: spot, size: [54, 16 + ((i * 5) % 4) * 6, 44] })),
+    ...ring(32, 70, 60, (spot, i): Piece => ({ kind: 'tree', at: spot, height: 8 + ((i * 5) % 4), simple: true })),
+    ...ring(11, 112, 100, (spot, i): Piece => ({ kind: 'hill', at: spot, size: [54, 16 + ((i * 5) % 4) * 6, 44] })),
   ],
 });

@@ -98,7 +98,7 @@ describe('carros', () => {
 
   it('a cabeça de quem dirige fica acima do teto', () => {
     const world = createWorld(favela);
-    expect(world.cars).toHaveLength(6);
+    expect(world.cars).toHaveLength(10);
     for (const [i, car] of world.cars!.entries()) {
       const p = { ...createPlayer(car.x + 1.5 * Math.cos(car.yaw), 0, car.z - 1.5 * Math.sin(car.yaw)), grounded: true };
       stepPlayer(p, { ...IDLE_INPUT, use: true }, world, TICK);

@@ -1,16 +1,19 @@
 import type { Piece } from '../pieces';
 import { AIR, at, crates, plan, ring } from './build';
 import { house } from './buildings';
+import { outskirts, WIDER } from './lots';
+import { cottage, grove, reindeer, snowFort } from './lots/country';
 
 export const neve = plan({
   id: 'neve',
   name: 'neve',
   about: 'cabana, lago congelado e boneco de neve servindo de escudo.',
-  half: [26, 32],
+  half: [26 + WIDER, 32],
   ground: 'snow',
   wall: { material: 'stone', height: 4.4 },
   air: AIR.frio,
   blue: [
+    ...outskirts(26, [5.5, 15.5, 25.5], [snowFort, cottage({ wall: 'oak_planks', trim: 'dark_planks', roof: 'gable', roofing: 'snow' }), grove('pinheiro'), grove('pinheiro'), snowFort, reindeer, reindeer, grove('pinheiro'), cottage({ wall: 'dark_planks', trim: 'oak_log_side', roof: 'gable', roofing: 'snow' }), cottage({ wall: 'dark_planks', trim: 'oak_log_side', roof: 'gable', roofing: 'snow' }), reindeer, snowFort]),
     ...house({ at: [-15, 20], size: [9, 8], wall: 'dark_planks', trim: 'oak_log_side', north: 'door', east: 'door', south: 'window', roof: 'gable', roofing: 'snow' }),
     ...house({ at: [15.4, 12], size: [8, 9], wall: 'oak_planks', trim: 'dark_planks', west: 'door', south: 'door', north: 'window', roof: 'gable', roofing: 'snow' }),
     { kind: 'table', at: [-16.4, 0.06, 20.6], stools: true },
@@ -44,9 +47,11 @@ export const neve = plan({
     { kind: 'queijo', at: [-13.4, 0.06, 21.6] },
     { kind: 'café', at: [14, 0.06, 11] },
     { kind: 'café', at: [-20, 0, 3] },
+    { kind: 'café', at: [44, 0, 21.5] },
+    { kind: 'café', at: [-41, 0, 17.5] },
   ],
   scenery: [
-    ...ring(30, 42, 50, (spot, i): Piece => ({ kind: 'prop', model: 'pinheiro', at: spot, scale: 1.7 + ((i * 7) % 5) * 0.2 })),
-    ...ring(12, 88, 94, (spot, i): Piece => ({ kind: 'hill', at: spot, size: [52, 22 + ((i * 5) % 4) * 9, 44], layers: ['stone', 'snow', 'snow'] })),
+    ...ring(38, 64, 52, (spot, i): Piece => ({ kind: 'prop', model: 'pinheiro', at: spot, scale: 1.7 + ((i * 7) % 5) * 0.2 })),
+    ...ring(12, 110, 98, (spot, i): Piece => ({ kind: 'hill', at: spot, size: [52, 22 + ((i * 5) % 4) * 9, 44], layers: ['stone', 'snow', 'snow'] })),
   ],
 });
