@@ -91,6 +91,7 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] 5.12 sentar em banco, cadeira, sofá e privada, com a tecla de usar. os lugares saem das peças do mapa (src/map/sitting.ts) e quem está sentado vai na palavra de bandeiras do jogador. o boneco dobra o joelho, encosta no assento e balança o pé, e a pose é uma só pra todos os bichos (`src/render/avatarRig.ts`). *falta:* dirigir carros
 - [ ] servidor intermediário (TURN) no brasil. quem não conecta direto passa pelos eua ou europa. precisa de conta num serviço e de uma função no supabase que entregue a senha temporária
 - [x] 5.13 bots que patrulham, atacam, cercam, se escondem e se curam, em quatro níveis. *falta:* acertar a dificuldade jogando
+- [x] 5.14 quem volta no meio da partida nasce num de uns 28 cantos do mapa, longe e fora da vista de inimigo (`src/map/hideouts.ts`). *falta:* jogar e ver se algum canto é ruim
 - [ ] bots dentro das salas, se o grupo quiser completar time
 - [x] entrar na sala tenta três vezes, usa o intermediário também por tcp e diz o motivo quando não dá (`src/net/dial.ts`). *falta:* testar com quem não conseguia entrar
 - [ ] medir o ping com amigos em internets diferentes, antes e depois

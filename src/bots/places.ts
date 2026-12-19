@@ -1,4 +1,5 @@
 import type { Point } from '../combat/blast';
+import { hideoutsOf } from '../map/hideouts';
 import type { GameMap } from '../map/types';
 import type { PlayerState, World } from '../sim/types';
 import { BOTS } from './config';
@@ -32,11 +33,11 @@ export function findFlank(navigator: Navigator, body: PlayerState, target: Point
   return pick(ring.filter((spot) => flatGap(spot, body) < 30)) ?? pick(ring) ?? null;
 }
 
-/** Ronda: longe daqui, e de preferência pro lado do inimigo. */
+/** Ronda: confere um dos cantos onde se renasce, ou anda à toa, pra não virar rota decorada. */
 export function findBeat(navigator: Navigator, body: PlayerState, map: GameMap): Point | null {
-  const side = map.spawns.find(({ team }) => team === 'blue')!;
-  const options = Array.from({ length: 4 }, () => pick(navigator.spots)).filter((spot) => spot !== undefined && flatGap(spot, body) > 8) as Point[];
-  return options.sort((a, b) => flatGap(a, side) - flatGap(b, side))[0] ?? pick(navigator.spots) ?? null;
+  const away = (spot: Point) => flatGap(spot, body) > 8;
+  const corner = Math.random() < BOTS.checksCorner ? pick(hideoutsOf(map).filter(away)) : undefined;
+  return corner ?? pick(navigator.spots.filter(away)) ?? pick(navigator.spots) ?? null;
 }
 
 /** A comida mais perto que ainda não foi comida. */

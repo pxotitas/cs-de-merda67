@@ -1,5 +1,7 @@
 /** Números dos bots. Distâncias em metros, tempos em segundos, ângulos em radianos. */
 export const BOTS = {
+  /** Chance de a ronda ir conferir um canto de renascer. */
+  checksCorner: 0.7,
   count: 4,
   /** Meia abertura da visão. */
   fov: 1.05,

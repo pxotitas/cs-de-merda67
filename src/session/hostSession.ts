@@ -6,7 +6,7 @@ import { Pets } from '../combat/pets';
 import { History } from '../combat/history';
 import { Wrath } from '../combat/wrath';
 import { Referee, type Fighter, type Verdict } from '../combat/referee';
-import type { GameMap, Team } from '../map/types';
+import type { GameMap, Spawn, Team } from '../map/types';
 import { createWorld } from '../map/world';
 import { Interpolation, type RemoteView } from '../net/interpolation';
 import {
@@ -32,7 +32,7 @@ import { TickClock } from './clock';
 import { Match, type MatchRules } from './match';
 import type { LocalInput, LooseThings, Session, SessionHooks } from './session';
 import { bombDamage, Objective } from './objective';
-import { pickSpawn } from './spawns';
+import { pickRespawn, pickSpawn } from './spawns';
 
 /** Folga de entradas por cliente: aceita rajada da rede, mas ninguém anda mais rápido que o relógio. */
 const MAX_BUDGET = 12;
@@ -41,6 +41,8 @@ const MAX_QUEUE = 40;
 const HOST_DELAY = 0.06;
 /** Por quantos ticks tiro e acerto continuam sendo mandados. */
 const REPEAT_TICKS = 8;
+/** Quantos respawns lembrar, pra não repetir lugar. */
+const RECENT_SPAWNS = 6;
 const BOMB_WEAPON = weaponIndex('bombona');
 const FISH_WEAPON = weaponIndex('peixada');
 
@@ -121,6 +123,7 @@ export class HostSession implements Session {
   private sentAt = 0;
   private tickCount = 0;
   private nextId = 1;
+  private recentSpawns: Spawn[] = [];
 
   constructor(
     readonly map: GameMap,
@@ -314,11 +317,27 @@ export class HostSession implements Session {
     seat.respawnAt = Infinity;
   }
 
-  private spawn(seat: Seat): void {
-    const alive = [...this.seats.values()].flatMap(({ state, combat }) =>
-      state && state !== seat.state && combat.health > 0 ? [state] : [],
-    );
-    const spawn = pickSpawn(this.map, seat.member.team, alive);
+  private placeFor(seat: Seat, midRound: boolean): Spawn {
+    const { team } = seat.member;
+    const alive = [...this.seats.values()].filter((other) => other !== seat && other.state && other.combat.health > 0);
+    const bodies = (list: readonly Seat[]) => list.map(({ state }) => state!);
+    if (!midRound) return pickSpawn(this.map, team, bodies(alive));
+    const spawn = pickRespawn(this.map, team, {
+      world: this.world,
+      enemies: bodies(alive.filter(({ member }) => member.team !== team)),
+      friends: bodies(alive.filter(({ member }) => member.team === team)),
+      recent: this.recentSpawns,
+      // Com bandeira pra defender, cada time volta na sua metade.
+      wholeMap: this.rules?.mode !== 'rouba-bandeira',
+      random: Math.random,
+    });
+    this.recentSpawns = [spawn, ...this.recentSpawns].slice(0, RECENT_SPAWNS);
+    return spawn;
+  }
+
+  /** midRound: os outros já estão espalhados pelo mapa, então nasce escondido. */
+  private spawn(seat: Seat, midRound = false): void {
+    const spawn = this.placeFor(seat, midRound);
     seat.state = createPlayer(spawn.x, spawn.y, spawn.z);
     seat.yaw = seat.spawnYaw = spawn.yaw;
     seat.respawns++;
@@ -386,7 +405,7 @@ export class HostSession implements Session {
       seat.member.deaths++;
       seat.respawnAt = Infinity;
     }
-    if (returned || !this.rounds || this.rounds.respawns) this.spawn(seat);
+    if (returned || !this.rounds || this.rounds.respawns) this.spawn(seat, true);
   }
 
   private handlers(): Handler[] {

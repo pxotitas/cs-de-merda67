@@ -85,7 +85,7 @@ caixa (`crate`) de até 1,25 m vira caixote sozinha em `src/map/fragile.ts`, men
 
 pra uma peça nova servir de assento, põe a altura e o lugar do quadril dela em `SEATS`, em `src/map/sitting.ts`. a frente da peça sem giro é o norte.
 
-todo mapa novo precisa dos dois lugares de plantar e da base da bandeira em `src/map/sites.ts`. `tests/modes.test.ts` confere se eles estão livres.
+todo mapa novo precisa também de uns 8 a 14 cantos de renascer em `src/map/hideouts.ts`, espalhados e com chão. todo mapa novo precisa dos dois lugares de plantar e da base da bandeira em `src/map/sites.ts`. `tests/modes.test.ts` confere se eles estão livres.
 
 moita, cerca viva, mato, tapete e caminho no chão não têm colisão.
 
