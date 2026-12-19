@@ -103,9 +103,9 @@ No iPhone o Safari não deixa o site abrir em tela cheia: use **Compartilhar > A
 
 Se estiver lento, ponha os gráficos no baixo, escolha uma resolução menor, diminua a distância de visão ou desligue as sombras nas opções. Aperte F3 pra ver o fps.
 
-## Contribuir usando o Claude
+## Contribuir usando IA
 
-O repo já tem o contexto de que o Claude precisa. Ele só tem que conseguir ler e editar os arquivos: abra a pasta do projeto numa sessão de código ou conecte o repositório do GitHub. Você também precisa ser colaborador do repo ou trabalhar num fork.
+O repo já tem o contexto de que as ias precisam. Elas só tem que conseguir ler e editar os arquivos: abra a pasta do projeto numa sessão de código ou conecte o repositório do GitHub. Você também precisa ser colaborador do repo ou trabalhar num fork.
 
 1. **Escolha uma tarefa** em [docs/TODO.md](docs/TODO.md) e avise o grupo, pra duas pessoas não fazerem a mesma coisa.
 2. **Peça uma tarefa por conversa.** Conversa nova pra tarefa nova.
