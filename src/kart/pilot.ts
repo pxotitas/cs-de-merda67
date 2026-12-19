@@ -1,5 +1,6 @@
 import type { Command } from '../net/protocol';
 import { IDLE_INPUT, type PlayerState } from '../sim/types';
+import { KART_HANDLING } from '../sim/driveConfig';
 import type { Track } from '../sim/track';
 
 /** Um jeito de pilotar. */
@@ -14,14 +15,15 @@ export interface Style {
   patience: number;
 }
 
-const LOOK = { near: 7, perSpeed: 0.42 };
+const LOOK = { near: 8, perSpeed: 0.44 };
 const FAR_LOOK = 2.1;
 const DEAD_ZONE = 0.05;
 const LANE_WIDTH = 0.55;
 /** Parado por este tempo, dá ré. */
 const STUCK_TICKS = 80;
 const BACK_TICKS = 45;
-const TOP = 23;
+/** Curva que pede pra tirar o pé, e a partir de que fração da velocidade. */
+const LIFT_OFF = { bend: 1.25, share: 0.65 };
 
 const shortest = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
@@ -52,7 +54,7 @@ export class KartPilot {
       this.backing--;
       return { pitch: 0, input: { ...input, forward: -1, right: turn > 0 ? 1 : -1 } };
     }
-    input.forward = speed > TOP * pace || (Math.abs(bend) > 1.25 && speed > 15) ? 0 : 1;
+    input.forward = speed > KART_HANDLING.top * pace || (Math.abs(bend) > LIFT_OFF.bend && speed > KART_HANDLING.top * LIFT_OFF.share) ? 0 : 1;
     input.right = Math.abs(turn) < DEAD_ZONE ? 0 : turn > 0 ? -1 : 1;
     const sameWay = body.drift === 0 || Math.sign(body.drift) === (turn > 0 ? -1 : 1);
     input.jump = Math.abs(turn) > drifts * (body.drift === 0 ? 1 : 0.4) && sameWay;

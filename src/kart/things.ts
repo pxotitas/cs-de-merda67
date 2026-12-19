@@ -6,9 +6,9 @@ import { itemIndex } from './items';
 import type { ThingView } from './raceView';
 
 const DROP = { behind: 2.3, life: 60 * TICK_RATE, reach: 1.35 };
-const BALE = { speed: 33, life: 7 * TICK_RATE, reach: 1.5, ahead: 2.4 };
-const HEN = { speed: 31, life: 12 * TICK_RATE, reach: 1.5, ahead: 2.2, sidestep: 9, sniff: 14 };
-const BOMB = { speed: 30, slowing: 22, fuse: Math.round(1.5 * TICK_RATE), reach: 1.4, radius: 5.5, ahead: 2.4 };
+const BALE = { speed: 49, life: 7 * TICK_RATE, reach: 1.5, ahead: 2.4 };
+const HEN = { speed: 46, life: 12 * TICK_RATE, reach: 1.5, ahead: 2.2, sidestep: 13, sniff: 20 };
+const BOMB = { speed: 45, slowing: 33, fuse: Math.round(1.5 * TICK_RATE), reach: 1.4, radius: 5.5, ahead: 2.4 };
 /** Quem jogou tem este tempo pra sair de perto. */
 const SAFE_TICKS = 25;
 const TALL = 2;

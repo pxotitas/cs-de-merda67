@@ -30,10 +30,10 @@ export interface TrackPlace extends TrackSpot {
   side: number;
 }
 
-const SPACING = 2;
+const SPACING = 3;
 /** Subdivisões por trecho antes de medir a distância de verdade. */
 const FINE = 24;
-const SOFTEN = 14;
+const SOFTEN = 16;
 /** Pista que passa por cima de outra: errar a altura pesa mais que errar o lugar. */
 const LEVEL_WEIGHT = 4;
 

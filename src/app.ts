@@ -65,6 +65,7 @@ const AIM_REACH = 90;
 const ZOOM_EASE = 18;
 /** Alvo colado entortaria demais o tiro. */
 const AIM_NEAREST = 4;
+const shortest = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 const STRAIGHT = { yaw: 0, pitch: 0 };
 /** Sem quadro por este tempo (aba escondida, janela coberta), o relógio de fundo assume. */
 const STALLED = 0.05;
@@ -192,7 +193,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const { camera } = stage;
     const { combat, player } = session;
     driver.recenter(player, controls.look, controls.lookedAt, dt);
-    const look = { yaw: controls.look.yaw + combat.kickYaw, pitch: controls.look.pitch + combat.kickPitch };
+    const look = { yaw: controls.look.yaw + combat.kickYaw + driver.swing(session.before, player, session.alpha, dt), pitch: controls.look.pitch + combat.kickPitch };
     playerCamera.update(camera, session.before, player, session.alpha, session.correction, look, combat.health <= 0, dt);
     const zoom = combat.zoom > 0 ? currentWeapon(combat).zoom[combat.zoom - 1] : driver.zoomOf(player);
     controls.zoom = zoom;
@@ -294,7 +295,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       crouched: player.crouched,
       dead: combat.health <= 0,
       sitting: player.sitting,
-      heading: player.heading,
+      heading: before.heading + shortest(player.heading - before.heading) * alpha,
       ...unpackGear(packGear(player)),
       weapon: combat.loadout[combat.slot],
     };

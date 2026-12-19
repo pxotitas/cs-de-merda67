@@ -138,7 +138,7 @@ describe('corrida', () => {
     expect(session.others().every(({ speed }) => speed < 0.01)).toBe(true);
     const seen = new Set<number>();
     let done = 0;
-    for (let i = 0; i < 130 && session.race![0] !== RACE_PHASE.over; i++) {
+    for (let i = 0; i < 220 && session.race![0] !== RACE_PHASE.over; i++) {
       advance(1);
       for (const [, , , item] of session.race![4]) seen.add(item);
       done = session.race![4].filter((row) => row[5] > 0).length;
@@ -181,6 +181,21 @@ describe('pilotar', () => {
     stepPlayer(p, { ...IDLE_INPUT, forward: 1 }, world, TICK);
     expect(p.drift).toBe(0);
     expect(p.boost).toBeGreaterThan(30);
+  });
+
+  it('o volante entra aos poucos, e a curva solta a traseira sem precisar de botão', () => {
+    const input = { ...IDLE_INPUT, forward: 1, right: 1 };
+    const p = fly({ forward: 1 }, 0.2);
+    const turned = () => {
+      const before = p.heading;
+      stepPlayer(p, input, world, TICK);
+      return Math.abs(p.heading - before);
+    };
+    const first = turned();
+    for (let i = 0; i < 20; i++) turned();
+    expect(first).toBeLessThan(turned() * 0.3);
+    expect(p.drift).toBe(0);
+    expect(Math.abs(p.vx * Math.cos(p.heading) - p.vz * Math.sin(p.heading))).toBeGreaterThan(1.5);
   });
 
   it('o muro segura e a beirada freia', () => {

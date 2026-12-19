@@ -10,7 +10,8 @@ import { DRIVE } from '../src/sim/driveConfig';
 import { createPlayer, stepPlayer } from '../src/sim/player';
 import { Track } from '../src/sim/track';
 
-const TIGHTEST = 7;
+/** Menos que isto não dá pra fazer sem bater nem com a velocidade de hoje. */
+const TIGHTEST = 11;
 /** Altura que separa dois trechos que se cruzam. */
 const STOREY = 4.5;
 
@@ -25,8 +26,8 @@ describe.each(TRACKS.map((map) => [map.name, map] as const))('%s', (_, map) => {
   const { width, shoulder } = map.track!;
 
   it('tem tamanho de corrida e curva que dá pra fazer', () => {
-    expect(track.length).toBeGreaterThan(380);
-    expect(track.length).toBeLessThan(900);
+    expect(track.length).toBeGreaterThan(800);
+    expect(track.length).toBeLessThan(1400);
     track.spots.forEach((spot, i) => {
       const next = track.spots[(i + 3) % track.spots.length];
       const turn = Math.acos(Math.min(1, spot.dx * next.dx + spot.dz * next.dz));

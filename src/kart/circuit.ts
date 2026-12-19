@@ -38,7 +38,9 @@ export interface CircuitPlan {
 /** O que a corrida precisa saber da pista além do traçado. */
 export const BOX_ROWS = new Map<string, readonly number[]>();
 
-const MARGIN = 45;
+/** O traçado é desenhado pequeno e esticado aqui. Altura e largura crescem menos, senão vira serra e avenida. */
+const STRETCH = { plan: 2, height: 1.35, width: 1.25, crowd: 2.2 };
+const MARGIN = 60;
 const TRIES = 14;
 /** Um palmo acima do terreno, senão os dois brigam pelo mesmo pixel. */
 const LIFT = 0.16;
@@ -70,13 +72,24 @@ function sprinkle(track: Track, { count, room, from, to, make }: Scatter, seed: 
   });
 }
 
+/** Enfeite com lugar certo acompanha o traçado esticado. Água e chão esticam junto. */
+function spaced(piece: Piece): Piece {
+  const [x, y, z] = piece.at;
+  const at: At = [x * STRETCH.plan, y, z * STRETCH.plan];
+  return piece.kind === 'floor' ? { ...piece, at, size: [piece.size[0] * STRETCH.plan, piece.size[1] * STRETCH.plan] } : { ...piece, at };
+}
+
 /** Monta uma pista de kart a partir do traçado. Nada em volta tem colisão nem quebra: o muro é a conta do traçado. */
 export function circuit({ id, name, about, track: flat, look, ground, air, scatter, pieces = [], boxes, indoor }: CircuitPlan): GameMap {
-  const plan: TrackPlan = { ...flat, points: flat.points.map(([x, z, y = 0]) => [x, z, y + LIFT] as const) };
+  const plan: TrackPlan = {
+    ...flat,
+    width: flat.width * STRETCH.width,
+    points: flat.points.map(([x, z, y = 0]) => [x * STRETCH.plan, z * STRETCH.plan, y * STRETCH.height + LIFT] as const),
+  };
   const track = new Track(plan);
   const reach = (axis: 'x' | 'z') => Math.ceil(Math.max(...track.spots.map((spot) => Math.abs(spot[axis]))) + MARGIN);
   BOX_ROWS.set(id, boxes);
-  const around = [...pieces, ...scatter.flatMap((one, i) => sprinkle(track, one, i + 1))].map((piece) => ({ ...piece, steady: true }));
+  const around = [...pieces.map(spaced), ...scatter.flatMap((one, i) => sprinkle(track, { ...one, count: Math.round(one.count * STRETCH.crowd) }, i + 1))].map((piece) => ({ ...piece, steady: true }));
   return {
     id,
     name,

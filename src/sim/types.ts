@@ -76,6 +76,8 @@ export interface PlayerState {
   ride: number;
   /** Pra onde o carro aponta. A mira é outra coisa. */
   heading: number;
+  /** Volante, de -1 a 1. Atrasa em relação à tecla. */
+  wheel: number;
   /** Ticks derrapando. O sinal é o lado. */
   drift: number;
   /** Ticks que faltam de turbo, de invencível e rodando. */

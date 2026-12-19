@@ -1,7 +1,7 @@
 import { findFloor, isFree, topAt } from './collision';
 import { liftOf, nearestCar } from './cars';
 import { PLAYER } from './config';
-import { CAR_HANDLING, DRIVE, KART_HANDLING, KART_RULES, type Handling } from './driveConfig';
+import { CAR_HANDLING, DRIVE, KART_HANDLING, KART_RULES, WHEEL, type Handling } from './driveConfig';
 import type { TrackPlace } from './track';
 import type { Collider, PlayerInput, PlayerState, World } from './types';
 
@@ -17,7 +17,7 @@ const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit,
 
 function board(p: PlayerState, index: number, world: World): void {
   const car = world.cars![index];
-  Object.assign(p, { ride: index, heading: car.yaw, x: car.x, y: car.y + liftOf(car), z: car.z, vx: 0, vy: 0, vz: 0, crouched: true, grounded: true });
+  Object.assign(p, { ride: index, heading: car.yaw, wheel: 0, x: car.x, y: car.y + liftOf(car), z: car.z, vx: 0, vy: 0, vz: 0, crouched: true, grounded: true });
 }
 
 /** Desce do lado que tiver espaço. Sem nenhum, sobe no teto. */
@@ -25,7 +25,7 @@ export function leaveCar(p: PlayerState, world: World): void {
   const car = world.cars?.[p.ride];
   const base = p.y - liftOf(car);
   const { heading, x, z } = p;
-  Object.assign(p, { ride: ON_FOOT, crouched: false, vx: 0, vy: 0, vz: 0, grounded: false, drift: 0, boost: 0, spin: 0 });
+  Object.assign(p, { ride: ON_FOOT, crouched: false, vx: 0, vy: 0, vz: 0, grounded: false, wheel: 0, drift: 0, boost: 0, spin: 0 });
   const bodies = [...world.solid, ...world.surf, ...(world.parked ?? [])];
   for (const [turn, away] of [[Math.PI / 2, 1.6], [-Math.PI / 2, 1.6], [Math.PI, 2.9], [0, 2.9]]) {
     const [tx, tz] = [x - Math.sin(heading + turn) * away, z - Math.cos(heading + turn) * away];
@@ -75,6 +75,14 @@ interface Motion extends Handling {
   handbrake: boolean;
 }
 
+/** O volante persegue a tecla em vez de pular pra ela, que é o que deixa a curva macia. */
+function turnWheel(p: PlayerState, wanted: number, dt: number): number {
+  const easing = Math.abs(wanted) > Math.abs(p.wheel) ? WHEEL.turn : WHEEL.back;
+  p.wheel = wanted + (p.wheel - wanted) * Math.exp(-easing * dt);
+  if (Math.abs(p.wheel - wanted) < 0.004) p.wheel = wanted;
+  return p.wheel;
+}
+
 /** Volante, motor e escorregada. Devolve a velocidade pra frente. */
 function roll(p: PlayerState, motion: Motion, dt: number): number {
   const before = -p.vx * Math.sin(p.heading) - p.vz * Math.cos(p.heading);
@@ -114,7 +122,7 @@ function fall(p: PlayerState, base: number, floor: number | null, dt: number): n
 function driveCar(p: PlayerState, input: PlayerInput, world: World, dt: number): void {
   const lift = liftOf(world.cars?.[p.ride]);
   const base = p.y - lift;
-  roll(p, { ...CAR_HANDLING, steer: input.right, throttle: input.forward, sliding: input.jump, handbrake: input.jump }, dt);
+  roll(p, { ...CAR_HANDLING, steer: turnWheel(p, input.right, dt), throttle: input.forward, sliding: input.jump, handbrake: input.jump }, dt);
   p.x += p.vx * dt;
   p.z += p.vz * dt;
   const reach = DRIVE.nearby;
@@ -158,7 +166,7 @@ function touchTrack(p: PlayerState, { along, side }: TrackPlace, speed: number, 
 /** Caiu da pista: volta pro meio dela, parado e tonto. */
 function rescue(p: PlayerState, along: number, world: World): void {
   const { x, y, z, dx, dz } = world.track!.at(along);
-  Object.assign(p, { x, y: y + 1.5 + DRIVE.kartSeat, z, vx: 0, vy: 0, vz: 0, heading: Math.atan2(-dx, -dz), drift: 0, boost: 0, spin: KART_RULES.fallPenalty, grounded: false });
+  Object.assign(p, { x, y: y + 1.5 + DRIVE.kartSeat, z, vx: 0, vy: 0, vz: 0, heading: Math.atan2(-dx, -dz), wheel: 0, drift: 0, boost: 0, spin: KART_RULES.fallPenalty, grounded: false });
 }
 
 function driveKart(p: PlayerState, input: PlayerInput, world: World, dt: number): void {
@@ -171,10 +179,13 @@ function driveKart(p: PlayerState, input: PlayerInput, world: World, dt: number)
   const pushed = p.boost > 0 ? KART_RULES.boostSpeed : p.star > 0 ? KART_RULES.starSpeed : 1;
   const dizzy = p.spin > 0;
   if (dizzy) p.drift = 0;
-  const steer = dizzy ? 0 : steerKart(p, input, speed);
+  const share = Math.min(1, speed / KART_HANDLING.top);
+  const steer = turnWheel(p, dizzy ? 0 : steerKart(p, input, speed), dt);
   const ahead = roll(p, {
     ...KART_HANDLING,
     steer,
+    turn: KART_HANDLING.turn * (p.drift === 0 ? 1 - (1 - KART_RULES.fastTurn) * share : 1),
+    grip: KART_HANDLING.grip * (1 - (1 - KART_RULES.looseGrip) * Math.min(1, Math.abs(steer)) * share),
     throttle: dizzy ? 0 : p.boost > 0 ? 1 : input.forward,
     top: KART_HANDLING.top * pushed * (rough ? KART_RULES.roughTop : 1),
     accel: p.boost > 0 ? KART_RULES.boostAccel : KART_HANDLING.accel,
@@ -198,8 +209,8 @@ function driveKart(p: PlayerState, input: PlayerInput, world: World, dt: number)
     p.z += nz * over;
     const into = p.vx * nx + p.vz * nz;
     if (into < 0) {
-      p.vx -= nx * into * (1 + DRIVE.bounce);
-      p.vz -= nz * into * (1 + DRIVE.bounce);
+      p.vx -= nx * into * (1 + KART_RULES.bounce);
+      p.vz -= nz * into * (1 + KART_RULES.bounce);
       const scrape = Math.max(0, 1 - (-into / KART_HANDLING.top) * KART_RULES.wallSlow);
       p.vx *= scrape;
       p.vz *= scrape;

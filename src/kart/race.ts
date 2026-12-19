@@ -13,7 +13,7 @@ const WAIT_TICKS = 25 * TICK_RATE;
 /** Depois que o primeiro chega, os outros têm este tempo. */
 const LAST_CALL = 35 * TICK_RATE;
 const PODIUM = 10 * TICK_RATE;
-const BOX = { reach: 1.7, backTicks: 3 * TICK_RATE, tall: 2.2 };
+const BOX = { reach: 2, backTicks: 3 * TICK_RATE, tall: 2.2 };
 const ROLL_TICKS = Math.round(1.3 * TICK_RATE);
 const SPIN_TICKS = Math.round(1.15 * TICK_RATE);
 /** Depois de rodar, ninguém acerta de novo por um tempo. */

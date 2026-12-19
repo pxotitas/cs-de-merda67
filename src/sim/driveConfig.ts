@@ -18,7 +18,10 @@ export interface Handling {
 }
 
 export const CAR_HANDLING: Handling = { top: 13, reverse: 5, accel: 7.5, brake: 20, coast: 2.5, turn: 2.1, fullTurnAt: 5, grip: 9, slide: 1.6 };
-export const KART_HANDLING: Handling = { top: 23, reverse: 6, accel: 13, brake: 26, coast: 5, turn: 1.75, fullTurnAt: 6, grip: 8, slide: 2.6 };
+export const KART_HANDLING: Handling = { top: 34.5, reverse: 9, accel: 19, brake: 36, coast: 6, turn: 1.7, fullTurnAt: 9, grip: 7.5, slide: 2.1 };
+
+/** Volante que chega aos poucos, em fração do caminho por segundo: virando, e voltando pro meio. */
+export const WHEEL = { turn: 7, back: 10 };
 
 export const DRIVE = {
   gravity: 19,
@@ -40,24 +43,30 @@ export const DRIVE = {
 /** Só do kart. Tempos em ticks. */
 export const KART_RULES = {
   boostSpeed: 1.38,
-  boostAccel: 34,
+  boostAccel: 52,
   padBoost: Math.round(0.9 * TICK_RATE),
-  padHalf: [2.2, 1.6] as const,
-  jumpSpeed: 8.5,
-  jumpHalf: 1.6,
+  padHalf: [3.2, 2] as const,
+  jumpSpeed: 9,
+  jumpHalf: 2.2,
   starSpeed: 1.18,
   /** Fora do asfalto. */
   roughTop: 0.45,
-  roughBrake: 22,
-  driftFrom: 9,
+  roughBrake: 32,
+  /** Só com a curva já solta um pouco a traseira, sem botão nenhum: é quanto sobra da aderência com tudo virado no talo. */
+  looseGrip: 0.4,
+  /** Correndo no talo o volante vira um pouco menos, senão qualquer toque joga no muro. */
+  fastTurn: 0.82,
+  driftFrom: 12,
   /** Na derrapagem a curva já vem, e o volante só abre ou fecha ela. */
   driftTurn: 0.95,
   driftSteer: 0.55,
   /** Segurou tanto, ganha tanto de turbo. */
   charges: [[130, 85], [55, 42]] as const,
-  wallSlow: 0.55,
+  wallSlow: 0.4,
   /** Rodando, freia assim. */
-  spinBrake: 20,
+  spinBrake: 30,
+  /** O muro devolve pouco: a ideia é raspar e seguir. */
+  bounce: 0.1,
   fallDepth: 9,
   fallPenalty: Math.round(0.8 * TICK_RATE),
 };

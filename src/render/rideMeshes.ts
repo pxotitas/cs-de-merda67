@@ -13,6 +13,9 @@ import { flameGeometry, haloGeometry, kartGeometry, KART_PAINTS, sparkGeometry }
 const DRIFT_LEAN = 0.38;
 const SPIN_SPEED = 13;
 const SLOPE_REACH = 1;
+/** A carroceria deita pra fora da curva: quanto por radiano por segundo, e o máximo. */
+const ROLL = { per: 0.055, most: 0.1 };
+const shortest = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 interface Extras {
   flame: Mesh;
@@ -26,6 +29,8 @@ export interface Lean {
   pitch: number;
   /** Quanto a traseira já escorregou. */
   slip: number;
+  heading: number;
+  roll: number;
 }
 
 /** Carros do mapa e karts. O que anda segue quem dirige, e o parado fica onde o host disse. */
@@ -108,17 +113,19 @@ export class RideMeshes {
       this.cars[i]?.position.set(car.x, car.y, car.z);
       this.cars[i]?.rotation.set(0, car.yaw, 0);
     });
-    const ease = 1 - Math.exp(-10 * dt);
+    const ease = 1 - Math.exp(-7 * dt);
     for (const view of drivers.values()) {
       const kart = inKart(view);
       const mesh = kart ? this.kartOf(view.id) : this.cars[view.ride];
       if (!mesh) continue;
-      const lean = this.leans.get(view.id) ?? { yaw: view.heading, pitch: 0, slip: 0 };
+      const lean = this.leans.get(view.id) ?? { yaw: view.heading, pitch: 0, slip: 0, heading: view.heading, roll: 0 };
       const slip = lean.slip + (-view.drift * DRIFT_LEAN - lean.slip) * ease;
-      const next = { slip, yaw: view.heading + slip + (view.spinning ? seconds * SPIN_SPEED : 0), pitch: lean.pitch + (this.slope(world, view) - lean.pitch) * ease };
+      const turning = dt > 0 ? shortest(view.heading - lean.heading) / dt : 0;
+      const roll = lean.roll + (Math.max(-ROLL.most, Math.min(ROLL.most, -turning * ROLL.per)) - lean.roll) * ease;
+      const next = { slip, roll, heading: view.heading, yaw: view.heading + slip + (view.spinning ? seconds * SPIN_SPEED : 0), pitch: lean.pitch + (this.slope(world, view) - lean.pitch) * ease };
       this.leans.set(view.id, next);
       mesh.position.set(view.x, view.y - liftOf(kart ? undefined : world.cars?.[view.ride]), view.z);
-      mesh.rotation.set(next.pitch, next.yaw, 0);
+      mesh.rotation.set(next.pitch, next.yaw, next.roll);
       if (kart) this.dress(mesh, view, seconds);
     }
   }
