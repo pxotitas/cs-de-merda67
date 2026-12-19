@@ -43,6 +43,8 @@ export interface Weapon {
   slot: Slot;
   /** Dano no peito de perto, por projétil. Cabeça e perna multiplicam. Em explosão, o dano no centro. */
   damage: number;
+  /** Quantas vezes o dano na cabeça vale o do peito. */
+  head: number;
   /** Parte do dano que sobra a 40 m. */
   falloff: number;
   rpm: number;
@@ -84,14 +86,14 @@ type Spec = Pick<Weapon, 'id' | 'name' | 'about' | 'kind' | 'damage' | 'rpm' | '
 type Defaults = Omit<Weapon, 'id' | 'name' | 'about' | 'kind' | 'damage' | 'rpm' | 'mag' | 'reload' | 'reserve'>;
 
 const BASE: Defaults = {
-  slot: 0, falloff: 1, auto: false, draw: 0.6, spread: 0, moveSpread: 0, pellets: 1, kick: 0, sway: 0, burst: 0, rest: 0, speed: 1, zoom: [], scope: false,
+  slot: 0, head: 4, falloff: 1, auto: false, draw: 0.6, spread: 0, moveSpread: 0, pellets: 1, kick: 0, sway: 0, burst: 0, rest: 0, speed: 1, zoom: [], scope: false,
   range: 60, sound: 'pistol', pitch: 1, charge: 0, projectile: null, heal: 0, knock: 0,
 };
 
 const KIND_DEFAULTS: Record<WeaponKind, Defaults> = {
   pistola: { ...BASE, slot: 1, falloff: 0.65, draw: 0.45, spread: 0.006, moveSpread: 0.03, kick: 0.016, sway: 0.004, speed: 0.97, zoom: [1.2], range: 90 },
   submetralhadora: { ...BASE, falloff: 0.55, auto: true, draw: 0.55, spread: 0.01, moveSpread: 0.028, kick: 0.018, sway: 0.008, burst: 14, rest: 0.35, speed: 0.93, zoom: [1.25], range: 80, sound: 'smg' },
-  fuzil: { ...BASE, falloff: 0.85, auto: true, draw: 0.75, spread: 0.0035, moveSpread: 0.06, kick: 0.03, sway: 0.009, burst: 9, rest: 0.4, speed: 0.85, zoom: [1.4], range: 160, sound: 'rifle' },
+  fuzil: { ...BASE, head: 3, falloff: 0.85, auto: true, draw: 0.75, spread: 0.0035, moveSpread: 0.06, kick: 0.03, sway: 0.009, burst: 9, rest: 0.4, speed: 0.85, zoom: [1.4], range: 160, sound: 'rifle' },
   escopeta: { ...BASE, falloff: 0.15, draw: 0.8, spread: 0.045, moveSpread: 0.015, pellets: 9, kick: 0.05, sway: 0.01, speed: 0.87, zoom: [1.15], range: 45, sound: 'shotgun' },
   sniper: { ...BASE, falloff: 0.97, draw: 1, spread: 0.035, moveSpread: 0.12, kick: 0.045, sway: 0.008, speed: 0.79, zoom: [2.6, 6], scope: true, range: 220, sound: 'sniper' },
   lançador: { ...BASE, draw: 0.9, moveSpread: 0.01, kick: 0.04, sway: 0.006, speed: 0.75, zoom: [1.15], sound: 'launcher' },
@@ -113,7 +115,7 @@ export const WEAPONS: readonly Weapon[] = [
   weapon({ id: 'vespa', name: 'vespa', about: 'cospe rápido e só presta de perto', kind: 'submetralhadora', damage: 19, rpm: 760, mag: 30, reload: 2.2, spread: 0.018, moveSpread: 0.018, pitch: 1.2 }),
   weapon({ id: 'costureira', name: 'costureira', about: 'equilibrada, boa pra correr atirando', kind: 'submetralhadora', damage: 22, falloff: 0.65, rpm: 640, mag: 30, reload: 2.3, moveSpread: 0.02 }),
   weapon({ id: 'tijolao', name: 'tijolão', about: '50 balas num tijolo', kind: 'submetralhadora', damage: 18, rpm: 720, mag: 50, reload: 3, reserve: 100, burst: 20, rest: 0.6, speed: 0.88, pitch: 0.95 }),
-  weapon({ id: 'cabuloso', name: 'cabuloso', about: 'uma na cabeça e tchau. segura o coice', kind: 'fuzil', damage: 27, rpm: 480, mag: 30, reload: 2.6, spread: 0.0045, kick: 0.042, sway: 0.014, burst: 8, rest: 0.45, pitch: 0.9 }),
+  weapon({ id: 'cabuloso', name: 'cabuloso', about: 'o fuzil que bate mais forte. segura o coice', kind: 'fuzil', damage: 27, rpm: 480, mag: 30, reload: 2.6, spread: 0.0045, kick: 0.042, sway: 0.014, burst: 8, rest: 0.45, pitch: 0.9 }),
   weapon({ id: 'quatro-queijos', name: 'quatro queijos', about: 'preciso e fácil de controlar', kind: 'fuzil', damage: 24, rpm: 540, mag: 30, reload: 2.6, kick: 0.025, sway: 0.007, speed: 0.87, pitch: 1.1 }),
   weapon({ id: 'pao-duro', name: 'pão duro', about: 'o fuzil de quem tá sem grana. espalha que é uma beleza', kind: 'fuzil', damage: 22, rpm: 540, mag: 35, reload: 2.6, spread: 0.006, speed: 0.88 }),
   weapon({ id: 'zarolho', name: 'zarolho', about: 'tem lunetinha pra ver de longe', kind: 'fuzil', damage: 24, rpm: 500, mag: 30, reload: 2.9, zoom: [1.9], scope: true, pitch: 1.05 }),

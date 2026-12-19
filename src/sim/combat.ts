@@ -221,11 +221,12 @@ function trigger(c: CombatState, p: PlayerState, input: PlayerInput, pitch: numb
   return fire(c, p, input, pitch, heavy);
 }
 
-const PART_DAMAGE: Record<BodyPart, number> = { head: 4, chest: 1, legs: 0.75 };
+const LEGS = 0.75;
 
 export function damageOf(shot: Pick<Shot, 'weapon' | 'heavy'>, part: BodyPart, distance: number): number {
   const weapon = WEAPONS[shot.weapon];
   if (weapon.slot === MELEE) return weapon.damage * (shot.heavy ? COMBAT.heavyKnife : 1) * (part === 'head' ? 1.5 : 1);
   const far = Math.min(1, distance / 40);
-  return weapon.damage * PART_DAMAGE[part] * (1 - (1 - weapon.falloff) * far);
+  const scale = part === 'head' ? weapon.head : part === 'legs' ? LEGS : 1;
+  return weapon.damage * scale * (1 - (1 - weapon.falloff) * far);
 }

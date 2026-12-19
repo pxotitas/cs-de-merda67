@@ -199,8 +199,12 @@ describe('juiz', () => {
     return { shooter, victim, shoot };
   }
 
-  it('cabuloso mata com um tiro na cabeça, quatro no peito de perto e cinco de longe', () => {
-    expect(duel('cabuloso', 10, 'head').shoot().kills).toHaveLength(1);
+  it.each(WEAPONS.filter(({ kind }) => kind === 'fuzil').map(({ id }) => id))('%s não mata com um tiro na cabeça, só com dois', (id) => {
+    const { shoot } = duel(id, 2, 'head');
+    expect([1, 2].map(() => shoot().kills.length)).toEqual([0, 1]);
+  });
+
+  it('cabuloso mata com quatro no peito de perto e cinco de longe', () => {
     const close = duel('cabuloso', 2, 'chest');
     expect([1, 2, 3, 4].map(() => close.shoot().kills.length)).toEqual([0, 0, 0, 1]);
     const far = duel('cabuloso', 30, 'chest');
