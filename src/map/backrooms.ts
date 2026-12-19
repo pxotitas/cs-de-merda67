@@ -44,13 +44,13 @@ function lamps(): Piece[] {
 export const backrooms = plan({
   id: 'backrooms',
   name: 'backrooms',
-  about: 'carpete molhado, luz zumbindo e um zelador que não gosta de visita. não fica parado.',
+  about: 'carpete molhado, luz zumbindo e uns quadros esquisitos. melhor não mexer neles.',
   half: [X, Z],
   ground: 'carpet',
   wall: { material: 'wallpaper', height: HEIGHT },
   air: { horizon: '#968650', zenith: '#968650', sun: '#fff0b0', sunPower: 0.4, ambient: '#fff6d2', bounce: '#efe0aa', fog: [6, 40], boost: 1.2 },
   indoor: true,
-  haunted: true,
+  buzzing: true,
   blue: [
     ...walls(),
     ...lamps(),

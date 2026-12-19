@@ -157,12 +157,13 @@ export const ODD_MODELS: Record<string, WeaponModel> = {
     muzzle: [0, 0],
     parts: () => [['oak_planks', 1, bar(0.2, 0.04, 0.08, 0, 0.02, 0), bar(0.05, 0.04, 0.2, 0.04, 0.06, 0, 0.3)]],
   },
-  zelador: {
+  nextbot: {
     support: null,
     muzzle: [0, 0],
     parts: () => [
-      ['oak_planks', 1, bar(0.03, 0.03, 0.5, 0, 0.1, 0.1)],
-      ['wool_white', 1, bar(0.16, 0.12, 0.14, 0, 0.06, -0.2)],
+      ['oak_planks', 1, bar(0.04, 0.4, 0.4, 0, 0, 0)],
+      ['wool_white', 1, bar(0.05, 0.3, 0.3, 0, 0.05, 0)],
+      ['wool_red', 1, bar(0.06, 0.05, 0.16, 0, 0.12, 0), bar(0.06, 0.05, 0.05, 0, 0.24, -0.07), bar(0.06, 0.05, 0.05, 0, 0.24, 0.07)],
     ],
   },
   atropelo: {

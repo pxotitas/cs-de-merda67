@@ -49,7 +49,7 @@ export class ClientSession implements Session {
   flags: Snapshot['flags'] = null;
   pets: Snapshot['pets'] = [];
   race: Snapshot['race'] = null;
-  janitor: Snapshot['janitor'] = null;
+  nextbot: Snapshot['nextbot'] = null;
   private readonly field: BreakableField;
   private readonly homes: ReturnType<typeof carsOf>;
   private readonly blasts: OwnBlasts;
@@ -152,7 +152,7 @@ export class ClientSession implements Session {
     this.flags = snapshot.flags;
     this.pets = snapshot.pets;
     this.race = snapshot.race;
-    this.janitor = snapshot.janitor;
+    this.nextbot = snapshot.nextbot;
     this.world.held = snapshot.race?.[0] === RACE_PHASE.grid;
     this.field.setBroken(snapshot.broken);
     setCars(this.world, unpackCars(this.homes, snapshot.cars));

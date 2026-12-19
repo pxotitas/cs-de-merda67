@@ -14,7 +14,7 @@ const DEEPEST = 6;
 /** Nomes de campo viram um byte. Lista dos dois lados: mudou aqui, aumente PROTOCOL_VERSION. */
 const FIELDS = [
   'epoch', 'tick', 'ack', 'respawn', 'self', 'others', 'news', 'snacks', 'flying', 'blasts', 'broken', 'drops',
-  'match', 'wrath', 'bomb', 'flags', 'pets', 'cars', 'race', 'janitor', 'ping', 'seen', 'commands',
+  'match', 'wrath', 'bomb', 'flags', 'pets', 'cars', 'race', 'nextbot', 'ping', 'seen', 'commands',
 ] as const;
 const CODES = new Map<string, number>(FIELDS.map((name, i) => [name, i]));
 

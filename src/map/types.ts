@@ -48,8 +48,8 @@ export interface GameMap {
   atmosphere: Atmosphere;
   /** Fechado: a noite de fora não apaga a luz de dentro. */
   indoor?: boolean;
-  /** Tem um zelador andando por aí. */
-  haunted?: boolean;
+  /** As lâmpadas zumbem. */
+  buzzing?: boolean;
   /** Pista do modo kart. Nela, o chão é o traçado, e não as caixas. */
   track?: TrackPlan;
 }

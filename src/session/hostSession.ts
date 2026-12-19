@@ -4,7 +4,7 @@ import type { Point } from '../combat/blast';
 import type { Handler } from '../combat/bomb';
 import { Pets } from '../combat/pets';
 import { Garage } from '../combat/garage';
-import { Janitor } from '../combat/janitor';
+import { Nextbot } from '../combat/nextbot';
 import { History } from '../combat/history';
 import { Wrath } from '../combat/wrath';
 import { Referee, type Fighter, type Verdict } from '../combat/referee';
@@ -51,6 +51,7 @@ const REPEAT_TICKS = 8;
 const RECENT_SPAWNS = 6;
 const BOMB_WEAPON = weaponIndex('bombona');
 const KART_BOOM = weaponIndex('barril');
+const SHREDS = weaponIndex('cacos');
 const FISH_WEAPON = weaponIndex('peixada');
 
 /** O que um bot recebe da partida a cada tick. Enxergar através da parede é por conta dele não fazer. */
@@ -128,7 +129,7 @@ export class HostSession implements Session {
   private rounds: Match | null;
   private readonly objective: Objective | null;
   private racing: Race | null = null;
-  private readonly keeper: Janitor | null;
+  private readonly hunter: Nextbot;
   private roundStart = 0;
   private frame: Frame = { tick: 0, shots: [], hits: [] };
   /** Os últimos envios com novidade, repetidos caso um se perca. */
@@ -156,7 +157,7 @@ export class HostSession implements Session {
     this.wrath = new Wrath(map, this.referee);
     this.fish = new Pets(map, this.world);
     this.garage = new Garage(map, this.world);
-    this.keeper = map.haunted ? new Janitor(map, this.world) : null;
+    this.hunter = new Nextbot(map, this.world, seed);
     this.arena.onBlast = (weapon, at) => {
       hooks.onBlast({ weapon, ...at });
       const { projectile } = WEAPONS[weapon];
@@ -205,8 +206,8 @@ export class HostSession implements Session {
     return this.objective?.flagsView(this.tickCount) ?? null;
   }
 
-  get janitor(): Snapshot['janitor'] {
-    return this.keeper?.view(this.tickCount) ?? null;
+  get nextbot(): Snapshot['nextbot'] {
+    return this.hunter.view(this.tickCount);
   }
 
   get race(): Snapshot['race'] {
@@ -409,7 +410,7 @@ export class HostSession implements Session {
     else {
       this.settle(this.wrath.step(this.tickCount, this.fighters()));
       this.fish.step(this.tickCount, this.handlers());
-      if (this.keeper) this.settle(this.keeper.step(this.tickCount, this.fighters(), this.referee));
+      this.settle(this.hunter.step(this.tickCount, this.fighters(), this.referee));
       this.stepMatch();
     }
     const now = this.tickCount * TICK;
@@ -571,13 +572,10 @@ export class HostSession implements Session {
       const { x, y, z, surface } = verdict.shot.ends[i];
       const limit = surface === 'air' ? range : Math.hypot(x - ray.x, y - ray.y, z - ray.z);
       this.fry(this.fish.shoot(ray, limit, this.tickCount));
-      const vanished = this.keeper?.shoot(ray, limit, damageOf(shot, 'chest', 0), this.tickCount);
-      if (vanished) this.fry([vanished]);
+      const vanished = shooter.brain ? null : this.hunter.shoot(ray, limit, damageOf(shot, 'chest', 0), self.id, this.tickCount);
+      if (vanished) this.arena.announce(vanished, SHREDS, this.tickCount);
     });
-    if (slot !== MELEE) {
-      this.fish.scare(shooter.state!, this.tickCount);
-      this.keeper?.hear(shooter.state!, this.tickCount);
-    }
+    if (slot !== MELEE) this.fish.scare(shooter.state!, this.tickCount);
     this.arena.strike(self.id, shot, verdict.shot.ends, this.tickCount);
     this.show(verdict.shot);
     this.settle(verdict);
@@ -643,7 +641,7 @@ export class HostSession implements Session {
       pets: this.pets,
       cars: this.garage.pack(),
       race: this.race,
-      janitor: this.janitor,
+      nextbot: this.nextbot,
       bomb: this.objective?.viewFor(seat.member.team, this.tickCount) ?? null,
       others: this.packOthers(id),
       news: this.recent.map(({ tick, shots, hits }) => [

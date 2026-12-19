@@ -1895,7 +1895,7 @@ body:not(.playing) #hud {
   animation: wobble 700ms linear infinite;
 }
 
-/* A tela fecha quando o zelador chega perto. */
+/* A tela fecha quando o nextbot chega perto. */
 #dread {
   position: fixed;
   inset: 0;
