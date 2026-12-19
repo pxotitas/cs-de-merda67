@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BONES } from '../src/render/bones';
 import { BODY, characterGeometry } from '../src/render/characterModel';
 import { FLOCK_LOOKS } from '../src/render/flock';
+import { KNEE } from '../src/render/sheep';
 import { CHARACTERS } from '../src/sim/characters';
 import { PLAYER } from '../src/sim/config';
 
@@ -26,7 +27,7 @@ describe.each(CHARACTERS)('%s', (name) => {
   });
 
   it('pisa no chão e cobre a altura do lugar de acertar', () => {
-    for (const leg of ['legLeft', 'legRight']) expect(BODY.hip + Math.min(...heights(leg))).toBeCloseTo(0, 2);
+    for (const shin of ['shinLeft', 'shinRight']) expect(BODY.hip - KNEE + Math.min(...heights(shin))).toBeCloseTo(0, 2);
     expect(BODY.hip + BODY.neck + Math.max(...heights('head'))).toBeGreaterThan(PLAYER.height - 0.1);
   });
 
