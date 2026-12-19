@@ -82,6 +82,7 @@ button:disabled {
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   overflow: auto;
+  overscroll-behavior: none;
   isolation: isolate;
 }
 
@@ -121,6 +122,9 @@ button:disabled {
 }
 
 #bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: stretch;
   gap: 36px;
@@ -293,6 +297,8 @@ select:hover {
 }
 
 #maps {
+  /* Segura os rádios invisíveis aqui dentro: soltos, eles esticavam o menu inteiro. */
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
