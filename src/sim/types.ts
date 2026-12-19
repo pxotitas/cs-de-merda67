@@ -1,4 +1,6 @@
+import type { Car } from './cars';
 import type { Shell } from './shell';
+import type { Track } from './track';
 
 export type Uphill = 'north' | 'west' | 'south' | 'east';
 
@@ -11,6 +13,10 @@ export interface Collider {
   maxZ: number;
   /** Se existir, o topo é inclinado: vai de minY até maxY subindo nessa direção. */
   uphill?: Uphill;
+  /** É de algo que quebra: carro passa por cima. */
+  fragile?: boolean;
+  /** De qual carro parado é (posição em World.cars). */
+  car?: number;
 }
 
 export interface PlayerInput {
@@ -66,6 +72,16 @@ export interface PlayerState {
   sitting: number;
   /** A tecla de usar estava apertada no tick anterior: sentar e levantar só valem no aperto. */
   usedLast: boolean;
+  /** Qual carro dirige (posição em World.cars), KART, ou ON_FOOT. */
+  ride: number;
+  /** Pra onde o carro aponta. A mira é outra coisa. */
+  heading: number;
+  /** Ticks derrapando. O sinal é o lado. */
+  drift: number;
+  /** Ticks que faltam de turbo, de invencível e rodando. */
+  boost: number;
+  star: number;
+  spin: number;
 }
 
 /** Colliders separados pelo jeito de tocar: chão e parede, ou rampa de surf. */
@@ -74,6 +90,13 @@ export interface World {
   surf: readonly Collider[];
   /** Onde dá pra sentar. */
   spots?: SitSpot[];
+  /** Os carros do mapa, e as caixas dos que estão parados. Mexa por setCars. */
+  cars?: Car[];
+  parked?: readonly Collider[];
+  /** Só nas pistas de kart: o chão é ela. */
+  track?: Track;
+  /** Contagem da largada: kart não sai do lugar. */
+  held?: boolean;
   /** O formato desenhado do mapa. Com ele, tiro e olhar param no desenho, e não nas caixas. */
   looks?: {
     /** Chão e limite do mapa, que não têm desenho. */

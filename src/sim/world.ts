@@ -27,5 +27,5 @@ export function nearby(world: World, p: PlayerState): World {
     c.maxZ > p.z - REACH &&
     c.minY < p.y + REACH_Y &&
     c.maxY > p.y - REACH_Y;
-  return { solid: world.solid.filter(close), surf: world.surf.filter(close) };
+  return { solid: [...world.solid, ...(world.parked ?? [])].filter(close), surf: world.surf.filter(close) };
 }

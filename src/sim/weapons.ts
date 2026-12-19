@@ -142,6 +142,7 @@ export const WEAPONS: readonly Weapon[] = [
   weapon({ id: 'bombona', name: 'bombona', about: 'quem planta corre', kind: 'cenário', damage: 0, rpm: 1, mag: 0, reload: 0, projectile: { effect: 'blast', speed: 0, gravity: 0, bounce: 0, fuse: 0, radius: 12, push: 0 } }),
   weapon({ id: 'peixada', name: 'peixada', about: 'coitado', kind: 'cenário', damage: 0, rpm: 1, mag: 0, reload: 0, projectile: { effect: 'splash', speed: 0, gravity: 0, bounce: 0, fuse: 0, radius: 0, push: 0 } }),
   weapon({ id: 'cacos', name: 'cacos', about: 'era um caixote', kind: 'cenário', damage: 0, rpm: 1, mag: 0, reload: 0, projectile: { effect: 'crumble', speed: 0, gravity: 0, bounce: 0, fuse: 0, radius: 0, push: 0 } }),
+  weapon({ id: 'atropelo', name: 'atropelo', about: 'não olhou pros dois lados', kind: 'cenário', damage: 0, rpm: 1, mag: 0, reload: 0 }),
 ];
 
 /** Índice da arma em cada lugar, na ordem de Slot. */

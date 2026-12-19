@@ -39,6 +39,9 @@ const CROUCH_LEG = CROUCH_HIP / Math.cos(CROUCH_SPLAY) / BODY.hip;
 /** Sentado: coxa deitada no assento, joelhos abertos, canela pendurada balançando devagar e costas no encosto. */
 const SIT = { thigh: 1.5, splay: 0.16, shin: -1.4, swing: 0.16, pace: 2.2, recline: 0.06 };
 
+/** Onde cada mão segura o volante, a partir do quadril. */
+const WHEEL = [0.16, 0.3, -0.56] as const;
+
 /** Esqueleto de um boneco: recebe o que o jogador está fazendo e devolve as matrizes dos ossos. */
 export class AvatarRig {
   readonly matrices: Matrix4[];
@@ -82,8 +85,8 @@ export class AvatarRig {
     this.kick = 1;
   }
 
-  /** forward: quanto do movimento é pra frente (1) ou pra trás (-1). seat: pra onde o assento está virado, ou null em pé. */
-  update({ speed, grounded, crouched, yaw, pitch, dead, weapon }: RemoteView, forward: number, dt: number, seat: number | null = null): void {
+  /** forward: quanto do movimento é pra frente (1) ou pra trás (-1). seat: pra onde o assento está virado, ou null em pé. driving: as mãos vão pro volante. */
+  update({ speed, grounded, crouched, yaw, pitch, dead, weapon }: RemoteView, forward: number, dt: number, seat: number | null = null, driving = false): void {
     const ease = (rate: number) => 1 - Math.exp(-rate * dt);
     const pace = Math.min(1.2, speed / RUN_SPEED);
     this.run += ((grounded ? pace : 0) - this.run) * ease(12);
@@ -117,11 +120,24 @@ export class AvatarRig {
     torso.position.y = hip;
     torso.rotation.set(-bend + pitch * 0.12, swing * run * 0.12, Math.cos(this.phase) * run * 0.04);
     head.rotation.set(pitch * 0.7 + bend, -swing * run * 0.12, -Math.cos(this.phase) * run * 0.05);
-    this.aim(weapon, pitch, bend, swing * run);
+    if (driving) this.steer();
+    else this.aim(weapon, pitch, bend, swing * run);
     // Cai de costas em volta dos pés, acelerando como quem perdeu o equilíbrio.
     this.root.rotation.x = this.fall ** 2 * 1.5;
     this.root.position.y = this.fall * 0.2;
     this.root.updateMatrixWorld(true);
+  }
+
+  private reach(joint: Object3D, target: Vector3): void {
+    const way = target.clone().sub(joint.position);
+    joint.scale.y = way.length() / BODY.arm;
+    joint.quaternion.setFromUnitVectors(DOWN, way.normalize());
+  }
+
+  private steer(): void {
+    const [x, y, z] = WHEEL;
+    this.reach(this.joints.armLeft, new Vector3(-x, y, z));
+    this.reach(this.joints.armRight, new Vector3(x, y, z));
   }
 
   /** Aponta a arma pra mira e estica os braços até ela. */
@@ -139,15 +155,10 @@ export class AvatarRig {
     this.weapon.position.copy(grip);
     this.weapon.rotation.set(tilt + (blade ? BLADE_TILT - this.kick * SLASH.turn : this.kick * 0.14), 0, 0);
 
-    const reach = (joint: Object3D, target: Vector3) => {
-      const way = target.clone().sub(joint.position);
-      joint.scale.y = way.length() / BODY.arm;
-      joint.quaternion.setFromUnitVectors(DOWN, way.normalize());
-    };
-    reach(armRight, grip.clone().add(new Vector3(0.02, -0.05, 0.02)));
+    this.reach(armRight, grip.clone().add(new Vector3(0.02, -0.05, 0.02)));
     if (support) {
       const hand = new Vector3(...support).multiplyScalar(GUN_SCALE).applyEuler(this.weapon.rotation);
-      reach(armLeft, hand.add(grip).add(blade ? new Vector3(-0.02, -0.05, 0.02) : new Vector3(-0.05, -0.06, 0)));
+      this.reach(armLeft, hand.add(grip).add(blade ? new Vector3(-0.02, -0.05, 0.02) : new Vector3(-0.05, -0.06, 0)));
     } else {
       armLeft.scale.y = 1;
       armLeft.rotation.set(0.15 + bob * 0.9 + this.air * 0.5, 0, -0.1 - this.air * 0.7);

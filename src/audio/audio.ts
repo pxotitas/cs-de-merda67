@@ -1,4 +1,5 @@
 import type { ShotSound } from '../sim/weapons';
+import { Engine } from './engine';
 import { GROUP_NAMES, groupOf, type Mix, type SoundGroup } from './mix';
 
 const SOUNDS = [
@@ -96,6 +97,8 @@ export class GameAudio {
   private readonly groups = Object.fromEntries(GROUP_NAMES.map((group) => [group, this.context.createGain()])) as Record<SoundGroup, GainNode>;
   private readonly buffers = new Map<SoundName, AudioBuffer>();
   private steps: GainNode | null = null;
+  private engines: Engine[] | null = null;
+  private ears: Point = { x: 0, y: 0, z: 0 };
   private day: AudioParam | null = null;
   private crickets: AudioParam | null = null;
   private night = 0;
@@ -177,6 +180,7 @@ export class GameAudio {
 
   /** Onde o jogador está e pra onde olha, pro som vir do lado certo. */
   listen(at: Point, yaw: number): void {
+    this.ears = { x: at.x, y: at.y, z: at.z };
     const { listener } = this.context;
     // O Firefox ainda só tem os métodos antigos.
     if (!listener.positionX) {
@@ -194,6 +198,14 @@ export class GameAudio {
   play(name: SoundName, options: SoundOptions = {}): void {
     if (this.context.state !== 'running' || !this.buffers.has(name)) return;
     this.start(name, options, false);
+  }
+
+  /** O motor de quem tá aqui e o do carro mais perto. speed null é motor desligado. */
+  setEngines(own: number | null, other: { speed: number; at: Point } | null, toy: boolean): void {
+    if (!this.engines && own === null && !other) return;
+    this.engines ??= [0, 1].map(() => new Engine(this.context, this.groups.objetos));
+    this.engines[0].set(own, this.ears, toy);
+    this.engines[1].set(other?.speed ?? null, other?.at ?? this.ears, toy);
   }
 
   setSteps(audible: boolean): void {

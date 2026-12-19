@@ -23,7 +23,7 @@ function navigatorOf(map: GameMap): Navigator {
   const world = createWorld(map);
   const { x, y, z } = map.spawns[0];
   // Passa pela mesma cópia que sai do worker.
-  return new Navigator(structuredClone(buildNavData(trianglesOf([...world.solid, ...world.surf], map.halfSize), [x, y, z])));
+  return new Navigator(structuredClone(buildNavData(trianglesOf([...world.solid, ...world.surf, ...(world.parked ?? [])], map.halfSize), [x, y, z])));
 }
 
 const person = (x: number, y: number, z: number): PlayerState => ({ ...createPlayer(x, y, z), grounded: true });

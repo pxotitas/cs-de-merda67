@@ -88,10 +88,11 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] 5.9 ping: canal sem reenvio, binário, 60 envios por segundo e atraso que acompanha a rede
 - [x] 5.10 volume por grupo de som nas opções
 - [x] 5.11 automáticas mais fracas, com recuo que sobe e uma pausa no fim da rajada. fuzil não mata mais com um tiro só na cabeça. os números (`burst`, `rest`, `kick`) tão em `src/sim/weapons.ts`. *falta:* sentir jogando em grupo
-- [x] 5.12 sentar em banco, cadeira, sofá e privada, com a tecla de usar. os lugares saem das peças do mapa (src/map/sitting.ts) e quem está sentado vai na palavra de bandeiras do jogador. o boneco dobra o joelho, encosta no assento e balança o pé, e a pose é uma só pra todos os bichos (`src/render/avatarRig.ts`). *falta:* dirigir carros
+- [x] 5.12 sentar em banco, cadeira, sofá e privada, com a tecla de usar. os lugares saem das peças do mapa (src/map/sitting.ts) e quem está sentado vai na palavra de bandeiras do jogador. o boneco dobra o joelho, encosta no assento e balança o pé, e a pose é uma só pra todos os bichos (`src/render/avatarRig.ts`). 
 - [ ] servidor intermediário (TURN) no brasil. quem não conecta direto passa pelos eua ou europa. precisa de conta num serviço e de uma função no supabase que entregue a senha temporária
 - [x] 5.13 bots que patrulham, atacam, cercam, se escondem e se curam, em quatro níveis. *falta:* acertar a dificuldade jogando
 - [x] 5.14 quem volta no meio da partida nasce num de uns 28 cantos do mapa, longe e fora da vista de inimigo (`src/map/hideouts.ts`). *falta:* jogar e ver se algum canto é ruim
+- [x] 5.15 carro da favela e da cidade dá pra dirigir: atropela, quebra o que quebra e volta pra vaga se largarem longe (`src/sim/drive.ts` e `src/combat/garage.ts`). *falta:* sentir o peso dele jogando, e carona
 - [ ] bots dentro das salas, se o grupo quiser completar time
 - [x] entrar na sala tenta três vezes, usa o intermediário também por tcp e diz o motivo quando não dá (`src/net/dial.ts`). *falta:* testar com quem não conseguia entrar
 - [ ] medir o ping com amigos em internets diferentes, antes e depois

@@ -157,6 +157,15 @@ export const ODD_MODELS: Record<string, WeaponModel> = {
     muzzle: [0, 0],
     parts: () => [['oak_planks', 1, bar(0.2, 0.04, 0.08, 0, 0.02, 0), bar(0.05, 0.04, 0.2, 0.04, 0.06, 0, 0.3)]],
   },
+  atropelo: {
+    support: null,
+    muzzle: [0, 0],
+    parts: () => [
+      ['wool_red', 1.2, bar(0.16, 0.1, 0.4, 0, 0.1, 0)],
+      ['plastic_blue', 1, bar(0.13, 0.08, 0.2, 0, 0.18, 0.02)],
+      [D, 1, ...[-0.12, 0.12].flatMap((z) => [-0.085, 0.085].map((x) => bar(0.04, 0.09, 0.09, x, 0.05, z)))],
+    ],
+  },
   barril: {
     support: null,
     muzzle: [0, 0],

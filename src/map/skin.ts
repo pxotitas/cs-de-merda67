@@ -1,7 +1,7 @@
 import { collidersOf, partsOf, type Piece } from '../pieces';
 import { isCutout } from '../render/materials';
 import { Shell } from '../sim/shell';
-import { isBreakable } from './breaks';
+import { isBreakable, isFixed } from './breaks';
 import type { GameMap } from './types';
 
 export interface MapShells {
@@ -35,7 +35,7 @@ export function shellsOf(map: GameMap): MapShells {
   let shells = built.get(map);
   if (!shells) {
     shells = {
-      fixed: new Shell(join(map.pieces.filter((piece) => !isBreakable(piece)).flatMap(skinOf))),
+      fixed: new Shell(join(map.pieces.filter(isFixed).flatMap(skinOf))),
       breakables: map.pieces.filter(isBreakable).map((piece) => new Shell(join(skinOf(piece)))),
     };
     built.set(map, shells);

@@ -4,6 +4,7 @@ import type { GameMap } from '../map/types';
 import type { Piece } from '../pieces';
 import { damageOf, type Shot } from '../sim/combat';
 import { BARREL, BLAST, PLAYER } from '../sim/config';
+import { DRIVE } from '../sim/driveConfig';
 import { heightOf } from '../sim/player';
 import type { Collider, World } from '../sim/types';
 import { WEAPONS, weaponIndex } from '../sim/weapons';
@@ -47,6 +48,8 @@ const REPEAT = 24;
 const MAX_FLYING = 60;
 /** Folga entre onde a bala parou e a peça que ela acertou. */
 const TOUCH = 0.03;
+const RAM_DAMAGE = 999;
+const RAM_SLACK = 0.15;
 const round = (n: number) => Math.round(n * 100) / 100;
 const placed = (id: number, kind: number, { x, y, z }: Point): Placed => [id, kind, round(x), round(y), round(z)];
 
@@ -87,6 +90,11 @@ export class Arena {
       const struck = this.field.shells.breakables.findIndex((shell, n) => this.breakables[n].health > 0 && shell.trace(ray, reach) < reach);
       if (struck >= 0) this.damage(struck, damage, shooter, tick, 0);
     });
+  }
+
+  /** Carro passando por cima: o que quebra, quebra na hora. */
+  ram(at: Point, driver: number, tick: number): void {
+    this.damageAt(at, DRIVE.radius + RAM_SLACK, RAM_DAMAGE, driver, tick);
   }
 
   private damageAt(at: Point, reach: number, damage: number, owner: number, tick: number): void {

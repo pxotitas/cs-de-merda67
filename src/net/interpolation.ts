@@ -1,6 +1,7 @@
+import { unpackGear, type Gear } from './gear';
 import { unpackFlags } from './protocol';
 
-export interface RemoteView {
+export interface RemoteView extends Gear {
   id: number;
   x: number;
   y: number;
@@ -15,6 +16,8 @@ export interface RemoteView {
   /** Em qual assento está (posição em World.spots), ou -1. */
   sitting: number;
   weapon: number;
+  /** Pra onde o carro aponta. */
+  heading: number;
 }
 
 interface Sample {
@@ -26,6 +29,8 @@ interface Sample {
   pitch: number;
   flags: number;
   weapon: number;
+  heading: number;
+  gear: number;
 }
 
 const KEEP_SECONDS = 1;
@@ -76,12 +81,12 @@ export class Interpolation {
     this.newest = hostTime;
 
     const present = new Set<number>();
-    for (const [id, x, y, z, yaw, pitch, flags, weapon] of others) {
+    for (const [id, x, y, z, yaw, pitch, flags, weapon, heading, gear] of others) {
       present.add(id);
       const track = this.tracks.get(id) ?? [];
       this.tracks.set(id, track);
       if (track.length > 0 && track[track.length - 1].time >= hostTime) continue;
-      track.push({ time: hostTime, x, y, z, yaw, pitch, flags, weapon });
+      track.push({ time: hostTime, x, y, z, yaw, pitch, flags, weapon, heading, gear });
       while (track.length > 2 && track[0].time < hostTime - KEEP_SECONDS) track.shift();
     }
     for (const id of this.tracks.keys()) if (!present.has(id)) this.tracks.delete(id);
@@ -113,6 +118,8 @@ export class Interpolation {
         pitch: mix(a.pitch, b.pitch),
         speed: moving ? Math.hypot(b.x - a.x, b.z - a.z) / span : 0,
         weapon: b.weapon,
+        heading: mixAngle(a.heading, b.heading, t),
+        ...unpackGear(b.gear),
         ...unpackFlags(b.flags),
       };
     });

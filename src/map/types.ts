@@ -2,6 +2,7 @@ import type { Piece } from '../pieces';
 import type { Placement } from '../pieces/types';
 import type { SolidMaterial } from '../render/materials';
 import type { Snack } from '../sim/snacks';
+import type { TrackPlan } from '../sim/track';
 
 export type Team = 'blue' | 'red';
 
@@ -47,4 +48,6 @@ export interface GameMap {
   atmosphere: Atmosphere;
   /** Fechado: a noite de fora não apaga a luz de dentro. */
   indoor?: boolean;
+  /** Pista do modo kart. Nela, o chão é o traçado, e não as caixas. */
+  track?: TrackPlan;
 }
