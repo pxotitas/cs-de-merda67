@@ -1,7 +1,9 @@
 import type { KillEvent } from '../combat/events';
 import { findMap, MAPS } from '../map';
 import type { GameMap } from '../map/types';
-import { ClientTransport, HostTransport, NetError, type Guest } from '../net/peer';
+import { ATTEMPTS } from '../net/dial';
+import { NetError } from '../net/netError';
+import { ClientTransport, HostTransport, type Guest } from '../net/peer';
 import {
   cleanChat,
   cleanName,
@@ -67,6 +69,8 @@ export interface RoomEvents {
   onSession(session: Session): void;
   onMembers(members: readonly Member[]): void;
   onChat(from: number, text: string, team: boolean): void;
+  /** Entrando: o que está acontecendo, pra quem espera. */
+  onProgress(text: string): void;
   /** A sala acabou sem o jogador pedir. */
   onEnd(reason: string): void;
 }
@@ -367,7 +371,7 @@ class ClientRoom implements Room {
         if (this.id < 0) refused(new NetError('a sala fechou.'));
         else this.end('o host saiu, então a sala fechou.');
       },
-    });
+    }, (number) => this.events.onProgress(`a conexão não fechou de primeira. tentativa ${number} de ${ATTEMPTS.length}`));
     const timeout = setTimeout(() => refused(new NetError('a sala não respondeu.')), SILENCE_MS);
     this.transport.send('events', { type: 'hello', version: PROTOCOL_VERSION, ...this.self });
     try {

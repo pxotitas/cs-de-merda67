@@ -1,7 +1,9 @@
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 import { decode, encode } from './codec';
 import { randomCode } from './code';
+import { dial, waitOpen, type Attempt } from './dial';
 import { iceConfig, measureLink, openStateChannel, type LinkQuality } from './link';
+import { NetError } from './netError';
 
 const ID_PREFIX = 'csdc-';
 const CONNECT_TIMEOUT = 15000;
@@ -10,12 +12,13 @@ const CODE_ATTEMPTS = 5;
 export type Channel = 'events' | 'state';
 
 /** Servidor que apresenta os jogadores. Por padrão o público do PeerJS; dá pra trocar no build. */
-function serverOptions(): PeerOptions {
+function serverOptions(relayOnly: boolean): PeerOptions {
+  const config: RTCConfiguration = relayOnly ? { ...iceConfig, iceTransportPolicy: 'relay' } : iceConfig;
   const server = import.meta.env.VITE_PEER_SERVER as string | undefined;
-  if (!server) return { config: iceConfig };
+  if (!server) return { config };
   const url = new URL(server);
   return {
-    config: iceConfig,
+    config,
     host: url.hostname,
     port: Number(url.port) || (url.protocol === 'https:' ? 443 : 80),
     path: url.pathname,
@@ -23,11 +26,9 @@ function serverOptions(): PeerOptions {
   };
 }
 
-export class NetError extends Error {}
-
-function openPeer(id?: string): Promise<Peer> {
+function openPeer(id?: string, relayOnly = false): Promise<Peer> {
   return new Promise((resolve, reject) => {
-    const peer = id ? new Peer(id, serverOptions()) : new Peer(serverOptions());
+    const peer = id ? new Peer(id, serverOptions(relayOnly)) : new Peer(serverOptions(relayOnly));
     const timer = setTimeout(() => fail(new NetError('o servidor de salas não respondeu. tente de novo.')), CONNECT_TIMEOUT);
     const fail = (error: Error) => {
       clearTimeout(timer);
@@ -149,32 +150,23 @@ export class ClientTransport {
     link.connection.on('error', close);
   }
 
-  static async open(code: string, handlers: ClientHandlers): Promise<ClientTransport> {
-    const peer = await openPeer().catch((error: unknown) => {
+  static open(code: string, handlers: ClientHandlers, onRetry: (number: number) => void): Promise<ClientTransport> {
+    return dial((attempt) => ClientTransport.attempt(code, handlers, attempt), onRetry);
+  }
+
+  private static async attempt(code: string, handlers: ClientHandlers, { relayOnly, patience }: Attempt): Promise<ClientTransport> {
+    const peer = await openPeer(undefined, relayOnly).catch((error: unknown) => {
       throw error instanceof NetError ? error : new NetError('sem conexão com o servidor de salas. confira a internet.');
     });
-    const connection = peer.connect(ID_PREFIX + code, { reliable: true, serialization: 'json' });
-    const link = new Link(connection, (channel, data) => handlers.onMessage(channel, data));
     try {
-      await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(
-          () => reject(new NetError('achei a sala, mas a conexão direta não fechou. pode ser a rede de um dos dois.')),
-          CONNECT_TIMEOUT,
-        );
-        connection.on('open', () => {
-          clearTimeout(timer);
-          resolve();
-        });
-        peer.on('error', (error) => {
-          clearTimeout(timer);
-          reject(new NetError(error.type === 'peer-unavailable' ? `não existe sala ${code} aberta agora.` : 'a conexão falhou.'));
-        });
-      });
+      const connection = peer.connect(ID_PREFIX + code, { reliable: true, serialization: 'json' });
+      const link = new Link(connection, (channel, data) => handlers.onMessage(channel, data));
+      await waitOpen(peer, connection, code, patience);
+      return new ClientTransport(peer, link, handlers);
     } catch (error) {
       peer.destroy();
       throw error;
     }
-    return new ClientTransport(peer, link, handlers);
   }
 
   send(channel: Channel, data: unknown): void {

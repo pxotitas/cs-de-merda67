@@ -72,6 +72,8 @@ export interface AppEvents {
   /** mode: o modo da partida, ou null se ainda não chegou. */
   onMembers(members: readonly Member[], selfId: number, mode: string | null, relayed: boolean): void;
   onMap(map: GameMap): void;
+  /** Como vai a entrada na sala. */
+  onProgress(text: string): void;
   /** A sala acabou sem o jogador pedir. */
   onRoomEnd(reason: string): void;
 }
@@ -364,6 +366,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     onSession: useSession,
     onMembers: (members) => events.onMembers(members, session.selfId, modeName(), room?.relayed ?? false),
     onChat: (from, text, team) => showChat(from, text, team),
+    onProgress: (text) => events.onProgress(text),
     onEnd(reason) {
       closeRoom();
       controls.pause();

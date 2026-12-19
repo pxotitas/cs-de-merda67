@@ -95,7 +95,7 @@ o chat passa pelo host, que limpa o texto, limita a 5 mensagens a cada 6 segundo
 - janela coberta ou minimizada: o navegador para de desenhar. o `BackgroundTicker` assume depois de 50 ms sem quadro.
 - pausa: numa sala, o menu não para a partida. sozinho, para.
 - ping alto: o F3 mostra o ping da rede, a resposta (que soma os quadros dos dois lados) e se a conexão passa por servidor intermediário. os do peerjs ficam nos eua e na europa, então pra quem está no brasil isso soma uns 200 ms. host com fps baixo também atrasa todo mundo.
-- redes difíceis: CGNAT e redes de escola podem bloquear a conexão direta. o peerjs traz servidores TURN públicos por padrão, sem garantia. se alguém do grupo não conectar, teste outro TURN antes de mexer no resto.
+- redes difíceis: CGNAT e redes de escola podem bloquear a conexão direta. `src/net/dial.ts` tenta três vezes, a última só pelo servidor intermediário, e explica na tela o que a rede não deixou. o peerjs traz servidores TURN públicos por padrão, por udp e tcp, sem garantia. se alguém continuar de fora, o próximo passo é um TURN nosso.
 - **chave de TURN não vai pro repo.** tudo que o site usa fica visível pra quem abre.
 
 ## como testar

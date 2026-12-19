@@ -164,6 +164,7 @@ async function start(): Promise<void> {
       maps.show(map);
       rememberMap(map.id);
     },
+    onProgress: (text) => panel.say(text),
     onRoomEnd(reason) {
       panel.say(reason);
     },

@@ -92,6 +92,7 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [ ] servidor intermediário (TURN) no brasil. quem não conecta direto passa pelos eua ou europa. precisa de conta num serviço e de uma função no supabase que entregue a senha temporária
 - [x] 5.12 bots que patrulham, atacam, cercam, se escondem e se curam, em quatro níveis. *falta:* acertar a dificuldade jogando
 - [ ] bots dentro das salas, se o grupo quiser completar time
+- [x] entrar na sala tenta três vezes, usa o intermediário também por tcp e diz o motivo quando não dá (`src/net/dial.ts`). *falta:* testar com quem não conseguia entrar
 - [ ] medir o ping com amigos em internets diferentes, antes e depois
 - [ ] ouvir os sons de quebrar e acertar o volume
 - [x] chat de texto, pra todos (enter ou T) ou só pro time (Y)

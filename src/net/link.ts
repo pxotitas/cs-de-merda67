@@ -5,7 +5,13 @@ const STATE_CHANNEL = 100;
 /** Mais um endereço pra descobrir o caminho direto. Quanto mais gente conecta direto, menos ping. */
 const EXTRA_STUN = { urls: 'stun:stun.cloudflare.com:3478' };
 
-export const iceConfig = { ...util.defaultConfig, iceServers: [...util.defaultConfig.iceServers, EXTRA_STUN] };
+/** O intermediário do PeerJS também por TCP: tem rede que bloqueia UDP. */
+const RELAY_BY_TCP = util.defaultConfig.iceServers.flatMap((server) => {
+  const urls = [server.urls].flat().filter((url) => url.startsWith('turn:'));
+  return urls.length > 0 ? [{ ...server, urls: urls.map((url) => `${url}?transport=tcp`) }] : [];
+});
+
+export const iceConfig = { ...util.defaultConfig, iceServers: [...util.defaultConfig.iceServers, EXTRA_STUN, ...RELAY_BY_TCP] };
 
 /** O estado da partida envelhece rápido: pacote perdido não é reenviado, o próximo já traz tudo. */
 export function openStateChannel(connection: DataConnection): RTCDataChannel {
