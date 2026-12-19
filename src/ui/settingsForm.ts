@@ -1,3 +1,4 @@
+import { BOT_LEVELS, type BotLevel } from '../bots/skills';
 import { canFullscreen } from '../browser/fullscreen';
 import { FRAME_LIMITS } from '../loop';
 import { GRAPHICS, type Graphics } from '../render/quality';
@@ -37,6 +38,12 @@ const PRESETS: Record<Graphics, Pick<Settings, 'shadows' | 'viewDistance'>> = {
   médio: { shadows: true, viewDistance: 170 },
   alto: { shadows: true, viewDistance: 170 },
   ultra: { shadows: true, viewDistance: 170 },
+};
+const BOT_LABELS: Record<BotLevel, string> = {
+  parado: 'parados (só pra testar arma)',
+  fácil: 'fáceis',
+  normal: 'normais',
+  difícil: 'difíceis (vão te humilhar)',
 };
 const FPS_LABELS: Record<string, string> = {
   vsync: 'vsync (igual ao monitor)',
@@ -80,7 +87,7 @@ export function bindSettings(settings: Settings, audio: GameAudio): SettingsForm
   fillers.push(bindMix(settings, audio, () => commit()));
   bindNumber('volume', (value) => `${Math.round(value * 100)}%`);
 
-  const bindChoice = <K extends 'resolution' | 'fps' | 'graphics'>(
+  const bindChoice = <K extends 'resolution' | 'fps' | 'graphics' | 'bots'>(
     key: K,
     values: readonly Settings[K][],
     labels: Record<string, string>,
@@ -98,6 +105,7 @@ export function bindSettings(settings: Settings, audio: GameAudio): SettingsForm
   };
   bindChoice('resolution', RESOLUTIONS, RESOLUTION_LABELS);
   bindChoice('fps', FRAME_LIMITS, FPS_LABELS);
+  bindChoice('bots', BOT_LEVELS, BOT_LABELS);
   bindChoice('graphics', GRAPHICS, GRAPHICS_LABELS, (level) => Object.assign(settings, PRESETS[level]));
 
   const toggle = (key: ToggleSetting) => find<HTMLInputElement>(`input[name=${key}]`);

@@ -51,6 +51,7 @@ const CREDITS: readonly { title: string; items: readonly Credit[] }[] = [
     title: 'código',
     items: [
       { what: 'Three.js', who: 'mrdoob e colaboradores', license: 'MIT', url: 'https://threejs.org' },
+      { what: 'navcat, que acha o caminho dos bots', who: 'Isaac Mason e colaboradores', license: 'MIT', url: 'https://github.com/isaac-mason/navcat' },
       { what: 'PeerJS', who: 'Michelle Bu, Eric Zhang e colaboradores', license: 'MIT', url: 'https://peerjs.com' },
       { what: 'Supabase, que guarda as contas', who: 'Supabase', license: 'MIT', url: 'https://supabase.com' },
       { what: 'Vite e Vitest', who: 'equipe do Vite', license: 'MIT', url: 'https://vite.dev' },

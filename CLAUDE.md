@@ -11,6 +11,7 @@ responda em português do brasil. quem está pedindo pode ser iniciante: expliqu
    - rede ou multiplayer: `docs/REDE.md`
    - mapa, peças ou texturas: `docs/MAPA.md`
    - contas, amigos ou banco: `docs/SEGURANCA.md`
+   - bots: `docs/BOTS.md`
    - mudar stack ou arquitetura: `docs/CONTEXTO.md`
 3. faça só a tarefa pedida. se o pedido contradiz uma decisão de `docs/CONTEXTO.md`, aponte isso e pergunte.
 
@@ -30,6 +31,7 @@ src/session/    a partida: host, convidado e sala. sozinho também é host
 src/net/        mensagens, peerjs e suavização dos outros jogadores
 src/sim/        regras do jogo: movimento, surf, armas, recuo e acerto
 src/combat/     só no host: dano, volta no tempo, projéteis, explosões, o que quebra, drops, bombona, bandeiras e peixes
+src/bots/       quem joga contra você sozinho: visão, decisão, mira e caminho (leia docs/BOTS.md)
 src/account/    conta, amigos, opções sincronizadas e quem entra na sala
 src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
 src/map/        um arquivo por mapa, lista em index.ts e barreira em world.ts

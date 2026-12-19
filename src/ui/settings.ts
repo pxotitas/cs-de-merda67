@@ -1,6 +1,7 @@
 import { loadText, saveText } from '../browser/storage';
 import { cleanMix, defaultMix, type Mix } from '../audio/mix';
 import { isTouch } from '../browser/device';
+import { BOT_LEVELS, type BotLevel } from '../bots/skills';
 import { FRAME_LIMITS, type FrameLimit } from '../loop';
 import { GRAPHICS, type Graphics } from '../render/quality';
 import { RESOLUTIONS, type Resolution } from '../render/resolution';
@@ -24,6 +25,8 @@ export interface Settings {
   radar: boolean;
   speedometer: boolean;
   fullscreen: boolean;
+  /** Bots de quem joga sozinho. */
+  bots: BotLevel;
 }
 
 type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
@@ -47,6 +50,7 @@ const DEFAULTS: Settings = {
   radar: true,
   speedometer: true,
   fullscreen: false,
+  bots: 'fácil',
 };
 
 export function loadSettings(): Settings {
@@ -59,6 +63,7 @@ export function loadSettings(): Settings {
   const settings = { ...DEFAULTS, ...saved, mix: cleanMix(saved.mix) };
   if (!RESOLUTIONS.includes(settings.resolution)) settings.resolution = DEFAULTS.resolution;
   if (!GRAPHICS.includes(settings.graphics)) settings.graphics = DEFAULTS.graphics;
+  if (!BOT_LEVELS.includes(settings.bots)) settings.bots = DEFAULTS.bots;
   if (!FRAME_LIMITS.includes(settings.fps)) settings.fps = DEFAULTS.fps;
   return settings;
 }

@@ -27,6 +27,7 @@ import { MODES, respawnsIn, type MatchRules } from './session/match';
 import type { Session, SessionHooks } from './session/session';
 import { currentWeapon, spreadOf } from './sim/combat';
 import { PLAYER } from './sim/config';
+import type { World } from './sim/types';
 import { createSolo } from './session/solo';
 import { canSee } from './sight';
 import { SkyWrath } from './skyWrath';
@@ -61,6 +62,8 @@ const AIM_NEAREST = 4;
 const STRAIGHT = { yaw: 0, pitch: 0 };
 /** Sem quadro por este tempo (aba escondida, janela coberta), o relógio de fundo assume. */
 const STALLED = 0.05;
+/** O motor dos bots só baixa quando alguém joga sozinho. */
+const navigate = async (map: GameMap, world: World) => (await import('./bots/loadNavigator')).loadNavigator(map, world);
 /** A parte de rede só baixa quando alguém abre uma sala. */
 const network = () => import('./session/room');
 
@@ -333,6 +336,8 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     }
   }
 
+  const solo = (map: GameMap) => createSolo(map, controls, hooks, wardrobe.character, () => settings.bots, navigate);
+
   function useSession(next: Session): void {
     const changed = session?.map !== next.map || session?.seed !== next.seed;
     session = next;
@@ -379,7 +384,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   function goHome(): void {
     started = false;
     backToFullscreen = isFullscreen();
-    if (!room) useSession(createSolo(session.map, controls, hooks, wardrobe.character));
+    if (!room) useSession(solo(session.map));
     refreshLoop();
     menu.setState('home');
   }
@@ -484,7 +489,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   return {
     loadMap(map) {
       if (room) room.changeMap(map);
-      else useSession(createSolo(map, controls, hooks, wardrobe.character));
+      else useSession(solo(map));
     },
     play,
     leave: goHome,

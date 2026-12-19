@@ -87,9 +87,11 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] 5.8 tiro no formato real de todas as peças, e pedra, pinheiro e boneco de neve com colisão mais justa
 - [x] 5.9 ping: canal sem reenvio, binário, 60 envios por segundo e atraso que acompanha a rede
 - [x] 5.10 volume por grupo de som nas opções
-- [x] 5.11 automáticas mais fracas, com recuo que sobe e uma pausa no fim da rajada. os números (`burst`, `rest`, `kick`) tão em `src/sim/weapons.ts`. *falta:* sentir jogando em grupo
+- [x] 5.11 automáticas mais fracas, com recuo que sobe e uma pausa no fim da rajada. fuzil não mata mais com um tiro só na cabeça. os números (`burst`, `rest`, `kick`) tão em `src/sim/weapons.ts`. *falta:* sentir jogando em grupo
 - [x] 5.12 sentar em banco, cadeira, sofá e privada, com a tecla de usar. os lugares saem das peças do mapa (src/map/sitting.ts) e quem está sentado vai na palavra de bandeiras do jogador. *falta:* pose sentada no boneco e dirigir carros
 - [ ] servidor intermediário (TURN) no brasil. quem não conecta direto passa pelos eua ou europa. precisa de conta num serviço e de uma função no supabase que entregue a senha temporária
+- [x] 5.12 bots que patrulham, atacam, cercam, se escondem e se curam, em quatro níveis. *falta:* acertar a dificuldade jogando
+- [ ] bots dentro das salas, se o grupo quiser completar time
 - [ ] medir o ping com amigos em internets diferentes, antes e depois
 - [ ] ouvir os sons de quebrar e acertar o volume
 - [x] chat de texto, pra todos (enter ou T) ou só pro time (Y)

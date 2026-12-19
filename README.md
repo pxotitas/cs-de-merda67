@@ -97,7 +97,7 @@ no iphone o safari não deixa site abrir em tela cheia, então usa **compartilha
 - rocket jump: pula e atira o rojão no chão.
 - barril explode, puxa os vizinhos e às vezes solta munição, curativo ou granada.
 - dá pra quebrar caixote, vidro, vaso, cadeira, mesa, banco, boneco de neve, abóbora, presente e privada. caixote, vaso e presente às vezes escondem coisa. o que tá segurando algo em cima não quebra.
-- jogando sozinho tem quatro bonecos de treino do outro lado do mapa. granada e bugiganga acabam igual na partida, mas trocar qualquer arma no arsenal (B) enche o kit de novo.
+- jogando sozinho você enfrenta quatro bots. a dificuldade muda nas opções, e no "parados" eles viram boneco de treino. granada e bugiganga acabam igual na partida, mas trocar qualquer arma no arsenal (B) enche o kit de novo.
 - bhop: segura W e espaço. cada pulo emendado sai mais rápido, até 360 de velocidade, e a mira faz a curva. dá pra passar disso soltando o W, segurando A ou D e virando a mira pro mesmo lado.
 - pra correr em janela usa o X, porque ctrl+W fecha a aba.
 - surf: cai na rampa, solta o W e segura A ou D na direção dela.
@@ -144,6 +144,7 @@ o jogo é um site estático (framework vite, build `npm run build`, saída `dist
 | [docs/REDE.md](docs/REDE.md) | como funciona o multiplayer p2p |
 | [docs/MAPA.md](docs/MAPA.md) | como mexer em mapa, peça e textura |
 | [docs/SEGURANCA.md](docs/SEGURANCA.md) | contas, salas e o que protege os dados |
+| [docs/BOTS.md](docs/BOTS.md) | como os bots pensam e onde mexer na dificuldade |
 | [docs/DESEMPENHO.md](docs/DESEMPENHO.md) | como o render ficou leve e como não estragar isso |
 | [docs/CREDITOS.md](docs/CREDITOS.md) | de onde vieram texturas, sons e fontes |
 

@@ -1,28 +1,35 @@
+import { BOT_KITS } from '../bots/arms';
+import { BOTS } from '../bots/config';
+import type { Navigator } from '../bots/navigator';
+import type { BotLevel } from '../bots/skills';
+import { Squad } from '../bots/squad';
 import type { GameMap } from '../map/types';
 import { CHARACTERS } from '../sim/characters';
-import { IDLE_INPUT } from '../sim/types';
-import { HostSession, type Brain } from './hostSession';
+import type { World } from '../sim/types';
+import { HostSession } from './hostSession';
 import type { LocalInput, Session, SessionHooks } from './session';
 
 /** Semente dos quadros sorteados. O host manda a dele pra todos. */
 export const newSeed = () => Math.floor(Math.random() * 100000);
 
-const DUMMIES = 4;
-const DUMMY_LOOKS = (['ovelha soldado', 'bode velho', 'carneiro brabo', 'cabrito'] as const).map((name) => CHARACTERS.indexOf(name));
+const CREW = (
+  [
+    ['sargento lã', 'ovelha soldado'],
+    ['seu bode', 'bode velho'],
+    ['brabão', 'carneiro brabo'],
+    ['cabritinho', 'cabrito'],
+  ] as const
+).map(([name, look]) => ({ name, look: CHARACTERS.indexOf(look) }));
 
-/** Boneco de treino: alterna entre parar, andar de lado e agachar. Nunca atira. */
-function dummyBrain(index: number): Brain {
-  return (tick) => {
-    const phase = Math.floor(tick / 45 + index * 1.7) % 6;
-    return {
-      pitch: 0,
-      input: { ...IDLE_INPUT, yaw: Math.PI, right: [1, -1, 0, -1, 1, 0][phase], crouch: phase === 5 && index % 2 === 0 },
-    };
-  };
-}
-
-export function createSolo(map: GameMap, local: LocalInput, hooks: SessionHooks, character: number): Session {
-  const session = new HostSession(map, newSeed(), { name: 'você', character }, local, hooks, undefined, true);
-  for (let i = 0; i < DUMMIES; i++) session.addDummy(`boneco ${i + 1}`, 'red', DUMMY_LOOKS[i], dummyBrain(i));
+/** level é lido o tempo todo: trocar nas opções vale na hora. */
+export function createSolo(map: GameMap, local: LocalInput, hooks: SessionHooks, character: number, level: () => BotLevel, navigate: (map: GameMap, world: World) => Promise<Navigator>): Session {
+  const squad = new Squad(level, () =>
+    void navigate(map, session.world).then(
+      (navigator) => (squad.navigator = navigator),
+      (error: unknown) => console.error(error),
+    ),
+  );
+  const session = new HostSession(map, newSeed(), { name: 'você', character }, local, squad.listen(hooks), undefined, true);
+  for (let i = 0; i < BOTS.count; i++) session.addDummy(CREW[i].name, 'red', CREW[i].look, squad.brain(i), BOT_KITS[i]);
   return session;
 }

@@ -44,8 +44,21 @@ const REPEAT_TICKS = 8;
 const BOMB_WEAPON = weaponIndex('bombona');
 const FISH_WEAPON = weaponIndex('peixada');
 
-/** Decide as teclas de um boneco de treino. */
-export type Brain = (tick: number) => Omit<Command, 'seq'>;
+/** O que um bot recebe da partida a cada tick. Enxergar através da parede é por conta dele não fazer. */
+export interface Surroundings {
+  id: number;
+  team: Team;
+  yaw: number;
+  body: PlayerState;
+  combat: CombatState;
+  map: GameMap;
+  world: World;
+  snacksTaken: number;
+  fighters: readonly Handler[];
+}
+
+/** Decide as teclas de um bot. */
+export type Brain = (tick: number, around: Surroundings) => Omit<Command, 'seq'>;
 
 interface Seat {
   member: Member;
@@ -216,9 +229,10 @@ export class HostSession implements Session {
     return seat.member;
   }
 
-  addDummy(name: string, team: Team, character: number, brain: Brain): void {
+  addDummy(name: string, team: Team, character: number, brain: Brain, loadout: Loadout = DEFAULT_LOADOUT): void {
     const seat = this.seats.get(this.addMember(name, character).id)!;
     seat.member.team = team;
+    seat.loadout = loadout;
     seat.brain = brain;
     this.spawn(seat);
   }
@@ -328,7 +342,7 @@ export class HostSession implements Session {
     this.tickCount++;
     for (const seat of this.seats.values()) {
       if (!seat.state) continue;
-      if (seat.brain) seat.queue.push({ seq: this.tickCount, ...seat.brain(this.tickCount) });
+      if (seat.brain) this.consult(seat, seat.brain, seat.state);
       if (seat.member.id === 0) this.stepLocal(seat, seat.state);
       else this.stepRemote(seat, seat.state);
       seat.combat.health = this.shelf.eat(seat.state, seat.combat.health, this.tickCount);
@@ -342,6 +356,16 @@ export class HostSession implements Session {
     this.stepMatch();
     const now = this.tickCount * TICK;
     this.interpolation.push(now, now, this.packOthers(0));
+  }
+
+  /** Bot vê o agora: não tem rede no meio. */
+  private consult(seat: Seat, brain: Brain, body: PlayerState): void {
+    const { member: { id, team }, yaw, combat } = seat;
+    seat.seen = this.tickCount;
+    seat.queue.push({
+      seq: this.tickCount,
+      ...brain(this.tickCount, { id, team, yaw, body, combat, map: this.map, world: this.world, snacksTaken: this.snacksTaken, fighters: this.handlers() }),
+    });
   }
 
   /** Um envio por quadro no máximo: dois ticks no mesmo quadro chegariam juntos de qualquer jeito. */
