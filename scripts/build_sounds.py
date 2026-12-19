@@ -209,7 +209,6 @@ SOUNDS = {
     "skid": (-14, lambda: loop(load("Starter-Kit-Racing/audio/skid.ogg"))),
     "motor_car": (-13, lambda: loop(load("Starter-Kit-Racing/audio/engine.ogg"))),
     "motor_kart": (-13, lambda: loop(load("Starter-Kit-Racing/audio/engine-motorcycle.ogg"))),
-    "horn": (-12, lambda: mix(tone(415, 0.4, decay=0.5, shape="square"), tone(523, 0.4, decay=0.5, shape="square"))),
     # menu e avisos
     "click": (-14, lambda: mix(cut(MISC + "plop_01.ogg", 0.12, pitch=1.6))),
     "ui_hover": (-22, lambda: mix(cut("kenney_uiaudio/Audio/rollover3.ogg", 0.06))),
