@@ -50,7 +50,7 @@ export interface GameMap {
   indoor?: boolean;
   /** As lâmpadas zumbem. */
   buzzing?: boolean;
-  /** Quadro, sol e lua revidam quando levam tiro. */
+  /** Atirar num quadro solta a imagem dele. */
   haunted?: boolean;
   /** Pontos por onde passeiam as imagens de ROAMER_PICTURES: x e z. Elas andam em linha reta entre os que se enxergam. */
   patrol?: readonly (readonly [x: number, z: number])[];

@@ -63,8 +63,8 @@ começou inspirado no counter-strike, mas a gente **não quer fazer um cs**. é 
 | só ovelhas e parentes como personagem | pedido da dona, pra tudo combinar. os 28 bonecos antigos saíram |
 | ovelha low poly com a pincelada do mapa | cor lisa e contorno preto pareciam de outro jogo. a ovelha usa a textura do reboco tingida de roxo, com a mesma luz e a mesma névoa do cenário. a lã é feita de tufos, igual à copa das árvores |
 | casas montadas com peças que se encaixam | parede, quina, cinta e telhado são peças separadas, com as mesmas texturas de antes. a quina é uma peça só, do chão ao telhado, e por isso não abre fresta |
-| quadro, sol e lua só revidam no gm_construção | pedido da dona, pra ser a graça daquele mapa. é o campo `haunted` do mapa |
-| sol e lua revidam quando levam tiro | easter egg pedido pela dona. o host decide, e a vingança vale pra quem atirou, até com a proteção de nascer |
+| quadro só solta a imagem no gm_construção | pedido da dona, pra ser a graça daquele mapa. é o campo `haunted` do mapa |
+| sol e lua revidam quando levam tiro, em todo mapa | easter egg pedido pela dona. o host decide, e a vingança vale pra quem atirou, até com a proteção de nascer |
 | foto do perfil vira 128 px no navegador e mora no banco | o arquivo original e o lugar onde ele foi tirado nunca saem do computador, não precisa de outro serviço e não dá pra apontar pra imagem de fora. só amigo aceito vê |
 | conquista é contada no navegador de cada um | o jogo roda no pc das pessoas, então quem quiser trapacear consegue. vale pela graça, e não dá vantagem nenhuma |
 | qualquer um entra no banco vazio de um carro, até inimigo | fica mais engraçado, e conferir time ia exigir mandar mais coisa pela rede |

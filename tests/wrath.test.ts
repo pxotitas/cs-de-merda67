@@ -58,11 +58,11 @@ describe('atirar no céu', () => {
   });
 });
 
-it('só o gm_construção tem quadro e céu que revidam', () => {
+it('só o gm_construção tem quadro que solta a imagem', () => {
   expect(MAPS.filter(({ haunted }) => haunted).map(({ id }) => id)).toEqual(['construcao']);
 });
 
-it.each([['construcao', true], ['vila', false]] as const)('na partida: tiro no sol em %s', (id, haunted) => {
+it.each(['construcao', 'vila'])('na partida: o sol revida em %s', (id) => {
   vi.useFakeTimers({ now: DAY });
   const at = skyBodyAt(0, nightAt(DAY));
   const local = { input: { ...IDLE_INPUT, yaw: Math.atan2(-at.x, -at.z) }, pitch: Math.asin(at.y) };
@@ -75,6 +75,6 @@ it.each([['construcao', true], ['vila', false]] as const)('na partida: tiro no s
   run(60);
   local.input.fire = true;
   run(4);
-  expect(session.loose.wrath !== null).toBe(haunted);
+  expect(session.loose.wrath).not.toBeNull();
   vi.useRealTimers();
 });

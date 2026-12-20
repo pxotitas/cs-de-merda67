@@ -634,7 +634,7 @@ export class HostSession implements Session {
   private resolve(shooter: Seat, shot: Shot): void {
     shooter.shieldUntil = 0;
     const self = this.fighterOf(shooter);
-    if (this.map.haunted) this.wrath.provoke(self.id, shot.weapon, shot.rays, this.tickCount);
+    this.wrath.provoke(self.id, shot.weapon, shot.rays, this.tickCount);
     if (WEAPONS[shot.weapon].projectile) {
       this.arena.launch(self, shot, this.tickCount);
       this.show({ shooter: self.id, weapon: shot.weapon, ends: [] });
