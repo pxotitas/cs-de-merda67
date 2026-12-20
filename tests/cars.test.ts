@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAPS } from '../src/map';
 import { favela } from '../src/map/favela';
 import { vila } from '../src/map/vila';
 import type { GameMap } from '../src/map/types';
@@ -112,9 +113,16 @@ describe('carros', () => {
     expect(car.taken).toBe(1);
   });
 
+  it('a favela tem mais carro que qualquer outro mapa', () => {
+    const count = (map: GameMap) => createWorld(map).cars!.length;
+    const others = MAPS.filter((map) => map !== favela);
+    expect(Math.max(...others.map(count))).toBeLessThan(count(favela));
+    expect(others.filter((map) => count(map) > 0).length).toBeGreaterThanOrEqual(7);
+  });
+
   it('todo mundo cabe debaixo do teto, e o banco do motorista vem primeiro', () => {
     const world = createWorld(favela);
-    expect(world.cars).toHaveLength(10);
+    expect(world.cars).toHaveLength(16);
     for (const [i, car] of world.cars!.entries()) {
       const p = { ...createPlayer(car.x + 1.5 * Math.cos(car.yaw), 0, car.z - 1.5 * Math.sin(car.yaw)), grounded: true };
       stepPlayer(p, { ...IDLE_INPUT, use: true }, world, TICK);

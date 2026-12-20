@@ -67,6 +67,7 @@ export const vizinhanca = plan({
     { kind: 'tree', at: [7.6, 0, 24.8], height: 5.2 },
     { kind: 'stall', at: [-6, 0, 31.8], width: 4, cloth: 'wool_red' },
     { kind: 'table', at: [6.6, 0, 30.4], stools: true },
+    { kind: 'car', at: [-27, 0, 28], model: 'kombi', paint: 'tinta branca' },
     { kind: 'cart', at: [-12, 0, 31.6], load: 'hay' },
     { kind: 'prop', model: 'sofa', at: [26.6, 0, 20], turn: 1 },
     { kind: 'prop', model: 'privada', at: [27.4, 0, 31.6], turn: 1 },

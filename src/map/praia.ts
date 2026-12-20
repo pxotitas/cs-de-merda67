@@ -26,6 +26,7 @@ export const praia = plan({
     { kind: 'rock', at: [10.4, 0, 13], size: [2.2, 1.3, 2] },
     { kind: 'rock', at: [-25, 0, 4], size: [2.4, 2, 2.4] },
     { kind: 'fence', at: [-1, 0, 23.4], length: 5 },
+    { kind: 'car', at: [30, 0, 12], model: 'kombi', paint: 'tinta amarela' },
     { kind: 'cart', at: [-13, 0, 22.6], turn: 1, load: 'plastic_orange' },
     { kind: 'prop', model: 'barco', at: [-27, 0, 9.6], turn: 1 },
     { kind: 'prop', model: 'barco', at: [21.4, 0, 26.6] },

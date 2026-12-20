@@ -65,7 +65,6 @@ export const parking: Lot = (x, z) => [
   { kind: 'floor', at: [x, 0, z], size: [10, 10], material: 'asphalt' },
   ...[-3, 0, 3].map((side): Piece => ({ kind: 'floor', at: [x + side, 0, z + 2.6], size: [0.14, 4.4], material: 'wool_white', layer: 3 })),
   { kind: 'car', at: [x - 1.5, 0, z + 2.6], model: 'jipe', paint: 'tinta verde' },
-  { kind: 'car', at: [x + 1.6, 0, z + 2.6], model: 'taxi', turn: 2 },
   { kind: 'prop', model: 'cone', at: [x + 4, 0, z + 1.4] },
   { kind: 'prop', model: 'barreira', at: [x - 3.6, 0, z - 2.6], turn: 1 },
   { kind: 'lamp', at: [x + 4.2, 0, z - 4] },

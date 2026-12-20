@@ -25,6 +25,7 @@ export const neve = plan({
     { kind: 'rock', at: [1.6, 0, 11], size: [2.6, 1.5, 2.2] },
     { kind: 'rock', at: [-13, 0, 4.6], size: [2.4, 1.4, 2] },
     { kind: 'rock', at: [16, 0, 24], size: [2, 1.2, 1.8] },
+    { kind: 'car', at: [4, 0, 7], turn: 1, model: 'jipe', paint: 'tinta vermelha' },
     { kind: 'cart', at: [3.6, 0, 16], turn: 1, load: 'snow' },
     { kind: 'prop', model: 'treno', at: [-2, 0, 25], turn: 1 },
     { kind: 'prop', model: 'rena', at: [13, 0, 28], turn: 3 },

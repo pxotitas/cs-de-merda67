@@ -23,7 +23,7 @@ export const cidade = plan({
     ...terrace({ at: [15, 25.4], size: [8, 8], wall: 'stone', trim: 'dark_planks', floor: 'dark_planks', west: 'door', south: 'door' }, 1),
     ...terrace({ at: [-15.4, 9.4], size: [8, 8], wall: 'plaster', trim: 'wool_blue', floor: 'oak_planks', east: 'door', north: 'door' }, -1),
     { kind: 'awning', at: [-8.2, 2.9, 20], turn: 1, size: [4, 2.4], cloth: 'wool_red', legs: true },
-    ...([[-2.8, 14, 'sedan', 'tinta vermelha', 0], [2.8, 20.4, 'taxi', 'tinta amarela', 2], [2.6, 8, 'sedan', 'tinta azul', 2], [-2.8, 25.6, 'kombi', 'tinta branca', 0], [-2.4, 4.4, 'jipe', 'tinta verde', 1]] as const).map(([x, z, model, paint, turn]): Piece => ({ kind: 'car', at: [x, 0, z], model, paint, turn })),
+    ...([[-2.8, 14, 'sedan', 'tinta vermelha', 0], [2.8, 20.4, 'taxi', 'tinta amarela', 2], [2.6, 8, 'sedan', 'tinta azul', 2], [-2.8, 25.6, 'kombi', 'tinta branca', 0]] as const).map(([x, z, model, paint, turn]): Piece => ({ kind: 'car', at: [x, 0, z], model, paint, turn })),
     { kind: 'table', at: [-13, 0.06, 24.6], stools: true },
     { kind: 'bed', at: [17.8, UPPER_FLOOR, 7], cloth: 'wool_blue' },
     { kind: 'shelf', at: [13.6, UPPER_FLOOR, 14.3], turn: 2 },

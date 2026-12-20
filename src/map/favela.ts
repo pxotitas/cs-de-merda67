@@ -45,6 +45,7 @@ export const favela = plan({
     { kind: 'pole', at: [-7.4, 0, 14] },
     { kind: 'car', at: [2.4, 0, 8.6], model: 'kombi', paint: 'tinta azul' },
     { kind: 'car', at: [-2.6, 0, 22], turn: 1, paint: 'tinta vermelha' },
+    ...([[22.5, 6, 'sedan', 'tinta amarela', 0], [-22.3, 6.5, 'jipe', 'tinta verde', 2], [5.4, 20.6, 'taxi', 'tinta amarela', 0]] as const).map(([x, z, model, paint, turn]): Piece => ({ kind: 'car', at: [x, 0, z], model, paint, turn })),
     ...at('barrel', [8.4, 17], [-8.2, 12], [20.6, 26.4], [-20.8, 14.2], [5.6, 4.4]),
     ...crates([-4.6, 9.6, 1.2], [-5.9, 9.9], [20.4, 18], [8.6, 28.4], [-20.6, 27, 1.3]),
     { kind: 'bed', at: [-16.8, 0.06, 23], cloth: 'wool_blue' },
