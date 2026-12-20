@@ -1,23 +1,13 @@
 import { BufferAttribute, BufferGeometry } from 'three';
 import type { Team } from '../map/types';
 import { CHARACTERS } from '../sim/characters';
-import { BONES } from './bones';
+import { ARM_WIDTH, BODY, ELBOW } from './body';
+import { BONES, type Mounts } from './bones';
 import { FLOCK_LOOKS } from './characterLooks';
 import { COAT_NAMES, type Coat } from './fur';
-import type { Prop } from './prop';
+import { mountsOf, type Prop } from './prop';
 import { SUN_DIRECTION } from './sun';
 
-/** Dois terços de metro por parte, num corpo de 1,8 m. */
-const UNIT = 2 / 3;
-/** Medidas em metros. A frente é -z e os pés ficam em y = 0. */
-export const BODY = {
-  hip: UNIT,
-  hipWidth: 0.2 * UNIT,
-  shoulder: 0.8 * UNIT,
-  shoulderWidth: 0.4 * UNIT,
-  neck: 0.9 * UNIT,
-  arm: UNIT,
-};
 /** Camadas da textura dos bonecos, na ordem de loadSkins em assets.ts. */
 const TEAM_LAYER: Record<Team, number> = { blue: 0, red: 1 };
 const PALETTE_LAYER = 2;
@@ -55,11 +45,15 @@ class Builder {
   }
 }
 
-function addProp(builder: Builder, { bone, geometry, team, fur }: Prop, side: Team): void {
+const isArm = ({ bone }: Prop) => bone.startsWith('arm') || bone.startsWith('fore');
+
+function addProp(builder: Builder, prop: Prop, side: Team): void {
+  const { bone, geometry, team, fur } = prop;
   const layer = team ? TEAM_LAYER[side] : fur ? furLayer(fur) : PALETTE_LAYER;
   const { position, normal, uv } = geometry.attributes;
+  const slim = isArm(prop) ? ARM_WIDTH : 1;
   for (let i = 0; i < position.count; i++) {
-    builder.vertex([position.getX(i), position.getY(i), position.getZ(i)], [normal.getX(i), normal.getY(i), normal.getZ(i)], uv.getX(i), uv.getY(i), layer, BONES.indexOf(bone));
+    builder.vertex([position.getX(i) * slim, position.getY(i), position.getZ(i) * slim], [normal.getX(i), normal.getY(i), normal.getZ(i)], uv.getX(i), uv.getY(i), layer, BONES.indexOf(bone));
   }
 }
 
@@ -79,9 +73,21 @@ export function characterGeometry(character: number, team: Team): BufferGeometry
   return geometry;
 }
 
-/** Só o braço direito, deitado pra frente com o casco na origem, pra visão em primeira pessoa. */
+const mounts = new Map<number, Mounts>();
+
+/** Onde encaixam os enfeites que mexem neste bicho. */
+export function characterMounts(character: number): Mounts {
+  const found = mounts.get(character) ?? mountsOf(propsOf(character));
+  mounts.set(character, found);
+  return found;
+}
+
+/** Só o braço direito, esticado e deitado pra frente com o casco na origem, pra visão em primeira pessoa. */
 export function armGeometry(character: number): BufferGeometry {
   const builder = new Builder();
-  for (const prop of propsOf(character)) if (prop.bone === 'armRight') addProp(builder, prop, 'blue');
-  return builder.build().translate(0, BODY.arm - 0.06, 0).scale(0.42, 0.85, 0.42).rotateX(Math.PI / 2);
+  for (const prop of propsOf(character)) {
+    if (prop.bone === 'armRight') addProp(builder, prop, 'blue');
+    if (prop.bone === 'foreRight') addProp(builder, { ...prop, geometry: prop.geometry.translate(0, -ELBOW, 0) }, 'blue');
+  }
+  return builder.build().translate(0, BODY.arm - 0.06, 0).scale(0.42 / ARM_WIDTH, 0.85, 0.42 / ARM_WIDTH).rotateX(Math.PI / 2);
 }

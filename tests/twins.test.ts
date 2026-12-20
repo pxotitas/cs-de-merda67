@@ -7,7 +7,7 @@ import { ViewModel } from '../src/render/viewModel';
 import { WEAPONS } from '../src/sim/weapons';
 
 const weaponAt = (id: string) => WEAPONS.findIndex((weapon) => weapon.id === id);
-const view = (weapon: number) => ({ id: 1, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, grounded: true, crouched: false, dead: false, sitting: -1, weapon }) as unknown as RemoteView;
+const view = (weapon: number) => ({ id: 1, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, grounded: true, crouched: false, dead: false, sitting: -1, reloading: false, weapon }) as unknown as RemoteView;
 
 describe('armas em par', () => {
   it.each(['gemeas', 'duas-caras'])('%s: em terceira pessoa as mãos se revezam', (id) => {

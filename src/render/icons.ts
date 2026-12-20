@@ -15,7 +15,7 @@ import { WEAPONS, weaponIndex } from '../sim/weapons';
 import { ITEMS } from '../kart/items';
 import { AvatarRig } from './avatarRig';
 import { createBlockMaterial, type Lighting } from './blockMaterial';
-import { characterGeometry } from './characterModel';
+import { characterGeometry, characterMounts } from './characterModel';
 import { itemGeometry } from './itemModels';
 import { weaponGeometry } from './weaponMesh';
 
@@ -31,6 +31,8 @@ interface Shot {
   center: Vector3;
   /** Metade da largura que a foto mostra, em metros. */
   half: number;
+  /** Arruma o que é dividido entre as fotos, logo antes do clique. */
+  prepare?: () => void;
 }
 
 /** Fotografa armas e personagens uma vez, ao abrir. Assim não há PNG pra manter. */
@@ -41,7 +43,8 @@ export function drawIcons(renderer: WebGLRenderer, lighting: Lighting, skins: Da
     const canvas = Object.assign(document.createElement('canvas'), { width, height });
     const context = canvas.getContext('2d')!;
     const camera = new OrthographicCamera();
-    const pictures = shots.map(({ object, center, half }) => {
+    const pictures = shots.map(({ object, center, half, prepare }) => {
+      prepare?.();
       const scene = new Scene().add(object);
       const tall = (half * height) / width;
       Object.assign(camera, { left: -half, right: half, top: tall, bottom: -tall, near: 0, far: 10 });
@@ -76,13 +79,17 @@ export function drawIcons(renderer: WebGLRenderer, lighting: Lighting, skins: Da
   });
 
   const rig = new AvatarRig();
-  rig.update({ id: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, grounded: true, crouched: false, dead: false, sitting: -1, heading: 0, ride: ON_FOOT, seat: 0, lean: 0, drift: 0, boosting: false, starred: false, spinning: false, reloading: false, weapon: weaponIndex('peixeira') }, 0, 1);
+  const pose = () => rig.update({ id: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, grounded: true, crouched: false, dead: false, sitting: -1, heading: 0, ride: ON_FOOT, seat: 0, lean: 0, drift: 0, boosting: false, starred: false, spinning: false, reloading: false, weapon: weaponIndex('peixeira') }, 0, 1);
   const cloth = createBlockMaterial(lighting, { bones: rig.matrices, textures: skins });
   const characters = CHARACTERS.map((_, index): Shot => {
     const object = new Mesh(characterGeometry(index, 'blue'), cloth);
     object.rotation.y = Math.PI - 0.45;
     object.frustumCulled = false;
-    return { object, center: new Vector3(0, 1.45, 0), half: 0.68 };
+    const prepare = () => {
+      rig.wear(characterMounts(index));
+      pose();
+    };
+    return { object, center: new Vector3(0, 1.45, 0), half: 0.68, prepare };
   });
   const items = ITEMS.map((_, kind): Shot => {
     const object = new Mesh(itemGeometry(kind), metal);

@@ -7,7 +7,7 @@ import { DRIVER_SEAT } from '../sim/cabin';
 import { inCar, inKart } from '../sim/drive';
 import type { SitSpot } from '../sim/types';
 import { AvatarRig } from './avatarRig';
-import { characterGeometry } from './characterModel';
+import { characterGeometry, characterMounts } from './characterModel';
 import { createBlockMaterial, applyLook, type Lighting, type Look } from './blockMaterial';
 import type { RideMeshes } from './rideMeshes';
 import type { Death } from './deathPose';
@@ -72,7 +72,7 @@ export class Avatars {
   }
 
   private create(look: string, { name, team, character }: Member): Avatar {
-    const rig = new AvatarRig();
+    const rig = new AvatarRig(characterMounts(character));
     const material = createBlockMaterial(this.lighting, { world: true, bones: rig.matrices, textures: this.skins });
     applyLook(material, this.look);
     const body = new Mesh(characterGeometry(character, team), material);
@@ -127,6 +127,7 @@ export class Avatars {
         if (pairOffset(view.weapon) !== null) offGun.geometry = weaponGeometry(view.weapon, 'left');
       }
       const ahead = (avatar.x - view.x) * Math.sin(view.yaw) + (avatar.z - view.z) * Math.cos(view.yaw);
+      const aside = (view.x - avatar.x) * Math.cos(view.yaw) - (view.z - avatar.z) * Math.sin(view.yaw);
       const moved = Math.hypot(avatar.x - view.x, avatar.z - view.z);
       [avatar.x, avatar.z] = [view.x, view.z];
       const lean = inKart(view) ? (rides?.leanOf(view.id) ?? null) : null;
@@ -136,7 +137,7 @@ export class Avatars {
       if (lean) rig.update({ ...still, yaw: lean.yaw, pitch: 0 }, 0, dt, lean.yaw, 'wheel');
       else if (rider && armed) rig.update(still, 0, dt, rider.legs, 'window');
       else if (rider) rig.update({ ...still, yaw: rider.legs, pitch: 0 }, 0, dt, rider.legs, view.seat === DRIVER_SEAT ? 'wheel' : 'lap');
-      else rig.update(view, moved > 1e-4 ? ahead / moved : 0, dt, spots[view.sitting]?.yaw);
+      else rig.update(view, moved > 1e-4 ? ahead / moved : 0, dt, spots[view.sitting]?.yaw, 'gun', moved > 1e-4 ? aside / moved : 0);
 
       gun.matrix.copy(rig.weapon.matrixWorld);
       gun.visible = !view.dead && armed;

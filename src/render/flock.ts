@@ -1,17 +1,17 @@
 import { dye, flat, hide, horn, plate, ring, square, tuft, type Knot } from './furry';
 import { arm, bandana, BODY_WOOL, ear, eye, face, fleece, HEAD_SIDE_WOOL, HEAD_WOOL, leg, limbs, purpleSheep, SIDE_WOOL, skull, wool } from './sheep';
-import { both, type Prop, type Vec } from './prop';
+import { both, loosen, type Prop, type Vec } from './prop';
 
 export const sides = (make: (s: number) => Vec[]): Vec[] => [-1, 1].flatMap(make);
 export const teamed = (props: readonly Prop[]): Prop[] => props.map((prop) => ({ ...prop, team: true }));
 
 /** Tronco de pelo curto, dos bodes e cabritos. */
 export const TRUNK: readonly Vec[] = [...ring(8, -0.1, 0.2, 0, 0.02), ...ring(8, 0.12, 0.27, 0, 0.02), ...ring(8, 0.42, 0.28, 0, 0.02), ...ring(8, 0.6, 0.16)];
-export const tail = (): Prop => hide('torso', 'pelo', [[-0.06, 0.12, 0.26], [0.06, 0.12, 0.26], [0, 0.02, 0.25], [-0.05, 0.3, 0.38], [0.05, 0.3, 0.38], [0, 0.26, 0.42]]);
+export const tail = (): Prop => loosen('tail', [0, 0.1, 0.25], [hide('torso', 'pelo', [[-0.06, 0.12, 0.26], [0.06, 0.12, 0.26], [0, 0.02, 0.25], [-0.05, 0.3, 0.38], [0.05, 0.3, 0.38], [0, 0.26, 0.42]])])[0];
 
 /** Topete entre os chifres. */
 export const forelock = (): Prop => hide('head', 'lã', [...sides((s): Vec[] => [[s * 0.15, 0.39, 0.02], [s * 0.1, 0.49, 0.02], [s * 0.1, 0.47, -0.17], [s * 0.06, 0.33, -0.325]]), [0, 0.4, 0.13], [0, 0.27, -0.33]]);
-export const beard = (length: number): Prop => hide('head', 'lã', [...sides((s): Vec[] => [[s * 0.07, -0.0, -0.4], [s * 0.08, -0.01, -0.22], [s * 0.04, -length * 0.6, -0.39]]), [0, -length, -0.4], [0, -length * 0.7, -0.3]]);
+export const beard = (length: number): Prop => loosen('dangle', [0, -0.01, -0.3], [hide('head', 'lã', [...sides((s): Vec[] => [[s * 0.07, -0.0, -0.4], [s * 0.08, -0.01, -0.22], [s * 0.04, -length * 0.6, -0.39]]), [0, -length, -0.4], [0, -length * 0.7, -0.3]])])[0];
 
 /** Cabeça de quem não tem lã: nuca coberta, chifre, orelha e olho. */
 export const bareHead = (lids?: Parameters<typeof face>[0]): Prop[] => [...face(lids), hide('head', 'pelo', [...sides((s): Vec[] => [[s * 0.15, 0.4, -0.1], [s * 0.15, 0.3, 0.12], [s * 0.1, 0.1, 0.12]]), [0, 0.42, 0.1]])];
@@ -38,9 +38,9 @@ const helmet = (): Prop[] => [
 const soldier = (): Prop[] => [...fleece(), ...bandana(), ...face('bravo'), ...helmet(), ...wool('head', [HEAD_WOOL[2]], []), ...limbs()];
 
 /** Franja que tapa um olho. */
-const fringe = (): Prop[] => [
+const fringe = (): Prop[] => loosen('sway', [0, 0.46, -0.2], [
   hide('head', 'lã', [[-0.17, 0.5, -0.2], [0.2, 0.52, -0.16], [0.24, 0.3, -0.2], [0.2, 0.12, -0.35], [0.12, 0.06, -0.38], [0.03, 0.22, -0.39], [-0.06, 0.36, -0.36], [-0.17, 0.4, -0.31], [0.1, 0.4, -0.38], [0.22, 0.4, -0.02]]),
-];
+]);
 
 const emo = (): Prop[] => dye([...fleece(), ...bandana(), ...skull(), ...both(ear), ...eye(-1), ...fringe(), ...wool('head', HEAD_WOOL, HEAD_SIDE_WOOL), ...limbs()], 'escura');
 
@@ -62,9 +62,12 @@ const halfRobot = (): Prop[] => {
     // Metade de lata da cabeça, com a lâmpada no lugar do olho.
     flat('head', 'ferro', [[0.02, 0.1, -0.31], [0.02, 0.46, -0.22], [0.02, 0.52, 0.02], [0.02, 0.1, 0.18], [0.02, 0.42, 0.18], [0.2, 0.1, -0.2], [0.2, 0.42, -0.2], [0.215, 0.42, 0.06], [0.2, 0.1, 0.1], [0.15, 0.2, -0.32], [0.15, 0.36, -0.28], [0.02, 0.34, -0.325]]),
     flat('head', 'grafite', [...plate([[0.045, 0.2, -0.345], [0.18, 0.2, -0.33], [0.045, 0.34, -0.335], [0.18, 0.34, -0.315]])]),
-    flat('head', 'vermelho', square(0.11, 0.272, -0.36, 0.03, 0.03)),
-    horn('head', 'ferro', [[0.2, 0.3, 0, 0.03], [0.27, 0.42, 0.02, 0.018], [0.27, 0.66, 0.02, 0.012], [0.27, 0.67, 0.02, 0.0]], 4),
-    flat('head', 'vermelho', [...ring(4, 0.63, 0.035, 0.27, 0.02), ...ring(4, 0.7, 0.035, 0.27, 0.02)]),
+    ...loosen('blinker', [0.11, 0.272, -0.35], [flat('head', 'vermelho', square(0.11, 0.272, -0.36, 0.034, 0.034))]),
+    // A antena balança na mola, com a lâmpada na ponta.
+    ...loosen('sway', [0.25, 0.4, 0.01], [
+      horn('head', 'ferro', [[0.2, 0.3, 0, 0.03], [0.27, 0.42, 0.02, 0.018], [0.27, 0.66, 0.02, 0.012], [0.27, 0.67, 0.02, 0.0]], 4),
+      flat('head', 'vermelho', [...ring(4, 0.63, 0.035, 0.27, 0.02), ...ring(4, 0.7, 0.035, 0.27, 0.02)]),
+    ]),
     ...arm('armLeft', -1),
     ...arm('armRight', 1, 'ferro'),
     ...leg('Left', -0.03),
@@ -98,7 +101,7 @@ const mask = (): Prop[] => [
   flat('head', 'preto', [...sides((s): Vec[] => [[s * 0.115, 0.19, -0.27], [s * 0.112, -0.0, -0.24], [s * 0.08, 0.17, -0.475], [s * 0.1, 0.05, -0.49], [s * 0.075, -0.05, -0.45], [s * 0.17, 0.2, -0.02], [s * 0.15, -0.04, -0.02]])]),
   ...teamed([
     flat('head', 'branco', [...sides((s): Vec[] => [[s * 0.17, 0.4, -0.1], [s * 0.13, 0.4, -0.3], [s * 0.19, 0.33, -0.1], [s * 0.15, 0.335, -0.32], [s * 0.16, 0.4, 0.13], [s * 0.16, 0.32, 0.13]])]),
-    ...both((s) => [flat('head', 'branco', plate([[s * 0.01, 0.37, 0.12], [s * 0.01, 0.32, 0.12], [s * 0.11, 0.18, 0.28], [s * 0.04, 0.12, 0.3]], 0.02))]),
+    ...loosen('sway', [0, 0.35, 0.12], both((s) => [flat('head', 'branco', plate([[s * 0.01, 0.37, 0.12], [s * 0.01, 0.32, 0.12], [s * 0.13, 0.14, 0.36], [s * 0.05, 0.06, 0.4]], 0.02))])),
   ]),
 ];
 const ninja = (): Prop[] => dye([
