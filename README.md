@@ -43,7 +43,7 @@ os peixes de tênis não são de time nenhum. aperta E perto de um que ele te se
 precisa de [node.js](https://nodejs.org) 22.12 ou mais novo, e git.
 
 ```bash
-git clone https://github.com/pxotitas/cs-de-merda67.git goat
+git clone https://github.com/pxotitas/goat.git
 cd goat
 npm install
 npm run dev

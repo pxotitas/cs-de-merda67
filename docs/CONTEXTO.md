@@ -20,7 +20,7 @@ começou inspirado no counter-strike, mas a gente **não quer fazer um cs**. é 
 | armas com nome e desenho próprios | nada de copiar outro jogo. são montadas por código, sem arquivo de modelo |
 | mata-mata ou eliminação, com arma livre | quem cria a sala escolhe modo, rounds, tempo e se troca de mapa. dinheiro só existe no casual |
 | no casual tem dinheiro, loja e troca de lado na metade | pedido da dona: ser o mais completo, com economia de verdade. quem ataca nasce sempre no mesmo canto, e são os times que trocam, pra cada mapa ter um lado só de ataque. preços em `src/sim/prices.ts` |
-| o jogo chama G.O.A.T | decisão da dona. o repositório e o final dos logins no banco continuam com o nome antigo: trocar o do login ia trancar todo mundo pra fora da conta |
+| o jogo chama G.O.A.T | decisão da dona. só o final dos logins no banco continua com o nome antigo: trocar ia trancar todo mundo pra fora da conta |
 | a cruz mostra a abertura real da mira | ela usa a mesma conta do tiro. o recuo também mexe a câmera, então a bala sai onde a cruz tá |
 | automática esquenta e sobe | fuzil e submetralhadora tavam virando metralhadora. agora a mira sobe durante a rajada, e depois de 8 a 20 tiros seguidos a arma para um instante. quem atira de pouquinho não sente |
 | o nextbot segue o rastro de quem persegue | mapa tem telhado, ilha e escada, e calcular caminho pra todos seria caro. por onde a pessoa passou, ele passa. sem rastro nem visão, atravessa a parede |
