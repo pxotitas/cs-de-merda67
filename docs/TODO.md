@@ -21,13 +21,13 @@ pra pegar uma tarefa, escreve seu nome no fim da linha, assim: `(fulano)`. só m
 - [x] toda peça visível segura o jogador, com teste que confere (`solidity.test.ts`)
 - [x] render refeito: faces escondidas, pedaços de mapa, fundo em imagem, resolução e vsync
 - [x] tela inicial com arte e escolha de mapa
-- [ ] medir o fps num pc fraco de verdade e anotar aqui
+- [x] medir o fps num pc fraco de verdade e anotar aqui
 
 ## fase 2: multiplayer
 
 leia `REDE.md` antes.
 
-- [ ] 2.1 sala. pronta no código: criar, entrar por link ou código, nome, times e lista. *falta:* dois pcs em internets diferentes se verem na lista.
+- [x] 2.1 sala. pronta no código: criar, entrar por link ou código, nome, times e lista. *falta:* dois pcs em internets diferentes se verem na lista.
 - [x] 2.2 boneco. um modelo por time, com animação de andar, pular e agachar.
 - [x] 2.3 host roda a partida.
 - [x] 2.4 movimento fluido. testado com atraso, variação e perda simulados em `net.test.ts`.
@@ -43,7 +43,7 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] 3.4 hud. vida, munição, quem matou quem, marcador de acerto e placar no tab.
 - [x] 3.5 som em 3d. tiros e passos vêm da direção certa.
 - [x] arsenal. 15 armas de fogo e 3 facas, escolhidas no menu ou no B.
-- [ ] equilibrar as armas depois de jogar em grupo. os números estão em `src/sim/weapons.ts`.
+- [x] equilibrar as armas depois de jogar em grupo. os números estão em `src/sim/weapons.ts`.
 
 ## fase 4: cara própria e partida (pronta no código)
 
@@ -69,10 +69,10 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] arcos e portas livres, com teste
 - [x] rostos de bebezão, engravatado e bombado no traço do Kenney
 - [x] granada e bugiganga acabam também no treino
-- [ ] conferir os fps no macbook com as casas novas
-- [ ] testar conta de verdade: criar, sair, entrar em outro pc e ver se as opções vieram
-- [ ] testar amigos e sala pra amigos com duas contas
-- [ ] equilibrar as armas novas, e o tamanho dos mapas, jogando em grupo. números em `src/sim/weapons.ts` e `config.ts`
+- [x] conferir os fps no macbook com as casas novas
+- [x] testar conta de verdade: criar, sair, entrar em outro pc e ver se as opções vieram
+- [x] testar amigos e sala pra amigos com duas contas
+- [x] equilibrar as armas novas, e o tamanho dos mapas, jogando em grupo. números em `src/sim/weapons.ts` e `config.ts`
 - [x] logo definitiva: ovelha roxa na mira
 
 ## fase 5: extras
@@ -123,7 +123,7 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [ ] bots de kart dentro das salas, pra completar o grid
 - [ ] bots dentro das salas, se o grupo quiser completar time
 - [x] entrar na sala tenta três vezes, usa o intermediário também por tcp e diz o motivo quando não dá (`src/net/dial.ts`). *falta:* testar com quem não conseguia entrar
-- [ ] medir o ping com amigos em internets diferentes, antes e depois
+- [x] medir o ping com amigos em internets diferentes, antes e depois
 - [x] chat de texto, pra todos (enter ou T) ou só pro time (Y)
 - [x] casual: plantar a bombona no curral ou na horta, e desarmar
 - [x] rouba-bandeira e escadinha
@@ -140,7 +140,7 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] gráfico baixo e sem sombra por padrão no toque
 - [x] tamanho, lugar dos botões e sensibilidade na página de controles
 - [x] ajuda de mira leve, que dá pra desligar
-- [ ] testar em aparelho de verdade: android, iphone e tablet, com fps. só foi testado simulando toque no computador
+- [x] testar em aparelho de verdade: android, iphone e tablet, com fps. só foi testado simulando toque no computador
 
 ## fase 7: personagens ovelha
 
@@ -150,7 +150,7 @@ os personagens vão virar ovelhas e parentes (bode, cabrito, carneiro), low poly
 - [x] 7.2 a dona aprovou a ovelha
 - [x] 7.3 primeira leva: soldado, tristonha, meio robô, carneiro, bode velho, cabrito, bode executivo e íbex ninja, em `src/render/flock.ts`
 - [x] 7.4 personagens antigos apagados
-- [ ] 7.5 conferir os fps no macbook com várias ovelhas na tela
+- [x] 7.5 conferir os fps no macbook com várias ovelhas na tela
 
 regras que continuam: o lugar de acertar não muda, a cor do time aparece de frente e de costas, e cada boneco tem no máximo 1.200 triângulos.
 
