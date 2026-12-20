@@ -60,6 +60,7 @@ tudo em CC0, cortado, misturado e igualado de volume por `scripts/build_sounds.p
 | roupa, página virando e interruptor | RPG Audio e UI Audio, do Kenney |
 | quebrar, sino, gongo, mola, trovão, mordida, rugido e grito | pacotes CC0 do [rubberduck](https://opengameart.org/users/rubberduck), no OpenGameArt |
 | apito de êmbolo e golpe no ar | pacotes "Slide Whistle" e "Organic Wooshes", da coleção lavender.pet |
+| `horn`, `drain`, `warp`, `fizz` e `saw` | nossos, feitos por conta em `scripts/build_sounds.py` |
 | `kart_go` | [Retro Arcade Sounds Pack](http://www.themotionmonkey.co.uk/free-resources/retro-arcade-sounds/), de The Motion Monkey |
 | `motor_car`, `motor_kart`, `skid` e a batida do `kart_spin` | [Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing), do Kenney. a derrapagem é do Landeplage |
 | `nextbot` | um pedaço de Goofy_theme, de G_P, acelerado e estourado |

@@ -1,9 +1,10 @@
 import { COMBAT, PLAYER, RUN_SPEED, TICK_RATE } from './config';
 import { aimRay, type BodyPart, type Ray } from './hitscan';
 import { LEAN } from './cabin';
+import { isRiding } from './drive';
 import { heightOf } from './player';
 import type { PlayerInput, PlayerState } from './types';
-import { FIRST_CONSUMABLE, MELEE, WEAPONS, type Loadout, type Slot, type Weapon } from './weapons';
+import { FIRST_CONSUMABLE, isSelfServed, MELEE, WEAPONS, type Loadout, type Slot, type Weapon } from './weapons';
 
 export interface CombatState {
   health: number;
@@ -229,12 +230,23 @@ function draw(c: CombatState, p: PlayerState, input: PlayerInput, pitch: number)
   return power >= COMBAT.minCharge ? fire(c, p, input, pitch, false, power) : null;
 }
 
-/** Apertou o gatilho: come ou atira. */
+/** Joga a pessoa pra onde ela olha, com um pulinho junto pra sair do chão. */
+function leap(p: PlayerState, { dx, dy, dz }: Ray, speed: number): void {
+  p.vx += dx * speed;
+  p.vy = Math.max(0, p.vy) + dy * speed * COMBAT.dashLift + COMBAT.dashHop;
+  p.vz += dz * speed;
+  p.grounded = false;
+}
+
+/** Apertou o gatilho: come, bebe ou atira. */
 function trigger(c: CombatState, p: PlayerState, input: PlayerInput, pitch: number, heavy: boolean): Shot | null {
   const weapon = currentWeapon(c);
-  if (weapon.heal > 0) {
-    if (c.health >= COMBAT.health) return null;
+  if (isSelfServed(weapon)) {
+    if (weapon.heal > 0 && c.health >= COMBAT.health) return null;
+    if (weapon.dash > 0 && (isRiding(p) || p.sitting >= 0)) return null;
     c.health = Math.min(COMBAT.health, c.health + weapon.heal);
+    if (weapon.rush > 0) p.boost = ticks(weapon.rush);
+    if (weapon.dash > 0) leap(p, aimRay(0, 0, 0, input.yaw, pitch), weapon.dash);
     c.ammo[c.slot]--;
     c.wait = ticks(0.4);
     return null;

@@ -1,3 +1,4 @@
+import { GOOFY_WEAPONS } from './goofyWeapons';
 import { MORE_WEAPONS } from './moreWeapons';
 
 /** Onde a arma fica: 0 principal, 1 secundária, 2 corpo a corpo, 3 granada, 4 bugiganga. */
@@ -17,9 +18,9 @@ export type WeaponKind =
   | 'granada'
   | 'bugiganga'
   | 'cenário';
-export type ShotSound = 'pistol' | 'silenced' | 'heavy' | 'smg' | 'rifle' | 'carbine' | 'shotgun' | 'sniper' | 'knife' | 'rocket' | 'launcher' | 'bow' | 'throw' | 'plasma';
+export type ShotSound = 'pistol' | 'silenced' | 'heavy' | 'smg' | 'rifle' | 'carbine' | 'shotgun' | 'sniper' | 'knife' | 'rocket' | 'launcher' | 'bow' | 'throw' | 'plasma' | 'saw';
 /** O que acontece quando o projétil chega. */
-export type BlastEffect = 'blast' | 'flash' | 'smoke' | 'spring' | 'arrow' | 'plasma' | 'crumble' | 'splash';
+export type BlastEffect = 'blast' | 'flash' | 'smoke' | 'spring' | 'arrow' | 'plasma' | 'crumble' | 'splash' | 'gust' | 'pull' | 'warp';
 
 /** Coisa que voa de verdade, em vez de acertar na hora. */
 export interface Projectile {
@@ -33,7 +34,7 @@ export interface Projectile {
   fuse: number;
   /** Metros que a explosão alcança. */
   radius: number;
-  /** Empurrão no centro da explosão, em metros por segundo. */
+  /** Empurrão no centro da explosão, em metros por segundo. Negativo puxa. */
   push: number;
 }
 
@@ -80,6 +81,10 @@ export interface Weapon {
   projectile: Projectile | null;
   /** Vida que devolve a quem usa, em vez de atirar. */
   heal: number;
+  /** Segundos correndo mais, pra quem usa. */
+  rush: number;
+  /** Arranco pra onde a pessoa olha, em metros por segundo. */
+  dash: number;
   /** Empurrão em quem leva o golpe. */
   knock: number;
 }
@@ -89,7 +94,7 @@ type Defaults = Omit<Weapon, 'id' | 'name' | 'about' | 'kind' | 'damage' | 'rpm'
 
 const BASE: Defaults = {
   slot: 0, head: 4, falloff: 1, auto: false, draw: 0.6, spread: 0, moveSpread: 0, pellets: 1, kick: 0, sway: 0, burst: 0, rest: 0, speed: 1, zoom: [], scope: false,
-  range: 60, sound: 'pistol', pitch: 1, charge: 0, projectile: null, heal: 0, knock: 0,
+  range: 60, sound: 'pistol', pitch: 1, charge: 0, projectile: null, heal: 0, rush: 0, dash: 0, knock: 0,
 };
 
 const KIND_DEFAULTS: Record<WeaponKind, Defaults> = {
@@ -146,12 +151,15 @@ export const WEAPONS: readonly Weapon[] = [
   weapon({ id: 'cacos', name: 'cacos', about: 'era um caixote', kind: 'cenário', damage: 0, rpm: 1, mag: 0, reload: 0, projectile: { effect: 'crumble', speed: 0, gravity: 0, bounce: 0, fuse: 0, radius: 0, push: 0 } }),
   weapon({ id: 'atropelo', name: 'atropelo', about: 'não olhou pros dois lados', kind: 'cenário', damage: 0, rpm: 1, mag: 0, reload: 0 }),
   weapon({ id: 'nextbot', name: 'nextbot', about: 'era só um quadro na parede', kind: 'cenário', damage: 0, rpm: 1, mag: 0, reload: 0 }),
-  ...MORE_WEAPONS.map(weapon),
+  ...[...MORE_WEAPONS, ...GOOFY_WEAPONS].map(weapon),
 ];
 
 /** Índice da arma em cada lugar, na ordem de Slot. */
 export type Loadout = readonly [primary: number, secondary: number, melee: number, grenade: number, gadget: number];
 export const SLOTS = 5;
+
+/** Faz efeito em quem usa, sem atirar nada. */
+export const isSelfServed = ({ heal, rush, dash }: Pick<Weapon, 'heal' | 'rush' | 'dash'>) => heal > 0 || rush > 0 || dash > 0;
 
 export const weaponIndex = (id: string) => WEAPONS.findIndex((w) => w.id === id);
 export const DEFAULT_LOADOUT: Loadout = [weaponIndex('cabuloso'), weaponIndex('cuspideira'), weaponIndex('peixeira'), weaponIndex('abacate'), weaponIndex('marmita')];

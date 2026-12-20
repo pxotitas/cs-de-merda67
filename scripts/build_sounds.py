@@ -97,6 +97,42 @@ def loop(x, cross=0.15):
     return np.concatenate([head, x[n:-n]])
 
 
+def berrante(length=1.5):
+    """Chifre de boiadeiro: nota grave que entra rachando, sobe um tom e treme no fim."""
+    t = np.arange(int(length * RATE)) / RATE
+    pitch = 116 * (1 + 0.5 * np.clip((t - 0.1) / 0.14, 0, 1)) * (1 + 0.012 * np.sin(2 * np.pi * 5.5 * t) * np.clip(t - 0.5, 0, 1))
+    phase = 2 * np.pi * np.cumsum(pitch) / RATE
+    brass = sum(np.sin(phase * k) / k**0.8 for k in range(1, 13))
+    breath = np.random.default_rng(3).normal(size=len(t)) * 0.25
+    x = sosfilt(butter(2, 1500, "low", fs=RATE, output="sos"), np.tanh(brass * 1.3) + breath)
+    return 0, x * np.minimum(1, t / 0.06) * np.minimum(1, (length - t) / 0.35)
+
+
+def drain(length=1.3):
+    """Água sumindo no ralo: ruído que afina e borbulha."""
+    t = np.arange(int(length * RATE)) / RATE
+    rng = np.random.default_rng(9)
+    low = np.sin(2 * np.pi * np.cumsum(420 * 0.16 ** (t / length)) / RATE)
+    gulp = 0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(7 + 14 * t / length) / RATE)
+    wet = sosfilt(butter(2, [250, 1600], "band", fs=RATE, output="sos"), rng.normal(size=len(t)))
+    return 0, (low + wet * 1.4) * (0.25 + 0.75 * gulp) * np.minimum(1, t / 0.05) * np.minimum(1, (length - t) / 0.2)
+
+
+def fizz(length=0.9):
+    """Refri estourando: o estalo e o chiado que vai morrendo."""
+    t = np.arange(int(length * RATE)) / RATE
+    hiss = sosfilt(butter(2, 2600, "high", fs=RATE, output="sos"), np.random.default_rng(5).normal(size=len(t)))
+    return 0, hiss * np.exp(-3.2 * t) * np.minimum(1, t / 0.01) * np.minimum(1, (length - t) / 0.1)
+
+
+def saw(length=0.2):
+    """Uma volta da corrente. Os golpes são tão seguidos que emendam num motor só."""
+    t = np.arange(int(length * RATE)) / RATE
+    phase = 2 * np.pi * np.cumsum(96 + 22 * np.sin(np.pi * t / length)) / RATE
+    motor = np.sign(np.sin(phase)) * 0.6 + np.sign(np.sin(phase * 2.02)) * 0.35 + np.random.default_rng(8).normal(size=len(t)) * 0.3
+    return 0, sosfilt(butter(2, 3400, "low", fs=RATE, output="sos"), motor) * np.minimum(1, t / 0.012) * np.minimum(1, (length - t) / 0.05)
+
+
 def blast(path, length, body, weight=0.8, air=2600, bright=None):
     """Tiro: a gravação sozinha é um estalo seco, então sobe a cauda e ganha um corpo grave."""
     _, x = cut(path, length, fade=length * 0.8, low=bright)
@@ -149,6 +185,11 @@ SOUNDS = {
     "explosion": (-7, lambda: mix(cut(WAR + "weapons/gren_strong_explosion1.ogg", 1.3), cut("25-CC0-bang-sfx/cannon_02.ogg", 1.3, gain=0.7))),
     "flashbang": (-11, lambda: mix(cut("25-CC0-bang-sfx/bang_03.ogg", 0.5), tone(3900, 0.9, 0.12, decay=3))),
     "smoke": (-15, lambda: mix(cut("100-cc0-sfx-2/sfx100v2_air_02.ogg", 1.4, fade=0.9))),
+    "horn": (-7, lambda: mix(berrante())),
+    "drain": (-9, lambda: mix(drain())),
+    "warp": (-10, lambda: mix(tone(240, 0.34, decay=3, slide=5.5), tone(361, 0.34, 0.6, decay=3, slide=5.5), tone(1400, 0.4, 0.5, at=0.16, decay=8, slide=0.4))),
+    "fizz": (-10, lambda: mix(tone(520, 0.07, 1.2, decay=30, slide=0.3), fizz())),
+    "saw": (-13, lambda: mix(saw())),
     "spring": (-9, lambda: mix(cut(MISC + "spring_04.ogg", 0.7))),
     "impact": (-16, lambda: mix(cut(HITS + "impactMining_001.ogg", 0.16, pitch=1.25))),
     # corpo

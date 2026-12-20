@@ -11,6 +11,7 @@ const COST: Record<string, number> = {
   estilingue: 900, zarabatana: 1300, 'arco-de-bambu': 1800, arco: 2400, besta: 2600, 'arco-iris': 3300,
   bombinha: 150, paparazzi: 200, abacate: 300, 'busca-pe': 300, limao: 350, 'bolinha-de-plasma': 350, globo: 500, jaca: 700,
   mola: 200, cafezinho: 200, extintor: 200, 'cama-elastica': 200, 'gelo-seco': 300, desentupidor: 300, marmita: 400, feijoada: 800,
+  'refri-com-menta': 250, energetico: 300, berrante: 300, ralo: 400, atalho: 500,
 };
 
 const PRICES = new Map(Object.entries(COST).map(([id, price]) => [weaponIndex(id), price]));

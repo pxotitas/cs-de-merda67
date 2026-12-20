@@ -22,6 +22,8 @@ const SNAP = 1;
 const FAST_ZOOM = 0.1;
 /** Turbo abre a visão: é de onde vem a sensação de velocidade. */
 const BOOST_ZOOM = 0.84;
+/** De energético, a vista abre um pouco. */
+const RUSH_ZOOM = 0.92;
 
 interface Look {
   yaw: number;
@@ -72,7 +74,7 @@ export class DriverPresenter {
   }
 
   zoomOf(player: PlayerState): number {
-    if (!isRiding(player)) return 1;
+    if (!isRiding(player)) return player.boost > 0 ? RUSH_ZOOM : 1;
     if (player.boost > 0) return BOOST_ZOOM;
     return inKart(player) ? 1 - FAST_ZOOM * Math.min(1, Math.hypot(player.vx, player.vz) / KART_HANDLING.top) : 1;
   }

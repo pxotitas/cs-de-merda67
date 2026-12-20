@@ -287,7 +287,7 @@ describe('o host não confia em ninguém', () => {
       type: 'members',
       members: [{ id: 1, name: 'a', team: 'blue', character: 0, verified: false, playing: true, ping: 0, kills: 1, deaths: 0 }],
     });
-    for (const bad of [null, { type: 'hack' }, { type: 'members', members: Array(50).fill(member) }, { type: 'kill', weapon: 99 }]) {
+    for (const bad of [null, { type: 'hack' }, { type: 'members', members: Array(50).fill(member) }, { type: 'kill', weapon: 9999 }]) {
       expect(readHostEvent(bad)).toBeNull();
     }
   });

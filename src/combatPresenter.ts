@@ -11,7 +11,7 @@ import type { Member } from './net/protocol';
 import type { Stage } from './render/stage';
 import { LANDS_AT, styleFor } from './render/deathPose';
 import { currentWeapon, type CombatState } from './sim/combat';
-import { MELEE, WEAPONS, type BlastEffect, type ShotSound } from './sim/weapons';
+import { isSelfServed, MELEE, WEAPONS, type BlastEffect, type ShotSound } from './sim/weapons';
 import type { CombatFeedback } from './ui/combatFeedback';
 
 /** Volume de perto, e a distância em que cai pela metade. */
@@ -30,6 +30,7 @@ const LOUDNESS: Record<ShotSound, [gain: number, reach: number]> = {
   bow: [0.7, 5],
   throw: [0.5, 3],
   plasma: [0.6, 11],
+  saw: [0.5, 8],
 };
 /** Som, volume e distância de cada tipo de explosão. */
 const BLAST_SOUNDS: Record<BlastEffect, [sound: SoundName, gain: number, reach: number]> = {
@@ -41,6 +42,9 @@ const BLAST_SOUNDS: Record<BlastEffect, [sound: SoundName, gain: number, reach: 
   plasma: ['plasma_hit', 0.7, 6],
   crumble: ['break_wood', 1, 8],
   splash: ['eat', 1, 8],
+  gust: ['horn', 1, 16],
+  pull: ['drain', 0.9, 11],
+  warp: ['warp', 0.8, 8],
 };
 const SHAKE_RANGE = 14;
 /** Dos pés até a câmera de quem está jogando. */
@@ -170,9 +174,9 @@ export class CombatPresenter implements CombatHooks {
     const reloading = combat.reload > 0;
     if (reloading && !this.reloading) this.audio.play('reload', { gain: 0.5, pitch: (RELOAD_SOUND_LENGTH / weapon.reload) ** 0.5 });
     this.reloading = reloading;
-    const eaten = weapon.heal > 0 && combat.slot === this.slot && combat.ammo[combat.slot] < this.meals;
-    if (eaten) this.audio.play('eat', { gain: 0.8 });
-    this.meals = weapon.heal > 0 ? combat.ammo[combat.slot] : 0;
+    const eaten = isSelfServed(weapon) && combat.slot === this.slot && combat.ammo[combat.slot] < this.meals;
+    if (eaten) this.audio.play(weapon.dash > 0 ? 'fizz' : 'eat', { gain: 0.8 });
+    this.meals = isSelfServed(weapon) ? combat.ammo[combat.slot] : 0;
     const clicking = combat.fireHeld && weapon.slot !== MELEE && combat.ammo[combat.slot] === 0 && combat.reserve[combat.slot] === 0;
     if (clicking && !this.clicked) this.audio.play('empty', { gain: 0.5 });
     this.clicked = clicking;

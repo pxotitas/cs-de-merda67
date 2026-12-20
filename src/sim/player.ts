@@ -1,6 +1,6 @@
 import { findCeiling, findFloor, isFree, moveHorizontal } from './collision';
-import { MOVE, PLAYER, SPRINT } from './config';
-import { ON_FOOT, stepRide } from './drive';
+import { COMBAT, MOVE, PLAYER, SPRINT } from './config';
+import { isRiding, ON_FOOT, stepRide } from './drive';
 import { stepSitting } from './sit';
 import { isSurfing, resolveSurf, slideOnSurf } from './surf';
 import type { PlayerInput, PlayerState, World } from './types';
@@ -156,6 +156,8 @@ function moveVertical(p: PlayerState, { solid }: World, height: number, wasGroun
  * carry: quanto a arma na mão deixa andar.
  */
 export function stepPlayer(p: PlayerState, input: PlayerInput, world: World, dt: number, carry = 1): void {
+  const rushing = p.boost > 0 && !isRiding(p);
+  if (rushing) p.boost--;
   if (stepRide(p, input, world, dt) || stepSitting(p, input, world)) return;
   const near = nearby(world, p);
   updateCrouch(p, input.crouch, near);
@@ -178,7 +180,7 @@ export function stepPlayer(p: PlayerState, input: PlayerInput, world: World, dt:
   if (p.grounded) {
     applyFriction(p, dt);
     const pace = p.crouched ? MOVE.crouchSpeed : input.walk ? MOVE.walkSpeed : sprinting ? SPRINT.speed : MOVE.runSpeed;
-    const speed = pace * carry;
+    const speed = pace * carry * (rushing ? COMBAT.rushSpeed : 1);
     if (length > 0) accelerate(p, dirX, dirZ, speed, MOVE.groundAccel * speed * dt);
   } else {
     if (length > 0) {
