@@ -22,7 +22,7 @@ import { vila } from './vila';
 import { vizinhanca } from './vizinhanca';
 
 export const MAPS: readonly GameMap[] = [
-  construcao, egito, vizinhanca, favela, backrooms, vila, deserto, castelo, cidade, navio, praia, neve, cemiterio, biblioteca, estadio, labirinto, telhados, torres, rampas, pista,
+  vila, vizinhanca, favela, construcao, egito, backrooms, deserto, castelo, cidade, navio, praia, neve, cemiterio, biblioteca, estadio, labirinto, telhados, torres, rampas, pista,
 ];
 
 /** Cada modo tem os seus mapas: kart só corre em pista, e o resto não passa nela. */
