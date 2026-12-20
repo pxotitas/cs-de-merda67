@@ -44,6 +44,7 @@ import { Tracker } from './achievements/tracker';
 import { Footsteps } from './footsteps';
 import { leanOf } from './sim/cabin';
 import { playStepSounds } from './stepSounds';
+import { ShopPresenter } from './shopPresenter';
 import { WreckPresenter } from './wreckPresenter';
 import { Arsenal } from './ui/arsenal';
 import { HotbarForm } from './ui/hotbarForm';
@@ -147,6 +148,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   });
   events.onIcons(icons);
   const wreck = new WreckPresenter(stage, audio, () => session.map);
+  const shop = new ShopPresenter(stage, audio, controls, icons.weapons, () => session, () => arsenal.loadout, async () => isTouch || lockMouse(canvas));
   const race = new RacePresenter(stage, audio, icons.items);
   const antialiasAtStart = settings.antialias;
 
@@ -257,6 +259,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     showSnacks();
     stage.arena.update(session.loose, dt, performance.now() / 1000);
     objective.update(session, ownTeam(), holderOf, dt);
+    shop.update(ownTeam());
     sitHint.update(session.world, player, combat.health > 0 && !watched);
     stage.pets.update(session.pets, dt, performance.now() / 1000);
     stage.blasts.update(dt);
@@ -365,6 +368,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       room: room?.code ?? null,
       seconds: (performance.now() - matchStart) / 1000,
       dead,
+      money: new Map(session.shop?.[1]),
     });
     if (settings.radar) {
       const team = ownTeam();
@@ -416,6 +420,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     blindness.clear();
     wrath.clear();
     matchHud.clear();
+    shop.clear();
     race.reset(next);
     next.arm(arsenal.loadout);
     if (changed) stage.setMap(next.map, next.seed);
@@ -556,7 +561,9 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   controls.onCamera = () => {
     viewpoint = VIEWPOINTS[(VIEWPOINTS.indexOf(viewpoint) + 1) % VIEWPOINTS.length];
   };
+  controls.onDrop = () => session.trade('drop', 0);
   controls.onArsenal = () => {
+    if (shop.toggle()) return;
     openArsenal = true;
     controls.pause();
   };
@@ -588,6 +595,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     setCrosshair: (crosshair) => hud.setCrosshair(crosshair),
     setBindings(bindings) {
       controls.bind(bindings);
+      shop.openKey = isTouch ? 'toque no dinheiro:' : keyName(bindings.arsenal[0] ?? 'KeyB');
       showUseKey(isTouch ? 'a mãozinha' : keyName(bindings.use[0] ?? 'KeyE'));
     },
     applySettings() {

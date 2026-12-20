@@ -2,12 +2,15 @@ import type { Visibility } from '../account/gate';
 import { loadText, saveText } from '../browser/storage';
 import { mapsFor } from '../map';
 import type { GameMap } from '../map/types';
-import { cleanRules, type MatchRules } from '../session/match';
+import { cleanRules, DEFAULT_RULES, type MatchMode, type MatchRules } from '../session/match';
 import { find } from './dom';
 import { modeCards } from './modeCards';
 
 const KEY = 'rules';
 const ROUNDS = [1, 3, 5, 7, 10, 15];
+/** No casual os times trocam de lado na metade, então a conta é par. */
+const CASUAL_ROUNDS = [6, 8, 12, 16, 24];
+const CASUAL = { rounds: 12, minutes: 2 };
 const MINUTES = [1, 2, 3, 5, 10, 20];
 const HINTS: Record<Visibility, string> = {
   private: 'só entra quem tiver o convite.',
@@ -33,6 +36,7 @@ export class MatchForm {
   private inRoom = false;
   private busy = false;
   private offered: readonly GameMap[] = [];
+  private roundsOffered: readonly number[] = [];
   private readonly root = find<HTMLElement>('#create');
   private readonly submit = find<HTMLButtonElement>('#create-submit');
   private readonly summary = find<HTMLElement>('#create-summary');
@@ -48,8 +52,7 @@ export class MatchForm {
       // Salvo estragado: fica o padrão.
     }
     this.rules = cleanRules(saved);
-    find('#create-modes').append(...modeCards((mode) => this.change({ mode })));
-    find('#create-rounds').append(...ROUNDS.map((rounds) => this.chip('rounds', String(rounds), () => this.change({ rounds }))));
+    find('#create-modes').append(...modeCards((mode) => this.pickMode(mode)));
     find('#create-minutes').append(...MINUTES.map((minutes) => this.chip('minutes', String(minutes), () => this.change({ minutes }))));
     find('#create-visibility').append(...(Object.keys(NAMES) as Visibility[]).map((visibility) => this.chip('visibility', NAMES[visibility], () => {
       this.visibility = visibility;
@@ -59,6 +62,19 @@ export class MatchForm {
     this.submit.addEventListener('click', () => this.onSubmit({ map: this.map, rules: this.rules, visibility: this.visibility }));
     find('#create-back').addEventListener('click', () => this.onBack());
     this.show();
+  }
+
+  private pickMode(mode: MatchMode): void {
+    const same = (mode === 'casual') === (this.rules.mode === 'casual');
+    const { rounds, minutes } = DEFAULT_RULES;
+    this.change(same ? { mode } : mode === 'casual' ? { mode, ...CASUAL } : { mode, rounds, minutes });
+  }
+
+  private offerRounds(): void {
+    const options = this.rules.mode === 'casual' ? CASUAL_ROUNDS : ROUNDS;
+    if (this.roundsOffered === options) return;
+    this.roundsOffered = options;
+    find('#create-rounds').replaceChildren(...options.map((rounds) => this.chip('rounds', String(rounds), () => this.change({ rounds }))));
   }
 
   /** Kart só corre em pista, então trocar de modo troca a lista de mapas. */
@@ -137,6 +153,7 @@ export class MatchForm {
 
   private show(): void {
     this.offerMaps();
+    this.offerRounds();
     const { mode, rounds, minutes, changeMap, maps } = this.rules;
     const racing = mode === 'kart';
     const check = (name: string, value: string) => {

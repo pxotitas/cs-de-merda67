@@ -2342,6 +2342,279 @@ body:not(.playing) #dread {
   clip-path: var(--notch);
 }
 
+#pick-hint,
+#shop-hint {
+  position: absolute;
+  bottom: 190px;
+  left: 50%;
+  padding: 6px 14px 8px;
+  background: rgb(12 6 5 / 0.8);
+  text-align: center;
+  translate: -50% 0;
+  clip-path: var(--notch);
+}
+
+#shop-hint {
+  bottom: 70px;
+  left: 214px;
+  color: var(--accent);
+  translate: none;
+}
+
+#armor {
+  color: var(--blue);
+  font-size: 17px;
+  line-height: 1;
+}
+
+#purse {
+  position: absolute;
+  bottom: 24px;
+  left: 220px;
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9fe07a;
+  font-family: var(--display);
+  text-shadow: 2px 2px 0 #17380c, 3px 3px 0 #000;
+  pointer-events: auto;
+}
+
+#purse strong {
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+#purse em {
+  font-size: 24px;
+  font-style: normal;
+}
+
+#purse em.out {
+  color: var(--red);
+}
+
+#purse.pliers::after {
+  content: 'alicate';
+  color: var(--blue);
+  font-size: 20px;
+}
+
+/* loja do casual */
+
+#shop {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 12px;
+  width: min(1040px, calc(100vw - 32px));
+  height: min(640px, calc(100dvh - 32px));
+  margin: auto;
+  padding: 10px 14px;
+}
+
+#shop header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+}
+
+#shop-money {
+  color: #9fe07a;
+  font: 400 32px/1 var(--display);
+}
+
+#shop-clock {
+  flex: 1;
+  color: var(--muted);
+}
+
+#shop.closed #shop-clock {
+  color: var(--red);
+}
+
+#shop kbd {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+}
+
+#shop.picked #shop-items kbd,
+#shop:not(.picked) #shop-tabs kbd {
+  color: var(--accent);
+}
+
+#shop-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#shop-tabs button {
+  display: flex;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 0;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  clip-path: var(--notch);
+  cursor: pointer;
+}
+
+#shop-tabs button:hover {
+  background: var(--raised-hover);
+}
+
+#shop-tabs [aria-pressed='true'],
+#shop-tabs [aria-pressed='true'] kbd {
+  background: var(--accent);
+  color: var(--ground) !important;
+}
+
+#shop-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 8px;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+#shop-items li {
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+
+#shop-items .buy {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  min-height: 128px;
+  padding: 8px 12px 10px;
+  border: 0;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  clip-path: var(--notch);
+  cursor: pointer;
+}
+
+#shop-items .buy:hover:enabled {
+  background: var(--raised-hover);
+}
+
+#shop-items .buy:disabled {
+  cursor: default;
+}
+
+#shop-items .dear .buy {
+  color: var(--muted);
+}
+
+#shop-items .dear :is(img, svg) {
+  opacity: 0.45;
+}
+
+#shop-items .owned .buy {
+  outline: 2px solid var(--accent);
+  outline-offset: -5px;
+}
+
+#shop-items kbd {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+}
+
+#shop-items :is(img, svg) {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 58px;
+  object-fit: contain;
+  filter: brightness(1.45);
+  fill: var(--blue);
+}
+
+#shop-items strong {
+  font-size: 15px;
+  line-height: 1.15;
+}
+
+#shop-items b {
+  color: #9fe07a;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+#shop-items .dear b {
+  color: var(--red);
+}
+
+#shop-items small {
+  grid-column: 1 / -1;
+  min-height: 1.3em;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#shop-items .sell {
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#shop :is(button):focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: -4px;
+}
+
+#shop footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+#shop-mates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#shop-mates b {
+  margin-left: 6px;
+  color: #9fe07a;
+}
+
 /* dirigindo: as mãos estão no volante */
 
 .driving :is(#slots, #weapon, #stamina) {

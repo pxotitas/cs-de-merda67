@@ -59,7 +59,7 @@
       <div id="streak" aria-live="polite"></div>
       <div id="silly" aria-hidden="true"></div>
       <div id="vitals">
-        <div id="health"><strong>100</strong><span class="meter"><i></i></span></div>
+        <div id="health"><strong>100</strong><span class="meter"><i></i></span><small id="armor" hidden></small></div>
         <div id="weapon">
           <span id="weapon-name"></span>
           <div id="ammo"><strong></strong><span></span></div>
@@ -73,6 +73,9 @@
       <div id="team-tag" role="status" hidden></div>
       <div id="objective" hidden><p></p><span class="meter"><i></i></span></div>
       <div id="sit-hint" role="status" hidden></div>
+      <div id="pick-hint" role="status" hidden></div>
+      <div id="shop-hint" role="status" hidden></div>
+      <button id="purse" type="button" aria-label="dinheiro e loja" tabindex="-1" hidden><strong></strong><em hidden></em></button>
       <div id="chat">
         <ol aria-label="conversa" aria-live="polite"></ol>
         <form hidden>
@@ -107,6 +110,22 @@
     <div id="glare" aria-hidden="true"></div>
     <div id="wrath" aria-hidden="true"></div>
     <div id="dread" aria-hidden="true"></div>
+
+    <section id="shop" class="panel" aria-label="loja" hidden>
+      <header>
+        <h2>lojinha</h2>
+        <strong id="shop-money"></strong>
+        <span id="shop-clock" role="status"></span>
+        <button id="shop-kit" type="button" class="solid">comprar meu arsenal</button>
+        <button id="shop-close" type="button" class="quiet">fechar</button>
+      </header>
+      <div id="shop-tabs" role="group" aria-label="o que comprar"></div>
+      <ol id="shop-items"></ol>
+      <footer>
+        <p class="mouse-only">pelo teclado: o número da aba, depois o número do item.</p>
+        <ul id="shop-mates" aria-label="dinheiro do time"></ul>
+      </footer>
+    </section>
 
     <section id="scoreboard" class="panel" aria-label="placar" hidden></section>
 

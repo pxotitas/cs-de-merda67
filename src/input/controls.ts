@@ -33,6 +33,9 @@ export class Controls implements LocalInput {
   /** Começou ou parou de jogar. */
   onPlaying = () => {};
   private touching = false;
+  /** Com uma tela por cima da partida: o mouse fica solto, e o jogo continua valendo. */
+  private browsing = false;
+  private told = false;
   /** Aproximação da luneta: a mira fica mais lenta na mesma medida. */
   zoom = 1;
   /** Câmera de frente pro rosto: subir a mira baixa a câmera, então o mouse troca de sentido. */
@@ -43,6 +46,7 @@ export class Controls implements LocalInput {
   /** Corrida ligada. Desliga sozinha ao parar de andar ou ficar sem fôlego. */
   sprint = false;
   onArsenal = () => {};
+  onDrop = () => {};
   onCamera = () => {};
   onChat: (team: boolean) => void = () => {};
   /** Apertou atirar (1) ou mirar (-1). Morto, troca quem está assistindo. */
@@ -83,7 +87,7 @@ export class Controls implements LocalInput {
     document.addEventListener('pointerlockchange', () => {
       this.release();
       this.lockedAt = performance.now();
-      this.onPlaying();
+      this.tell();
     });
     document.addEventListener('wheel', () => {
       if (!this.locked || this.typing) return;
@@ -125,14 +129,29 @@ export class Controls implements LocalInput {
   }
 
   pause(): void {
+    this.browsing = false;
     if (this.locked) document.exitPointerLock();
     this.setTouching(false);
+    this.tell();
   }
 
   private setTouching(on: boolean): void {
     if (on === this.touching) return;
     this.touching = on;
     this.release();
+    this.tell();
+  }
+
+  browse(on: boolean): void {
+    this.browsing = on;
+    this.release();
+    if (on && this.locked) document.exitPointerLock();
+    this.tell();
+  }
+
+  private tell(): void {
+    if (this.playing === this.told) return;
+    this.told = this.playing;
     this.onPlaying();
   }
 
@@ -155,6 +174,7 @@ export class Controls implements LocalInput {
     if (action === 'sprint') this.sprint = !this.sprint;
     if (action === 'camera') this.onCamera();
     if (action === 'arsenal') this.onArsenal();
+    if (action === 'drop') this.onDrop();
     if (action === 'chat' || action === 'teamChat') this.onChat(action === 'teamChat');
     if (action === 'fire' || action === 'aim') this.onClick(action === 'fire' ? 1 : -1);
   }
@@ -175,7 +195,7 @@ export class Controls implements LocalInput {
   }
 
   get playing(): boolean {
-    return this.locked || this.touching;
+    return this.locked || this.touching || this.browsing;
   }
 
   private get locked(): boolean {

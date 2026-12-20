@@ -2,7 +2,7 @@ import type { GameAudio } from '../audio/audio';
 import { BOMB_STATE, type BombView } from '../combat/bomb';
 import type { Team } from '../map/types';
 import { LADDER } from '../session/ladder';
-import { MODES, PHASE, WINNERS, type MatchMode, type MatchView } from '../session/match';
+import { MODES, PHASE, REASONS, WINNERS, type Reason, type MatchMode, type MatchView } from '../session/match';
 import { FLAGS } from '../sim/config';
 import { find } from './dom';
 import { Silly } from './silly';
@@ -15,6 +15,7 @@ function captionOf(mode: MatchMode, points: number): string {
   return mode === 'escadinha' ? `degrau ${points} de ${LADDER.length}` : '';
 }
 
+const WHY: Record<Reason, string> = { eliminação: 'não sobrou ninguém', tempo: 'acabou o tempo', estouro: 'a bombona estourou', desarme: 'desarmaram a bombona' };
 const TEAM_OF: readonly (Team | null)[] = [null, 'blue', 'red'];
 const GO_SHOWN_MS = 1600;
 const TEAM_SHOWN_MS = 6000;
@@ -55,32 +56,39 @@ export class MatchHud {
     const key = `${match.join()}${armed ? bomb[6] : ''}`;
     if (key === this.shown) return;
     this.shown = key;
-    const [phase, mode, round, rounds, seconds, blueWins, redWins, bluePoints, redPoints, winner] = match;
+    const [phase, mode, round, rounds, seconds, blueWins, redWins, bluePoints, redPoints, winner, reason] = match;
     const side = (className: string, wins: number, points: number) => {
       const element = Object.assign(document.createElement('span'), { className });
       element.append(Object.assign(document.createElement('b'), { textContent: String(wins) }), captionOf(MODES[mode], points));
       return element;
     };
     const middle = document.createElement('span');
-    middle.append(Object.assign(document.createElement('time'), { textContent: phase !== PHASE.playing ? 'intervalo' : armed ? `estoura em ${bomb[6]}` : clock(seconds) }), `round ${round} de ${rounds}`);
+    middle.append(Object.assign(document.createElement('time'), { textContent: phase === PHASE.freeze ? clock(seconds) : phase !== PHASE.playing ? 'intervalo' : armed ? `estoura em ${bomb[6]}` : clock(seconds) }), `round ${round} de ${rounds}`);
     this.bar.replaceChildren(side('blue-name', blueWins, bluePoints), middle, side('red-name', redWins, redPoints));
     this.bar.classList.toggle('ending', phase === PHASE.playing && (armed || seconds <= 10));
-    this.changePhase(phase, round, rounds, winner, team, seconds);
+    this.changePhase(phase, round, rounds, winner, team, seconds, MODES[mode] === 'casual', reason, bomb);
   }
 
-  private changePhase(phase: number, round: number, rounds: number, winner: number, team: Team, seconds: number): void {
+  private changePhase(phase: number, round: number, rounds: number, winner: number, team: Team, seconds: number, sides: boolean, reason: number, bomb: BombView | null): void {
+    if (phase === PHASE.freeze) {
+      this.prepare(round, seconds, team, bomb);
+      return;
+    }
     if (phase !== PHASE.playing) {
-      this.text.textContent = phase === PHASE.over ? `próxima partida em ${seconds}` : `próximo round em ${seconds}`;
+      const swap = sides && phase === PHASE.pause && round === Math.ceil(rounds / 2);
+      const how = sides && reason > 0 ? `${WHY[REASONS[reason - 1]]}. ` : '';
+      this.text.textContent = phase === PHASE.over ? `${how}próxima partida em ${seconds}` : `${how}${swap ? 'troca de lado' : 'próximo round'} em ${seconds}`;
     }
     if (phase === this.phase && round === this.round) return;
     const joined = this.phase === -1;
     const newMatch = joined || this.phase === PHASE.over;
+    const thawed = this.phase === PHASE.freeze;
     this.phase = phase;
     this.round = round;
     clearTimeout(this.goTimer);
     this.banner.hidden = phase === PHASE.playing;
     if (phase === PHASE.playing) {
-      if (newMatch) this.showTeam(team);
+      if (newMatch && !thawed) this.showTeam(team);
       this.announceGo();
       if (joined) return;
       this.audio.play(round === rounds && rounds > 1 ? 'round_final' : 'round_go', { gain: 0.8 });
@@ -93,6 +101,19 @@ export class MatchHud {
     this.silly.dance(this.title);
     this.audio.play(winner === 0 ? 'round_tie' : over ? (won ? 'match_won' : 'match_lost') : won ? 'round_won' : 'round_lost', { gain: 0.8 });
     if (won) this.silly.sheep();
+  }
+
+  /** Casual: parado na base, comprando, com a contagem na tela. */
+  private prepare(round: number, seconds: number, team: Team, bomb: BombView | null): void {
+    clearTimeout(this.goTimer);
+    if (this.phase === -1 || this.phase === PHASE.over) this.showTeam(team);
+    this.phase = PHASE.freeze;
+    this.round = round;
+    const attacks = bomb !== null && (bomb[5] === 0 ? 'blue' : 'red') === team;
+    this.title.textContent = String(seconds);
+    this.text.textContent = attacks ? 'seu time ataca: plante a bombona' : 'seu time defende: não deixe plantar';
+    this.banner.dataset.team = team;
+    this.banner.hidden = false;
   }
 
   /** O "vai lá!" do começo do round: aparece um instante e some. */

@@ -1,8 +1,9 @@
 import type { Member } from '../net/protocol';
 import type { Team } from '../map/types';
 import { find } from './dom';
+import { price } from './shop';
 
-const COLUMNS = ['jogador', 'mata', 'morre', 'saldo', 'ping'];
+const COLUMNS: readonly string[] = ['jogador', 'mata', 'morre', 'saldo', 'ping'];
 const TEAMS: Record<Team, string> = { blue: 'azul', red: 'vermelho' };
 const REFRESH_MS = 250;
 
@@ -13,6 +14,8 @@ export interface MatchInfo {
   room: string | null;
   seconds: number;
   dead: ReadonlySet<number>;
+  /** Dinheiro de quem é do time, no casual. */
+  money: ReadonlyMap<number, number>;
 }
 
 function pingClass(ping: number): string {
@@ -36,7 +39,7 @@ export class Scoreboard {
     this.drawnAt = performance.now();
     this.root.replaceChildren(
       this.header(info, members.length),
-      ...(['blue', 'red'] as const).map((team) => this.table(team, members, selfId, info.dead)),
+      ...(['blue', 'red'] as const).map((team) => this.table(team, members, selfId, info)),
     );
   }
 
@@ -51,14 +54,15 @@ export class Scoreboard {
     return header;
   }
 
-  private table(team: Team, members: readonly Member[], selfId: number, dead: ReadonlySet<number>): HTMLTableElement {
+  private table(team: Team, members: readonly Member[], selfId: number, { dead, money }: MatchInfo): HTMLTableElement {
     const list = members.filter((m) => m.team === team).sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
     const table = document.createElement('table');
     const caption = table.createCaption();
     caption.className = `${team}-name`;
     caption.append(TEAMS[team], Object.assign(document.createElement('b'), { textContent: String(list.reduce((sum, m) => sum + m.kills, 0)) }));
     const head = table.createTHead().insertRow();
-    for (const title of COLUMNS) head.append(Object.assign(document.createElement('th'), { textContent: title, scope: 'col' }));
+    const rich = list.some(({ id }) => money.has(id));
+    for (const title of rich ? [...COLUMNS, 'dinheiro'] : COLUMNS) head.append(Object.assign(document.createElement('th'), { textContent: title, scope: 'col' }));
     const body = table.createTBody();
     for (const { id, name, character, kills, deaths, ping } of list) {
       const row = body.insertRow();
@@ -69,6 +73,7 @@ export class Scoreboard {
       const latency = row.insertCell();
       latency.textContent = ping > 0 ? `${ping} ms` : id === 0 ? 'host' : '-';
       if (ping > 0) latency.className = pingClass(ping);
+      if (rich) row.insertCell().textContent = price(money.get(id) ?? 0);
     }
     if (list.length === 0) {
       const row = body.insertRow();
