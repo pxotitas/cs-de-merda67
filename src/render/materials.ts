@@ -66,6 +66,8 @@ export const POSTERS = [
   'salsicha_capa',
   'borboleta',
 ] as const;
+/** Só aparecem soltas, nos mapas com ronda. */
+export const ROAMER_PICTURES = ['gato_olhudo', 'cachorro_dino', 'boa_noite'] as const;
 export const SCREEN = 'baldi';
 
 /** Têm três desenhos (`nome`, `nome_2`, `nome_3`), sorteados por bloco pra parede não parecer carimbo. */
@@ -90,7 +92,7 @@ export const ARRAY_TEXTURES = ARRAY_MATERIALS.flatMap((name) =>
 
 export type SolidMaterial = (typeof BLOCK_TEXTURES)[number] | (typeof GLOWING)[number];
 export type CutoutMaterial = (typeof CUTOUT)[number];
-export type PictureMaterial = (typeof POSTERS)[number] | typeof SCREEN;
+export type PictureMaterial = (typeof POSTERS)[number] | (typeof ROAMER_PICTURES)[number] | typeof SCREEN;
 export type ArrayMaterial = (typeof ARRAY_MATERIALS)[number];
 export type MaterialName = ArrayMaterial | PictureMaterial;
 

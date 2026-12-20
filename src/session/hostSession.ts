@@ -6,6 +6,7 @@ import { Pets } from '../combat/pets';
 import { Garage } from '../combat/garage';
 import { leanOf } from '../sim/cabin';
 import { Nextbot } from '../combat/nextbot';
+import { Roamers } from '../combat/roamers';
 import { History } from '../combat/history';
 import { Wrath } from '../combat/wrath';
 import { Referee, type Fighter, type Verdict } from '../combat/referee';
@@ -134,6 +135,7 @@ export class HostSession implements Session {
   private readonly casual: Casual | null;
   private racing: Race | null = null;
   private readonly hunter: Nextbot;
+  private readonly roamers: Roamers;
   private roundStart = 0;
   private frame: Frame = { tick: 0, shots: [], hits: [] };
   /** Os últimos envios com novidade, repetidos caso um se perca. */
@@ -162,6 +164,7 @@ export class HostSession implements Session {
     this.fish = new Pets(map, this.world);
     this.garage = new Garage(map, this.world);
     this.hunter = new Nextbot(map, this.world, seed);
+    this.roamers = new Roamers(map, this.world);
     this.arena.onBlast = (weapon, at) => {
       hooks.onBlast({ weapon, ...at });
       const { projectile, damage } = WEAPONS[weapon];
@@ -224,6 +227,10 @@ export class HostSession implements Session {
 
   get nextbot(): Snapshot['nextbot'] {
     return this.hunter.view(this.tickCount);
+  }
+
+  get strollers(): Snapshot['strollers'] {
+    return this.roamers.view();
   }
 
   get race(): Snapshot['race'] {
@@ -456,6 +463,7 @@ export class HostSession implements Session {
     else {
       this.settle(this.wrath.step(this.tickCount, this.fighters()));
       this.fish.step(this.tickCount, this.handlers());
+      this.settle(this.roamers.step(this.tickCount, this.fighters(), this.referee));
       this.settle(this.hunter.step(this.tickCount, this.fighters(), this.referee));
       this.stepMatch();
     }
@@ -639,7 +647,8 @@ export class HostSession implements Session {
       const { x, y, z, surface } = verdict.shot.ends[i];
       const limit = surface === 'air' ? range : Math.hypot(x - ray.x, y - ray.y, z - ray.z);
       this.fry(this.fish.shoot(ray, limit, this.tickCount));
-      const vanished = shooter.brain ? null : this.hunter.shoot(ray, limit, damageOf(shot, 'chest', 0), self.id, this.tickCount);
+      const damage = damageOf(shot, 'chest', 0);
+      const vanished = this.roamers.shoot(ray, limit, damage, self.id, this.tickCount) ?? (shooter.brain ? null : this.hunter.shoot(ray, limit, damage, self.id, this.tickCount));
       if (vanished) this.arena.announce(vanished, SHREDS, this.tickCount);
     });
     if (slot !== MELEE) this.fish.scare(shooter.state!, this.tickCount);
@@ -710,6 +719,7 @@ export class HostSession implements Session {
       cars: this.garage.pack(),
       race: this.race,
       nextbot: this.nextbot,
+      strollers: this.strollers,
       shop: this.shopFor(seat),
       guns: this.guns,
       bomb: this.objective?.viewFor(seat.member.team, this.tickCount) ?? null,

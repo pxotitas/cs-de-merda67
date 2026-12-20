@@ -141,7 +141,7 @@ const pond = (x: number, z: number, w: number, d: number): Piece[] => [
 export const construcao = plan({
   id: 'construcao',
   name: 'gm_construção',
-  about: 'gramado, prédio vazio, sala escura e muito espaço pra fazer bobagem.',
+  about: 'gramado, prédio vazio, sala escura e umas imagens passeando. se uma te viu, corre.',
   half: [X, Z],
   ground: 'grass_top',
   wall: { material: 'stone_bricks', height: 5 },
@@ -178,6 +178,10 @@ export const construcao = plan({
     ...crates([-12, -7, 1.2, 0.06], [-21.5, 8.6, 1.3, 0.06], [-30, -8, 1.1, SECOND], [32, -8.4, 1.2, 0.06], [3.8, 20, 1.3]),
     { kind: 'container', at: [-21, 0, -24], turn: 1, paint: 'wool_blue' },
     { kind: 'container', at: [-30, 0, -21], paint: 'metal' },
+  ],
+  patrol: [
+    [0, 30], [-10, 26], [-28, 25], [-40, 22], [-40, 4], [-40, -16], [-30.5, -14], [-22, -17], [-13.5, -14], [-13.5, -6], [-22, 0], [-25, 7], [-22, 15], [-3, 16], [-3, 3], [-10.5, 3], [5, -3.5], [5, 10], [5, -16],
+    [12, 0], [25, -3], [25, -8.5], [19, -8], [17, -13], [26, -17], [31.5, -12.4], [31.5, -22], [12, -24], [0, -30], [22, -32], [40, -28], [40, 0], [40, 20], [30, 24], [20, 22], [14, 8], [20, 4], [38, -14],
   ],
   snacks: [{ kind: 'café', at: [-2, 0, 30] }, { kind: 'sanduíche', at: [20, 0, 33.4] }, { kind: 'maçã', at: [-34, 0, 24] }],
   scenery: ring(26, 74, 68, ([x, , z], i): Piece => ({ kind: 'hill', at: [x, -1, z], size: [26, 7 + ((i * 5) % 4) * 2.5, 22] })),

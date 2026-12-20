@@ -54,6 +54,7 @@ export class ClientSession implements Session {
   pets: Snapshot['pets'] = [];
   race: Snapshot['race'] = null;
   nextbot: Snapshot['nextbot'] = null;
+  strollers: Snapshot['strollers'] = [];
   private readonly field: BreakableField;
   private readonly homes: ReturnType<typeof carsOf>;
   private readonly blasts: OwnBlasts;
@@ -163,6 +164,7 @@ export class ClientSession implements Session {
     this.pets = snapshot.pets;
     this.race = snapshot.race;
     this.nextbot = snapshot.nextbot;
+    this.strollers = snapshot.strollers;
     this.world.held = snapshot.race?.[0] === RACE_PHASE.grid || snapshot.match?.[0] === PHASE.freeze;
     this.field.setBroken(snapshot.broken);
     setCars(this.world, unpackCars(this.homes, snapshot.cars));

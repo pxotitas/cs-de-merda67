@@ -41,6 +41,7 @@ carros, comidas, lápides, neve, canhão, móveis e enfeites são de [Kenney](ht
 | `gato_sol.jpg` | meme do gato sol, autoria desconhecida |
 | `cachorro_maca`, `cachorro_chapeu`, `mercado`, `bandeira_trans`, `corinthians`, `snoopy` (`.jpg`) | imagens da pasta da dona. Corinthians e Snoopy são marcas dos seus donos |
 | `loopcinema`, `salsicha_capa`, `borboleta` (`.jpg`) | imagens da pasta da dona, autoria desconhecida. `borboleta` é um desenho no traço de JoJo's Bizarre Adventure (Hirohiko Araki) |
+| `gato_olhudo`, `cachorro_dino`, `boa_noite` (`.jpg`) | memes da pasta da dona, autoria desconhecida. são os que passeiam em gm_construção |
 | `ovelha.jpg`, `ovelha.webp` | ovelha emo, meme de autoria desconhecida. só rola pela tela e aparece num quadro |
 | `sun.webp`, `moon.webp` | sol e lua do céu, autoria desconhecida |
 | `kill_1` a `kill_9` (`.mp3`) | sons de sequência de mortes: vine boom, notificações, trecho de Turn Down for What e outros |

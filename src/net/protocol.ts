@@ -10,13 +10,14 @@ import { FISH, PET_LENGTH, type PackedPet } from '../combat/pets';
 import { DEALS, SHOP_SELF_LENGTH, type Deal, type ShopView } from '../session/casual';
 import { MATCH_LENGTH, type MatchView } from '../session/match';
 import { WRATH_LENGTH, type WrathView } from '../combat/wrath';
+import { ROAMER_PICTURES } from '../render/materials';
 import { isRaceView, type RaceView } from '../kart/raceView';
 import { SKY_BODIES } from '../sim/daylight';
 import { cleanCharacter } from '../sim/characters';
 import { SLOTS, WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 30;
+export const PROTOCOL_VERSION = 31;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 /** Até esta quantidade de convidados, o host manda o estado a cada tick. Com mais gente, a cada dois, pra não encher a internet dele. */
@@ -117,6 +118,7 @@ export interface Snapshot {
   race: RaceView | null;
   /** Só nos backrooms. */
   nextbot: NextbotView | null;
+  strollers: NextbotView[];
 }
 
 /** id, tipo e posição. */
@@ -401,6 +403,7 @@ export function readSnapshot(data: unknown): Snapshot | null {
   if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 11) && WEAPONS[o[7]] !== undefined)) return null;
   if (data.self && !isNumbers(data.self.slice(LOADOUT_AT, LOADOUT_AT + SLOTS).filter((w: number) => WEAPONS[w]), SLOTS)) return null;
   if (!(data.nextbot === null || isNumbers(data.nextbot, NEXTBOT_LENGTH))) return null;
+  if (!Array.isArray(data.strollers) || data.strollers.length > ROAMER_PICTURES.length || !data.strollers.every((one) => isNumbers(one, NEXTBOT_LENGTH) && ROAMER_PICTURES[one[3]] !== undefined)) return null;
   if (!(data.race === null || isRaceView(data.race))) return null;
   if (!Array.isArray(data.cars) || data.cars.length > MAX_CARS || !data.cars.every((car) => isNumbers(car, 8))) return null;
   if (!Array.isArray(data.knocks) || data.knocks.length > MAX_KNOCKS || !data.knocks.every((knock) => isNumbers(knock, 3))) return null;

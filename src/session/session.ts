@@ -55,6 +55,8 @@ export interface Session {
   /** Voltas, colocação e itens do modo kart. */
   readonly race: Snapshot['race'];
   readonly nextbot: Snapshot['nextbot'];
+  /** As imagens que passeiam, nos mapas que têm ronda. */
+  readonly strollers: Snapshot['strollers'];
   /** Quanto do próximo tick já passou (0 a 1). */
   readonly alpha: number;
   /** Sobra de correção do host, que some aos poucos pra câmera não pular. */

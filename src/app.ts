@@ -250,7 +250,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const own = ownBody();
     driver.update([...others, own], own, session.world, dt);
     race.update(session, [...others, own], dt);
-    nextbot.update(session.nextbot, dt);
+    nextbot.update(session.nextbot, session.strollers, dt);
     audio.setHum(session.map.buzzing === true);
     stage.avatars.update(bodies, session.members, { id: session.selfId, team: ownTeam() }, camera.position, forward, dt, session.world.spots, peeking && shown !== 'volante' ? outOfSight(eye, forward) : undefined, stage.rides);
     stage.ghosts.update(dt, camera.position);

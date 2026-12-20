@@ -16,6 +16,7 @@ import { FlagMeshes } from './flagMeshes';
 import { GunMeshes } from './gunMeshes';
 import { ObjectiveMeshes } from './objectiveMeshes';
 import { PetMeshes } from './petMeshes';
+import { ROAMER_PICTURES } from './materials';
 import { NextbotMesh } from './nextbotMesh';
 import { RaceMeshes } from './raceMeshes';
 import { Ghosts } from './ghosts';
@@ -48,6 +49,7 @@ export class Stage {
   readonly ghosts = new Ghosts();
   readonly race: RaceMeshes;
   readonly nextbot: NextbotMesh;
+  readonly roamers: readonly NextbotMesh[];
   readonly blasts = new Blasts();
   viewport: Viewport;
   private readonly scene = new Scene();
@@ -94,9 +96,11 @@ export class Stage {
     this.rides = new RideMeshes(this.materials.solid);
     this.race = new RaceMeshes(this.materials.solid);
     this.nextbot = new NextbotMesh(this.assets.pictures);
+    this.roamers = ROAMER_PICTURES.map(() => new NextbotMesh(this.assets.pictures));
+    for (const roamer of this.roamers) roamer.setMap([], ROAMER_PICTURES);
     this.flags = new FlagMeshes(this.materials.solid);
     this.backdrop.setStickers(assets.sun, assets.moon);
-    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.objective.group, this.guns.group, this.flags.group, this.pets.group, this.rides.group, this.ghosts.group, this.race.group, this.nextbot.group, this.blasts.group, this.avatars.group, this.effects.group, this.beam.group);
+    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.objective.group, this.guns.group, this.flags.group, this.pets.group, this.rides.group, this.ghosts.group, this.race.group, this.nextbot.group, ...this.roamers.map(({ group }) => group), this.blasts.group, this.avatars.group, this.effects.group, this.beam.group);
     this.scene.fog = this.fog;
     this.viewport = this.resize();
   }

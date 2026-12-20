@@ -8,12 +8,13 @@ import type { Point } from './blast';
 import type { Fighter, Referee, Verdict } from './referee';
 
 export const NEXTBOT_WEAPON = weaponIndex('nextbot');
-export const NEXTBOT_STATE = { leaving: 0, chasing: 1 } as const;
+export const NEXTBOT_STATE = { leaving: 0, chasing: 1, strolling: 2 } as const;
 /** x, y e z dos pés, de qual quadro saiu e o que está fazendo. */
 export type NextbotView = [x: number, y: number, z: number, poster: number, state: number];
 export const NEXTBOT_LENGTH = 5;
 
-const BODY = { height: 2.2, middle: 1.1, reach: 1.05 };
+export const NEXTBOT_BODY = { height: 2.2, middle: 1.1, reach: 1.05 };
+const BODY = NEXTBOT_BODY;
 const HEALTH = 600;
 /** Sai do quadro neste tempo, gritando. Dá pra correr. */
 const LEAVING = Math.round(1.3 * TICK_RATE);
