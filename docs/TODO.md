@@ -118,7 +118,7 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] 5.38 mapa gm_construção, com três imagens passeando (`src/combat/roamers.ts`). *falta:* jogar e sentir a velocidade delas e o volume do grito
 - [x] 5.39 mapas em destaque no menu
 - [x] 5.40 o jogo virou G.O.A.T, em https://goat-fps.vercel.app
-- [ ] apagar os endereços antigos da vercel e tirar eles de `supabase/functions/signup/index.ts`
+- [x] apagar os endereços antigos da vercel e tirar eles de `supabase/functions/signup/index.ts`
 - [ ] músicas novas, feitas pelo leopoldo
 - [ ] bots de kart dentro das salas, pra completar o grid
 - [ ] bots dentro das salas, se o grupo quiser completar time

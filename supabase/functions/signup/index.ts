@@ -3,9 +3,6 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 /** Cria a conta. É a única porta de cadastro: o banco recusa usuário que não passou por aqui. */
 const ORIGINS = [
   /^https:\/\/goat-fps(-[a-z0-9-]+-pxotitas)?\.vercel\.app$/,
-  // Endereços antigos: saem daqui junto com os domínios, senão quem pegar o nome herda a porta.
-  /^https:\/\/(shitty-(fps|cs)|cs-de-merda67)\.vercel\.app$/,
-  /^https:\/\/cs-do-claude(-[a-z0-9-]+-pxotitas)?\.vercel\.app$/,
   /^http:\/\/(localhost|127\.0\.0\.1):\d+$/,
 ];
 const NAME = /^[A-Za-z0-9_]{3,16}$/;
