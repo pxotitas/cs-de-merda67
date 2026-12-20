@@ -24,6 +24,9 @@ export const MAPS: readonly GameMap[] = [
   construcao, vizinhanca, favela, backrooms, vila, deserto, castelo, cidade, navio, praia, neve, cemiterio, biblioteca, estadio, labirinto, telhados, torres, rampas, pista,
 ];
 
+/** Os que aparecem grandes, no alto da lista. */
+export const FEATURED: ReadonlySet<string> = new Set(['construcao', 'vizinhanca', 'favela', 'backrooms']);
+
 /** Cada modo tem os seus mapas: kart só corre em pista, e o resto não passa nela. */
 export const mapsFor = (mode: string): readonly GameMap[] => (mode === 'kart' ? TRACKS : MAPS);
 

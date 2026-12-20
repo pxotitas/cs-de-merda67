@@ -1,6 +1,6 @@
 import type { Visibility } from '../account/gate';
 import { loadText, saveText } from '../browser/storage';
-import { mapsFor } from '../map';
+import { FEATURED, mapsFor } from '../map';
 import type { GameMap } from '../map/types';
 import { cleanRules, DEFAULT_RULES, type MatchMode, type MatchRules } from '../session/match';
 import { find } from './dom';
@@ -96,6 +96,7 @@ export class MatchForm {
 
   private mapTile(map: GameMap): HTMLLabelElement {
     const label = document.createElement('label');
+    label.classList.toggle('featured', FEATURED.has(map.id));
     const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'create-map', value: map.id });
     input.addEventListener('change', () => {
       this.map = map;
