@@ -60,11 +60,11 @@ export const POSTERS = [
   'sorriso_ronaldo',
   'bandeira_trans',
   'cachorro_chapeu',
-  'mercado',
-  'ovelha',
   'loopcinema',
+  'ovelha',
+  'dariacore',
   'salsicha_capa',
-  'borboleta',
+  'jolyne',
 ] as const;
 /** Só aparecem soltas, nos mapas com ronda. */
 export const ROAMER_PICTURES = ['gato_olhudo', 'cachorro_dino', 'boa_noite'] as const;
