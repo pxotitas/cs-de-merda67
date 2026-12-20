@@ -175,15 +175,7 @@
                 <input id="player-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" />
               </div>
               <button id="open-create" type="button" class="solid big">criar partida</button>
-              <div class="field join">
-                <label for="room-code">código da sala</label>
-                <input id="room-code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" />
-                <button id="join-room" type="submit" class="solid">entrar</button>
-              </div>
-              <div id="open-rooms" hidden>
-                <h4>salas abertas</h4>
-                <ul></ul>
-              </div>
+              <button id="open-join" type="button" class="solid big">entrar numa sala <small id="room-count" hidden></small></button>
             </form>
             <div id="room-in" hidden>
               <div class="code">
@@ -243,6 +235,38 @@
             <p id="create-status" role="status"></p>
           </div>
           <button id="create-submit" type="button" class="call">criar partida</button>
+        </footer>
+      </section>
+
+      <section id="join-page" class="page" aria-label="entrar numa sala" hidden>
+        <form id="code-form" class="panel">
+          <div>
+            <h2>te passaram um código?</h2>
+            <p>são 6 letras e números. colar o link do convite também serve.</p>
+          </div>
+          <div class="field join">
+            <label for="room-code">código da sala</label>
+            <input id="room-code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <button id="join-room" type="submit" class="call">entrar</button>
+          </div>
+        </form>
+        <div id="room-lists">
+          <div class="panel">
+            <h2>salas dos amigos</h2>
+            <ul id="friend-rooms" class="rooms"></ul>
+          </div>
+          <div class="panel">
+            <header>
+              <h2>salas públicas</h2>
+              <button id="refresh-rooms" type="button" class="quiet">procurar de novo</button>
+            </header>
+            <ul id="public-rooms" class="rooms"></ul>
+          </div>
+        </div>
+        <footer class="page-bar">
+          <button id="join-back" type="button" class="quiet">voltar</button>
+          <p id="join-status" role="status"></p>
+          <button id="join-create" type="button" class="solid">criar a minha</button>
         </footer>
       </section>
 

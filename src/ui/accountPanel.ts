@@ -16,7 +16,7 @@ const ADD_RESULTS: Record<AddFriendResult, string> = {
 };
 
 interface PanelEvents {
-  onRooms(rooms: readonly OpenRoom[]): void;
+  onRooms(rooms: readonly OpenRoom[], friends: readonly Friend[]): void;
   onJoin(code: string): void;
 }
 
@@ -115,12 +115,12 @@ export class AccountPanel {
     this.status.textContent = message;
   }
 
-  private async refresh(): Promise<void> {
+  async refresh(): Promise<void> {
     const client = await this.account.client();
     const [friends, rooms] = await Promise.all([client.listFriends(), client.listRooms()]).catch(() => [null, null]);
     if (!friends || !rooms || !this.account.name) return;
     await this.fetchShowcases(friends).catch(() => undefined);
-    this.events.onRooms(rooms);
+    this.events.onRooms(rooms, friends);
     this.list.replaceChildren(...friends.map((friend) => this.row(friend)));
     if (friends.length === 0) this.list.append(Object.assign(document.createElement('li'), { textContent: 'ninguém ainda. peça o nome de alguém do grupo.' }));
   }

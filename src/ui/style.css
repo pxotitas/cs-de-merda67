@@ -740,6 +740,179 @@ ul {
   }
 }
 
+/* entrar em sala */
+
+#join-page {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  width: min(1120px, 100%);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 24px 24px 0;
+}
+
+#code-form {
+  display: grid;
+  grid-template-columns: 1fr minmax(320px, 440px);
+  gap: 12px 32px;
+  align-items: end;
+  padding: 12px 20px 18px;
+}
+
+#code-form p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+#code-form .field {
+  gap: 6px 10px;
+}
+
+#code-form #room-code {
+  min-height: 56px;
+  font-size: 28px;
+  font-weight: 700;
+  text-align: center;
+}
+
+#join-room.waiting {
+  opacity: 0.6;
+}
+
+#room-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+#room-lists > div {
+  padding: 12px 16px 18px;
+}
+
+#room-lists header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rooms {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rooms .empty {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  min-height: 76px;
+  color: var(--muted);
+}
+
+.room-card {
+  display: grid;
+  grid-template-columns: 124px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 6px 12px 6px 6px;
+  background: var(--raised);
+  clip-path: var(--notch);
+}
+
+.room-card:hover {
+  background: var(--raised-hover);
+}
+
+.room-card img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.room-card div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.room-card .solid {
+  background: var(--ground);
+  color: var(--accent);
+}
+
+.room-card strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-card small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.room-card .with {
+  color: var(--accent);
+}
+
+.seats {
+  display: flex;
+  gap: 3px;
+}
+
+.seats i {
+  width: 9px;
+  height: 9px;
+  background: #120a09;
+}
+
+.seats .on {
+  background: var(--accent);
+}
+
+.page-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--ground);
+}
+
+.page-bar p {
+  flex: 1;
+  color: var(--accent);
+}
+
+#room-count {
+  display: block;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+@media (max-width: 1000px) {
+  #join-page {
+    padding: 12px 12px 0;
+  }
+
+  #code-form,
+  #room-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .room-card {
+    grid-template-columns: 92px 1fr auto;
+  }
+}
+
 /* arsenal */
 
 #arsenal {
@@ -1110,8 +1283,7 @@ input[type='password'] {
   background: #070404;
 }
 
-#friend-list li,
-#open-rooms li {
+#friend-list li {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1119,20 +1291,18 @@ input[type='password'] {
   border-bottom: 1px solid #2a1614;
 }
 
-#friend-list li > :first-child,
-#open-rooms li > :first-child {
+#friend-list li > :first-child {
   flex: 1;
   min-width: 0;
 }
 
-#friend-list small,
-#open-rooms small {
+#friend-list small {
   display: block;
   color: var(--muted);
   font-size: 14px;
 }
 
-:is(#friend-list, #open-rooms) button {
+#friend-list button {
   min-height: 36px;
   padding: 4px 12px;
 }
@@ -1312,11 +1482,6 @@ li:not(.won) .medal img {
 
 #account-status {
   color: var(--accent);
-}
-
-#open-rooms ul {
-  max-height: 136px;
-  overflow: auto;
 }
 
 #playing-as b {

@@ -20,6 +20,7 @@ import { fillCredits } from './ui/credits';
 import { bindEscape } from './ui/escapeKey';
 import { AccountPanel } from './ui/accountPanel';
 import { showFailure } from './ui/failure';
+import { JoinPage } from './ui/joinPage';
 import { KeysForm } from './ui/keysForm';
 import { bindMapPicker } from './ui/mapPicker';
 import { Menu } from './ui/menu';
@@ -85,21 +86,44 @@ async function start(): Promise<void> {
   find('#share').addEventListener('click', async () => menu.say(await shareLink()));
 
   const account = new Account();
+  const joining = new JoinPage();
   const panel = new RoomPanel({
     edit: () => menu.openPage('create'),
-    join: async (text, name) => {
-      await ready;
-      const code = cleanCode(text);
-      // Sem servidor de contas ainda dá pra entrar como visitante numa sala privada.
-      const ticket = account.name ? await (await account.client()).requestTicket(code).catch(() => null) : null;
-      if (ticket === 'denied') throw new Error('essa sala é só pra amigos de quem criou.');
-      await app!.joinRoom(code, name, ticket);
+    openJoin() {
+      menu.openPage('join-page');
+      joining.focus();
     },
     leave: () => app?.leaveRoom(),
     switchTeam: () => app?.switchTeam(),
     kick: (id) => app?.kick(id),
     copyInvite: shareLink,
   });
+  async function join(code: string): Promise<void> {
+    const name = panel.nameOrAsk();
+    if (!name) {
+      menu.openPage('play-page');
+      return;
+    }
+    joining.setBusy(true);
+    joining.say('entrando na sala');
+    try {
+      await ready;
+      // Sem servidor de contas ainda dá pra entrar como visitante numa sala privada.
+      const ticket = account.name ? await (await account.client()).requestTicket(code).catch(() => null) : null;
+      if (ticket === 'denied') throw new Error('essa sala é só pra amigos de quem criou.');
+      await app!.joinRoom(code, name, ticket);
+      joining.say('');
+      menu.openPage('play-page');
+    } catch (error) {
+      joining.say((error as Error).message);
+    }
+    joining.setBusy(false);
+  }
+  joining.onJoin = (code) => void join(code);
+  joining.onBack = () => menu.openPage('play-page');
+  joining.onAccount = () => menu.openPage('account');
+  joining.onRefresh = () => accountPanel.refresh();
+  find('#join-create').addEventListener('click', () => menu.openPage('create'));
   let inRoom = false;
   match.onBack = () => menu.openPage('play-page');
   match.onSubmit = async ({ map, rules, visibility }) => {
@@ -124,17 +148,22 @@ async function start(): Promise<void> {
   let markReady = () => {};
   const ready = new Promise<void>((resolve) => (markReady = resolve));
   const invited = cleanCode(roomFromLink());
-  if (invited) panel.invite(invited);
+  if (invited) {
+    joining.setCode(invited);
+    if (panel.hasName) menu.openPage('join-page');
+    else panel.askName();
+  }
 
   const accountPanel = new AccountPanel(account, {
-    onRooms: (rooms) => panel.setOpenRooms(rooms),
+    onRooms: (rooms, friends) => joining.setRooms(rooms, friends),
     onJoin(code) {
-      menu.openPage('play-page');
-      panel.join(code);
+      menu.openPage('join-page');
+      void join(code);
     },
   });
   account.onChange = () => {
     panel.setAccount(account.name);
+    joining.setAccount(account.name);
     match.setAccount(account.name);
     accountPanel.show();
     app?.reloadChoices();
@@ -173,7 +202,7 @@ async function start(): Promise<void> {
       toast.show(`conquista: ${name}`, about, TROPHY_MS);
       accountPanel.showTrophies();
     },
-    onProgress: (text) => panel.say(text),
+    onProgress: (text) => joining.say(text),
     onRoomEnd(reason) {
       panel.say(reason);
     },
