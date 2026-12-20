@@ -46,5 +46,5 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   one('largada', 'deu a largada', 'termine 5 corridas', 'races', 5, face(18)),
   one('podio', 'primeiro lugar', 'ganhe 5 corridas', 'podiums', 5, face(20)),
   one('time', 'carregou o time', 'ganhe 10 partidas', 'wins', 10, face(8)),
-  one('quadro', 'não era pra mexer no quadro', 'seja pego pela imagem', 'haunted', 1, face(3)),
+  one('quadro', 'não era pra mexer no quadro', 'seja pego por uma imagem no gm_construção', 'haunted', 1, face(3)),
 ];

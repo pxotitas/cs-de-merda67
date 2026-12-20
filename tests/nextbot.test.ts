@@ -4,6 +4,7 @@ import { Nextbot, NEXTBOT_STATE } from '../src/combat/nextbot';
 import { Referee, type Fighter } from '../src/combat/referee';
 import { MAPS } from '../src/map';
 import { backrooms } from '../src/map/backrooms';
+import { construcao } from '../src/map/construcao';
 import { faceOf, pickPosters, POSTER_SIZE } from '../src/map/posters';
 import type { GameMap } from '../src/map/types';
 import { createWorld } from '../src/map/world';
@@ -96,12 +97,12 @@ describe('nextbot', () => {
   });
 });
 
-it('na partida: um tiro de verdade no quadro solta ele', () => {
+it.each([[construcao, true], [backrooms, false]] as const)('na partida: um tiro de verdade no quadro só solta ele no gm_construção (%#)', (map, haunted) => {
   const quiet: SessionHooks = { onRespawn() {}, onStep() {}, onBlast() {}, onHurt() {}, onHit() {}, onKill() {}, onShot() {} };
   const local = { input: { ...IDLE_INPUT }, pitch: 0 };
-  const session = new HostSession(backrooms, SEED, { name: 'eu', character: 0 }, { read: () => local }, quiet, undefined, true);
+  const session = new HostSession(map, SEED, { name: 'eu', character: 0 }, { read: () => local }, quiet, undefined, true);
   session.enter();
-  const face = faceOf(pickPosters(backrooms, SEED)[0]);
+  const face = faceOf(pickPosters(map, SEED)[0]);
   const run = (ticks: number) => {
     for (let i = 0; i < ticks; i++) session.advance(TICK + 1e-9);
   };
@@ -114,5 +115,5 @@ it('na partida: um tiro de verdade no quadro solta ele', () => {
   expect(session.nextbot).toBeNull();
   local.input.fire = true;
   run(4);
-  expect(session.nextbot?.[3]).toBe(0);
+  expect(session.nextbot?.[3]).toBe(haunted ? 0 : undefined);
 });

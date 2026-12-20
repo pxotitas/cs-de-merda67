@@ -97,11 +97,12 @@ export interface MapPlan {
   posters?: Placement[];
   indoor?: boolean;
   buzzing?: boolean;
+  haunted?: boolean;
   patrol?: GameMap['patrol'];
 }
 
 /** Monta um mapa a partir da metade azul: espelha, cerca, e acha lugar pros quadros. */
-export function plan({ id, name, about, half: [x, z], ground, wall, blue, center = [], scenery = [], snacks, air, screen, posters = [], indoor, buzzing, patrol }: MapPlan): GameMap {
+export function plan({ id, name, about, half: [x, z], ground, wall, blue, center = [], scenery = [], snacks, air, screen, posters = [], indoor, buzzing, haunted, patrol }: MapPlan): GameMap {
   const telao: Piece = { kind: 'picture', size: [3, 2.8], image: 'baldi', frame: 0.18, ...(screen ?? { at: [-x + 0.12, 0.4, z - 5.5], turn: 3 }) };
   const pieces = [...bothHalves([...(wall ? perimeter(x, z, wall.height, wall.material) : []), telao, ...blue]), ...center];
   const solid = weaken(pieces, bothSnacks(snacks));
@@ -121,6 +122,7 @@ export function plan({ id, name, about, half: [x, z], ground, wall, blue, center
     atmosphere: air,
     indoor,
     buzzing,
+    haunted,
     patrol,
   };
 }

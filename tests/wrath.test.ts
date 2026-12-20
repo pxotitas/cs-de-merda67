@@ -1,12 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { History } from '../src/combat/history';
 import { Referee, type Fighter } from '../src/combat/referee';
 import { Wrath } from '../src/combat/wrath';
-import { findMap } from '../src/map';
+import { findMap, MAPS } from '../src/map';
 import { createWorld } from '../src/map/world';
 import { createCombat } from '../src/sim/combat';
-import { WRATH } from '../src/sim/config';
+import { TICK, WRATH } from '../src/sim/config';
 import { nightAt, skyBodyAt } from '../src/sim/daylight';
+import { IDLE_INPUT } from '../src/sim/types';
+import { HostSession } from '../src/session/hostSession';
+import type { SessionHooks } from '../src/session/session';
 import type { Ray } from '../src/sim/hitscan';
 import { DEFAULT_LOADOUT, weaponIndex } from '../src/sim/weapons';
 
@@ -53,4 +56,25 @@ describe('atirar no céu', () => {
     wrath.provoke(3, RIFLE, [toward(0, DAY)], 0);
     expect(wrath.view).toBeNull();
   });
+});
+
+it('só o gm_construção tem quadro e céu que revidam', () => {
+  expect(MAPS.filter(({ haunted }) => haunted).map(({ id }) => id)).toEqual(['construcao']);
+});
+
+it.each([['construcao', true], ['vila', false]] as const)('na partida: tiro no sol em %s', (id, haunted) => {
+  vi.useFakeTimers({ now: DAY });
+  const at = skyBodyAt(0, nightAt(DAY));
+  const local = { input: { ...IDLE_INPUT, yaw: Math.atan2(-at.x, -at.z) }, pitch: Math.asin(at.y) };
+  const quiet: SessionHooks = { onRespawn() {}, onStep() {}, onBlast() {}, onHurt() {}, onHit() {}, onKill() {}, onShot() {} };
+  const session = new HostSession({ ...findMap(id), pieces: [] }, 1, { name: 'eu', character: 0 }, { read: () => local }, quiet, undefined, true);
+  session.enter();
+  const run = (ticks: number) => {
+    for (let i = 0; i < ticks; i++) session.advance(TICK + 1e-9);
+  };
+  run(60);
+  local.input.fire = true;
+  run(4);
+  expect(session.loose.wrath !== null).toBe(haunted);
+  vi.useRealTimers();
 });

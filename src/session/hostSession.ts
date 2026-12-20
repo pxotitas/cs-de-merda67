@@ -634,7 +634,7 @@ export class HostSession implements Session {
   private resolve(shooter: Seat, shot: Shot): void {
     shooter.shieldUntil = 0;
     const self = this.fighterOf(shooter);
-    this.wrath.provoke(self.id, shot.weapon, shot.rays, this.tickCount);
+    if (this.map.haunted) this.wrath.provoke(self.id, shot.weapon, shot.rays, this.tickCount);
     if (WEAPONS[shot.weapon].projectile) {
       this.arena.launch(self, shot, this.tickCount);
       this.show({ shooter: self.id, weapon: shot.weapon, ends: [] });
@@ -648,7 +648,7 @@ export class HostSession implements Session {
       const limit = surface === 'air' ? range : Math.hypot(x - ray.x, y - ray.y, z - ray.z);
       this.fry(this.fish.shoot(ray, limit, this.tickCount));
       const damage = damageOf(shot, 'chest', 0);
-      const vanished = this.roamers.shoot(ray, limit, damage, self.id, this.tickCount) ?? (shooter.brain ? null : this.hunter.shoot(ray, limit, damage, self.id, this.tickCount));
+      const vanished = this.roamers.shoot(ray, limit, damage, self.id, this.tickCount) ?? (shooter.brain || !this.map.haunted ? null : this.hunter.shoot(ray, limit, damage, self.id, this.tickCount));
       if (vanished) this.arena.announce(vanished, SHREDS, this.tickCount);
     });
     if (slot !== MELEE) this.fish.scare(shooter.state!, this.tickCount);
