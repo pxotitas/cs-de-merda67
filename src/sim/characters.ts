@@ -3,6 +3,8 @@ export const CHARACTERS = [
   'ovelha roxa', 'ovelha soldado', 'ovelha emo', 'meio ovelha, meio robô', 'carneiro brabo', 'bode velho', 'cabrito', 'bode executivo', 'íbex ninja',
   'bééphomet', 'cabrito jogador', 'ovelha de natal', 'cordeiro crente', 'ovelha da hélice', 'méénor', 'ovelha cozinheira', 'bode pirata',
   'ovelha astronauta', 'carneiro viking', 'bode cangaceiro', 'ovelha dj', 'ovelha de pijama', 'bode mago', 'ovelha dourada',
+  'leopoldo', 'ovelha abelha', 'bode vampiro', 'cabrito dinossauro', 'ovelha unicórnio', 'bode esqueleto', 'ovelha palhaça', 'bode samurai', 'ovelha girassol',
+  'cabrito mergulhador', 'carneiro vulcão', 'ovelha fantasma',
 ] as const;
 
 export function cleanCharacter(value: unknown): number {
