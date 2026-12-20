@@ -1,13 +1,17 @@
 # carros e kart
 
-os dois usam a mesma direção, em `src/sim/drive.ts`. quem dirige continua sendo um jogador normal: a posição do carro é a da pessoa, então a previsão do convidado e a conferência do host funcionam como no resto do jogo.
+os dois usam a mesma física, em `src/sim/wheels.ts`. quem dirige continua sendo um jogador normal, então a previsão do convidado e a conferência do host funcionam como no resto do jogo.
 
 ## carros dos mapas
 
-- toda peça `car` que não segura nada em cima dá pra dirigir. tecla de usar entra e sai, pular é o freio de mão.
-- `src/combat/garage.ts` (só no host) cuida de quem dirige, de atropelar e de levar o carro de volta pra vaga.
-- amigo atropelado voa, mas não perde vida. vaso, caixote e cadeira quebram na hora.
-- velocidade, curva e freio: `CAR_HANDLING`, em `src/sim/driveConfig.ts`.
+toda peça `car` é um carro de verdade, com quatro lugares. o primeiro a entrar dirige, e os outros vão de carona.
+
+- `src/sim/cabin.ts` tem as medidas de dentro de cada modelo e faz a conta entre o meio do carro e o banco. a posição de quem está dentro é a da pessoa, e não a do carro.
+- `src/sim/carRide.ts` cuida de entrar, dirigir, ir de carona e sair. `wheels.ts` é a física que carro e kart dividem.
+- atirar ou mirar põe o corpo pra fora da janela (`out`, em ticks). só sai tiro depois de `LEAN.ticks`.
+- `src/sim/carHull.ts` acha onde a bala bateu: pneu, vidro, motor ou lata. o estrago vira bits em `Car.damage`. um pneu furado deixa lento e puxa pro lado, e dois param o carro. vidro segura um tiro e depois deixa passar. motor quebrado para tudo e solta fumaça.
+- `src/combat/garage.ts` (só no host) conta o estrago, atropela, leva os caronas junto e devolve o carro inteiro pra vaga quando ele fica largado. pro tiro valer onde o atirador via, ele volta os carros no tempo junto com as pessoas.
+- `src/render/carModel.ts` separa o vidro do modelo do Kenney, forra a lata por dentro e põe bancos. os números do carro ficam em `driveConfig.ts`.
 
 ## modo kart
 

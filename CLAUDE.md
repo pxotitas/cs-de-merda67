@@ -34,7 +34,8 @@ src/sim/        regras do jogo: movimento, surf, armas, recuo e acerto
 src/combat/     só no host: dano, volta no tempo, projéteis, explosões, o que quebra, drops, bombona, bandeiras e peixes
 src/bots/       quem joga contra você sozinho: visão, decisão, mira e caminho (leia docs/BOTS.md)
 src/kart/       modo kart: pistas, corrida, itens e bots que pilotam (leia docs/KART.md)
-src/account/    conta, amigos, opções sincronizadas e quem entra na sala
+src/achievements/ conquistas: lista, contagem e progresso salvo
+src/account/    conta, foto, amigos, opções sincronizadas e quem entra na sala
 src/pieces/     um arquivo por tipo de peça do mapa (colliders + visual)
 src/map/        um arquivo por mapa, lista em index.ts e barreira em world.ts
 src/render/     three.js: cena, céu, materiais, câmera, armas, bichos, explosões e telão
@@ -92,10 +93,11 @@ public/         texturas e sons
 
 - o ctrl liga a corrida com um toque. não use ctrl **segurado** pra nada: ctrl+W fecha a aba. `navigator.keyboard.lock()` só com `['Escape']`: com outra tecla, no wayland, ele corta volume, brilho e atalhos do sistema.
 - mudou mensagem de rede, mapa ou física? aumente `PROTOCOL_VERSION` em `src/net/protocol.ts`.
-- a lista `WEAPONS` viaja pela rede pela posição: arma nova entra no fim, e precisa de modelo em `src/render/weaponModels.ts` ou `oddModels.ts`. bicho novo também entra no fim, em `CHARACTERS`, com o modelo em `src/render/flock.ts`.
+- a lista `WEAPONS` viaja pela rede pela posição: arma nova entra no fim, e precisa de modelo em `src/render/arms/` (as antigas ficam em `weaponModels.ts` e `oddModels.ts`). arma em par usa `offHand`. bicho novo também entra no fim, em `CHARACTERS`, com o modelo em `src/render/costumes.ts`.
 - recuo e espalhamento saem de `stepCombat`, igual no host e no cliente. nunca use `Math.random()` ali, senão o rastro mostra um tiro e o host julga outro.
 - pra saber se a pessoa está jogando use `controls.playing`, nunca `pointerLockElement`: no toque não existe trava de mouse. botão novo de toque entra em `src/input/touchLayout.ts`.
 - `traceWorld` usa o desenho do mapa, e `stepPlayer` usa as caixas. campo novo no snapshot precisa entrar em `FIELDS`, em `src/net/codec.ts`.
+- raio que sai de dentro de um carro passa `car` pra `traceWorld`, senão bate na própria lataria. olhar passa `sight`, pra enxergar pelo vidro.
 - tecla nova de jogo entra em `src/input/bindings.ts`, nunca com código fixo em outro lugar.
 - modelo sem textura usa o material `palette`: cor com nome em `src/render/palette.ts`, modelo pronto em `src/pieces/kit.json` e `kitMesh.json`. o kit não se edita à mão, sai de `scripts/build_kit.py`. a paleta cabe 256 cores.
 - o banco muda por arquivo novo em `supabase/migrations/`. toda tabela nova precisa de RLS.

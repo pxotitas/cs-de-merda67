@@ -92,12 +92,22 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [ ] servidor intermediário (TURN) no brasil. quem não conecta direto passa pelos eua ou europa. precisa de conta num serviço e de uma função no supabase que entregue a senha temporária
 - [x] 5.13 bots que patrulham, atacam, cercam, se escondem e se curam, em quatro níveis. *falta:* acertar a dificuldade jogando
 - [x] 5.14 quem volta no meio da partida nasce num de uns 28 cantos do mapa, longe e fora da vista de inimigo (`src/map/hideouts.ts`). *falta:* jogar e ver se algum canto é ruim
-- [x] 5.15 carro da favela e da cidade dá pra dirigir: atropela, quebra o que quebra e volta pra vaga se largarem longe (`src/sim/drive.ts` e `src/combat/garage.ts`). *falta:* sentir o peso dele jogando, e carona
+- [x] 5.15 carro da favela e da cidade dá pra dirigir: atropela, quebra o que quebra e volta pra vaga se largarem longe (`src/sim/carRide.ts` e `src/combat/garage.ts`). *falta:* sentir o peso dele jogando
 - [x] 5.16 mapas `pista` (autódromo com oito carros) e `backrooms`
 - [x] 5.17 modo kart: dez pistas, sete itens, derrapagem com turbo, HUD próprio e sete bots pra quem corre sozinho (leia `docs/KART.md`). *falta:* sentir a direção, a força dos itens e testar no celular
 - [x] 5.18 kart mais macio: volante gradual, câmera que chega atrasada na curva, traseira que solta sozinha e muro que não gruda. pistas com o dobro do tamanho e velocidade 1,5x. *falta:* sentir jogando
 - [x] 5.19 nextbot: atirar num quadro solta a imagem, que persegue todo mundo por uns 30 segundos (`src/combat/nextbot.ts`). *falta:* ver se a velocidade tá justa
 - [x] 5.20 efeitos sonoros novos no jogo todo, uma música por mapa e silêncio da partida no menu inicial. *falta:* ouvir tudo com calma e acertar volumes, que foram igualados por conta, não por ouvido
+- [x] 5.21 51 armas novas, com plasma. os dados ficam em `src/sim/moreWeapons.ts` e os modelos em `src/render/arms/`. *falta:* sentir o equilíbrio jogando
+- [x] 5.22 ordem das armas na barra, escolhida no arsenal (`src/input/hotbar.ts`)
+- [x] 5.23 15 personagens novos (`src/render/costumes.ts`)
+- [x] 5.24 armas em par alternam as mãos
+- [x] 5.25 dez mapas com o dobro do tamanho e o `vizinhanca` novo. *falta:* jogar e ver se sobrou canto vazio ou longe demais
+- [x] 5.26 carro com gente dentro, carona, tiro pela janela, pneu, vidro e motor que quebram (leia `docs/KART.md`). *falta:* testar com quatro pessoas e internet ruim
+- [x] 5.27 cone, orelhão, poste e outros são derrubados. *falta:* fio de um poste que sobra no ar quando o vizinho cai
+- [x] 5.28 morte com quatro quedas diferentes, alma subindo e câmera de fora (`src/render/deathPose.ts`)
+- [x] 5.29 passo diferente por piso, e pulo, queda, recarga e troca de arma dos outros (`src/footsteps.ts`). *falta:* acertar os volumes de ouvido
+- [x] 5.30 conquistas e foto no perfil (`src/achievements/`, `src/account/photo.ts`). *falta:* testar com conta de verdade na versão publicada
 - [ ] bots de kart dentro das salas, pra completar o grid
 - [ ] bots dentro das salas, se o grupo quiser completar time
 - [x] entrar na sala tenta três vezes, usa o intermediário também por tcp e diz o motivo quando não dá (`src/net/dial.ts`). *falta:* testar com quem não conseguia entrar

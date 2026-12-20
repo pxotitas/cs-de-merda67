@@ -27,6 +27,7 @@
 | labirinto | `labirinto.ts` | cerca viva gerada com semente fixa |
 | telhados | `telhados.ts` | prédios ligados por tábuas, sobre o vazio |
 | torres | `torres.ts` | pilares no vazio, feito pra rojão e mola |
+| pátio da vizinhança | `vizinhanca.ts` | dois pátios de casas coladas, varal, tanque e poço. desenho nosso, sem nada de programa nenhum |
 
 tema: peça, comida e enfeite combinam com o lugar. orelhão, boteco, caixa d'água, coxinha e guaraná ficam na favela.
 
@@ -47,6 +48,10 @@ os mapas menores usam `plan`, de `src/map/build.ts`, que já faz o muro, o telã
 4. `indoor: true` em lugar fechado, pra noite não apagar a luz. use `boost` no ar pra clarear.
 5. escolha duas ou três comidas do tema, de `MEALS` e `BITES` em `src/sim/snacks.ts`.
 6. registre em `src/map/index.ts` e salve em `public/maps` a arte do menu (`<id>.webp`, 1280×720) e a miniatura (`<id>-mini.webp`, 320×180).
+
+### crescer um mapa
+
+dez mapas têm um bairro novo de cada lado: `outskirts`, em `src/map/lots/`, enche duas faixas com quarteirões de 11 m. cada quarteirão (`Lot`) é uma função que recebe o centro e devolve as peças, e tem que deixar 1 m de rua em volta. os temas ficam em `urban.ts`, `country.ts`, `shore.ts` e `library.ts`. mudou o tamanho? refaça também os cantos de renascer.
 
 medidas úteis:
 
@@ -86,6 +91,8 @@ o telão toca `public/video/baldi.mp4`, sem som e só durante o jogo.
 o que quebra está em `src/map/breaks.ts`, com a vida e o material (que decide o barulho e a cor dos cacos): barril, caixote, vidro, vaso, cadeira, mesa, banco, boneco de neve, abóbora, presente e privada. essas peças ficam fora da malha do mapa e são desenhadas por `src/render/arenaMeshes.ts`.
 
 caixa (`crate`) de até 1,25 m vira caixote sozinha em `src/map/fragile.ts`, menos a que segura outra coisa. mesa, banco e vaso que seguram alguma coisa ou comida em cima também ficam firmes (`steady`), senão ela sobraria no ar. janela de casa já vem com vidro, e o vidro nunca fica firme: a parede de cima é da casa e se aguenta sozinha, então qualquer tiro quebra.
+
+poste, orelhão, lampião, guarda-sol, mastro, lápide, cone, barreira e boia não quebram com tiro: batida e explosão derrubam (`knock`, no mesmo arquivo). `tomba` cai em volta do pé e `voa` sai rolando. quem desenha a queda é `src/render/fallen.ts`.
 
 pra uma peça nova servir de assento, põe a altura e o lugar do quadril dela em `SEATS`, em `src/map/sitting.ts`. a frente da peça sem giro é o norte.
 
