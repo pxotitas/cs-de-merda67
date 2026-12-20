@@ -8,7 +8,7 @@ export interface MapPicker {
 }
 
 /** Faixa de mapas do início. Escolher um troca também a imagem de fundo. */
-export function bindMapPicker(maps: readonly GameMap[], featured: ReadonlySet<string>, selected: GameMap, onPick: (map: GameMap) => void): MapPicker {
+export function bindMapPicker(maps: readonly GameMap[], selected: GameMap, onPick: (map: GameMap) => void): MapPicker {
   const list = find<HTMLFieldSetElement>('#maps');
   const art = find<HTMLElement>('#art');
   const show = (map: GameMap) => {
@@ -28,7 +28,6 @@ export function bindMapPicker(maps: readonly GameMap[], featured: ReadonlySet<st
     art.append(scene);
 
     const label = document.createElement('label');
-    label.classList.toggle('featured', featured.has(map.id));
     const input = Object.assign(document.createElement('input'), {
       type: 'radio',
       name: 'map',

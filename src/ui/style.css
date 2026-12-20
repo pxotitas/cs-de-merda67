@@ -351,23 +351,6 @@ select:hover {
   line-height: 1.2;
 }
 
-#maps .featured {
-  grid-column: span 2;
-}
-
-#maps .featured img {
-  aspect-ratio: 5 / 2;
-}
-
-#maps .featured strong {
-  font-size: 19px;
-  color: var(--accent);
-}
-
-#maps .featured:has(:checked) strong {
-  color: inherit;
-}
-
 #maps h3 {
   grid-column: 1 / -1;
   margin: 10px 0 0;
