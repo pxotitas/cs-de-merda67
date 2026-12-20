@@ -50,6 +50,8 @@ export interface GameMap {
   indoor?: boolean;
   /** As lâmpadas zumbem. */
   buzzing?: boolean;
+  /** Pontos por onde passeiam as imagens de ROAMER_PICTURES: x e z. Elas andam em linha reta entre os que se enxergam. */
+  patrol?: readonly (readonly [x: number, z: number])[];
   /** Pista do modo kart. Nela, o chão é o traçado, e não as caixas. */
   track?: TrackPlan;
 }

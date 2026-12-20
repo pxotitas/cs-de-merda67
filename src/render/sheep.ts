@@ -1,7 +1,9 @@
 import type { Bone } from './bones';
+import { ELBOW } from './body';
 import { flat, hide, plate, ring, square, tuft } from './furry';
 import type { Color } from './palette';
-import { both, type Prop, type Vec } from './prop';
+import { THIGH as KNEE } from './gait';
+import { both, loosen, type Prop, type Vec } from './prop';
 
 /** Em metros, a partir do quadril. */
 export const BODY_WOOL: readonly [x: number, y: number, z: number, size: number][] = [
@@ -43,12 +45,14 @@ export const eye = (s: number, lids: Lids = 'tédio'): Prop[] => [
   flat('head', 'branco', square(s * 0.11, 0.272, -0.302, 0.058, lids === 'nenhuma' ? 0.066 : 0.05)),
   flat('head', 'preto', square(s * 0.1, 0.262, -0.312, lids === 'nenhuma' ? 0.034 : 0.025, lids === 'nenhuma' ? 0.048 : 0.04)),
   ...(lids === 'nenhuma' ? [] : [eyelid(s, lids)]),
+  // Fechada só na piscada: o resto do tempo a altura dela é zero.
+  ...loosen('lids', [0, 0.335, 0], [hide('head', 'focinho', plate([[s * 0.04, 0.335, -0.324], [s * 0.178, 0.335, -0.318], [s * 0.044, 0.212, -0.336], [s * 0.172, 0.212, -0.326]], 0.02))]),
 ];
 
-export const ear = (s: number): Prop[] => [
+export const ear = (s: number): Prop[] => loosen(s < 0 ? 'earLeft' : 'earRight', [s * 0.15, 0.29, -0.03], [
   hide('head', 'pelo', [[s * 0.14, 0.34, -0.05], [s * 0.14, 0.24, -0.05], [s * 0.15, 0.29, 0.01], [s * 0.3, 0.31, -0.07], [s * 0.42, 0.22, -0.07], [s * 0.47, 0.14, -0.05], [s * 0.31, 0.17, -0.06], [s * 0.3, 0.25, 0]]),
   flat('head', 'lilás', plate([[s * 0.2, 0.275, -0.075], [s * 0.2, 0.245, -0.075], [s * 0.3, 0.28, -0.092], [s * 0.31, 0.2, -0.085], [s * 0.41, 0.19, -0.085]], 0.02)),
-];
+]);
 
 /** Cabeça sem olho, orelha nem lã. */
 export const skull = (): Prop[] => [
@@ -67,8 +71,6 @@ const dressed = (bone: Bone, color: Color | undefined, points: readonly Vec[]) =
 
 const HOOF = 0.15;
 const LEG = 0.667;
-/** Do quadril ao joelho. A canela tem a origem no joelho. */
-export const KNEE = 0.32;
 
 /** color: calça ou metal no lugar do pelo. */
 export const leg = (side: 'Left' | 'Right', x: number, color?: Color): Prop[] => {
@@ -85,11 +87,18 @@ export const leg = (side: 'Left' | 'Right', x: number, color?: Color): Prop[] =>
 /** O ombro fica por fora da lã e o casco termina no meio, onde está a arma. */
 const SHOULDER_OUT = 0.07;
 
-export const arm = (bone: Bone, side: number, color?: Color): Prop[] => [
-  dressed(bone, color, [...ring(5, 0.05, 0.05, side * SHOULDER_OUT * 0.6), ...ring(5, -0.08, 0.105, side * SHOULDER_OUT), ...ring(5, -0.56, 0.07)]),
-  flat(bone, 'grafite', [...ring(5, -0.54, 0.085), ...ring(5, -0.69, 0.075)]),
-  { ...flat(bone, 'branco', [...ring(5, -0.12, 0.118, side * SHOULDER_OUT * 0.92), ...ring(5, -0.23, 0.11, side * SHOULDER_OUT * 0.7)]), team: true },
-];
+/** A partir do cotovelo, que é a origem do antebraço. */
+const down = (y: number) => y + ELBOW;
+
+export const arm = (bone: 'armLeft' | 'armRight', side: number, color?: Color): Prop[] => {
+  const fore = bone === 'armLeft' ? 'foreLeft' : 'foreRight';
+  return [
+    dressed(bone, color, [...ring(5, 0.05, 0.05, side * SHOULDER_OUT * 0.6), ...ring(5, -0.08, 0.105, side * SHOULDER_OUT), ...ring(5, -ELBOW, 0.085, side * SHOULDER_OUT * 0.2), ...ring(5, -ELBOW - 0.05, 0.05)]),
+    dressed(fore, color, [...ring(5, down(-ELBOW + 0.05), 0.05), ...ring(5, 0, 0.086), ...ring(5, down(-0.56), 0.07)]),
+    flat(fore, 'grafite', [...ring(5, down(-0.54), 0.085), ...ring(5, down(-0.69), 0.075)]),
+    { ...flat(bone, 'branco', [...ring(5, -0.12, 0.118, side * SHOULDER_OUT * 0.92), ...ring(5, -0.23, 0.11, side * SHOULDER_OUT * 0.7)]), team: true },
+  ];
+};
 
 /** Lenço na cor do time, com a ponta nas costas pra dar pra ver de trás. */
 export const bandana = (): Prop[] => [

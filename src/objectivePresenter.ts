@@ -33,7 +33,7 @@ export class ObjectivePresenter {
   update({ map, bomb, flags, selfId, members }: Session, team: Team, placeOf: (id: number) => Holder | null, dt: number): void {
     this.stage.flags.update(flags, selfId, placeOf);
     this.updateBomb(map, bomb, selfId, placeOf, dt);
-    const message = bomb ? describeBomb(bomb, selfId, team, members, this.onSite(map, bomb, placeOf(selfId))) : flags ? describeFlags(flags, selfId, team, members) : null;
+    const message = bomb ? describeBomb(bomb, selfId, team, members, this.onSite(map, bomb, placeOf(selfId)), sitesOf(map)) : flags ? describeFlags(flags, selfId, team, members) : null;
     this.hud.show(message, bomb && bomb[7] !== NOBODY ? bomb[8] : null);
     this.cheer(flags, team);
   }
@@ -74,15 +74,15 @@ export class ObjectivePresenter {
 
   private onSite(map: GameMap, view: BombView | null, self: Holder | null): boolean {
     if (!view || !self) return false;
-    return sitesOf(map, view[5] === 0 ? 'blue' : 'red').some((site) => Math.hypot(site.x - self.x, site.z - self.z) < BOMB.siteRadius && Math.abs(site.y - self.y) < 1);
+    return sitesOf(map).some((site) => Math.hypot(site.x - self.x, site.z - self.z) < BOMB.siteRadius && Math.abs(site.y - self.y) < 1);
   }
 
   /** No radar: as bandeiras, ou os lugares de plantar e a bombona quando dá pra saber onde ela está. */
   marks({ map, bomb: view, flags }: Session): Mark[] {
     if (flags) return readFlags(flags).map(({ x, z, team }): Mark => ({ x, z, kind: `flag ${team}` }));
     if (!view) return [];
-    const [state, x, , z, , attackers] = view;
+    const [state, x, , z] = view;
     const loose = state === BOMB_STATE.loose || state === BOMB_STATE.armed;
-    return [...sitesOf(map, attackers === 0 ? 'blue' : 'red').map((site): Mark => ({ x: site.x, z: site.z, kind: 'site' })), ...(loose ? [{ x, z, kind: 'bomb' } as const] : [])];
+    return [...sitesOf(map).map((site): Mark => ({ x: site.x, z: site.z, kind: 'site', letter: site.letter })), ...(loose ? [{ x, z, kind: 'bomb' } as const] : [])];
   }
 }

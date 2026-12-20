@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { BONES } from '../src/render/bones';
-import { BODY, characterGeometry } from '../src/render/characterModel';
-import { FLOCK_LOOKS } from '../src/render/flock';
-import { KNEE } from '../src/render/sheep';
+import { BODY_BONES } from '../src/render/bones';
+import { BODY } from '../src/render/body';
+import { characterGeometry } from '../src/render/characterModel';
+import { FLOCK_LOOKS } from '../src/render/characterLooks';
+import { THIGH as KNEE } from '../src/render/gait';
 import { CHARACTERS } from '../src/sim/characters';
 import { PLAYER } from '../src/sim/config';
 
-const MOST_TRIANGLES = 1200;
+/** Dez destes na tela somam menos que uma casa do mapa. */
+const MOST_TRIANGLES = 1500;
 
 it('todo bicho da lista tem modelo, na mesma ordem', () => {
   expect(Object.keys(FLOCK_LOOKS)).toEqual([...CHARACTERS]);
@@ -23,7 +25,7 @@ describe.each(CHARACTERS)('%s', (name) => {
   });
 
   it('tem todos os ossos, pra andar e mirar', () => {
-    expect(new Set(props.map(({ bone }) => bone))).toEqual(new Set(BONES));
+    expect([...new Set(props.map(({ bone }) => bone))]).toEqual(expect.arrayContaining([...BODY_BONES]));
   });
 
   it('pisa no chão e cobre a altura do lugar de acertar', () => {

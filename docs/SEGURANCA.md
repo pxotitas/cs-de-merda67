@@ -2,7 +2,7 @@
 
 ## o que a gente guarda
 
-nome, senha embaralhada pelo supabase (a gente nunca vê), opções do jogo, amizades e salas abertas. não pedimos e-mail nem nada pessoal.
+nome, senha embaralhada pelo supabase (a gente nunca vê), opções do jogo, amizades, salas abertas, conquistas e, se a pessoa quiser, uma foto de perfil de 128 px. não pedimos e-mail nem nada pessoal.
 
 ## contas
 
@@ -10,6 +10,7 @@ nome, senha embaralhada pelo supabase (a gente nunca vê), opções do jogo, ami
 |---|---|
 | cada pessoa só lê e muda o que é dela (RLS em todas as tabelas) | `supabase/migrations/` |
 | só dá pra se cadastrar pela função `signup`, que confere origem, nome, tamanho da senha e limite por IP. o banco só aceita o usuário que ela anunciou no último minuto | `supabase/functions/signup/`, `0003_fix_signup_guard.sql` |
+| foto e conquistas: só a própria pessoa muda, e só amigo aceito vê. o banco recusa o que não for imagem embutida e pequena, e o jogo confere de novo antes de mostrar | `0004_showcases.sql`, `src/account/photo.ts` |
 | adicionar amigo e pedir bilhete têm limite de tentativas | `limit_rate`, na migração 0001 |
 | trocar a senha e apagar a conta pedem a senha atual | `src/account/client.ts` |
 | apagar a conta apaga tudo dela | `on delete cascade` |

@@ -7,15 +7,17 @@ import { FLAGS_LENGTH, type FlagsView } from '../combat/flags';
 import { NEXTBOT_LENGTH, type NextbotView } from '../combat/nextbot';
 import { DROPS } from '../combat/drops';
 import { FISH, PET_LENGTH, type PackedPet } from '../combat/pets';
+import { DEALS, SHOP_SELF_LENGTH, type Deal, type ShopView } from '../session/casual';
 import { MATCH_LENGTH, type MatchView } from '../session/match';
 import { WRATH_LENGTH, type WrathView } from '../combat/wrath';
+import { ROAMER_PICTURES } from '../render/materials';
 import { isRaceView, type RaceView } from '../kart/raceView';
 import { SKY_BODIES } from '../sim/daylight';
 import { cleanCharacter } from '../sim/characters';
 import { SLOTS, WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 26;
+export const PROTOCOL_VERSION = 31;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 /** Até esta quantidade de convidados, o host manda o estado a cada tick. Com mais gente, a cada dois, pra não encher a internet dele. */
@@ -44,7 +46,7 @@ export interface Command {
 }
 
 export type Hello = { type: 'hello'; version: number; name: string; character: number; ticket: string | null };
-export type ClientEvent = Hello | { type: 'team' } | { type: 'loadout'; loadout: Loadout } | { type: 'character'; character: number } | { type: 'chat'; text: string; team: boolean };
+export type ClientEvent = Hello | { type: 'team' } | { type: 'loadout'; loadout: Loadout } | { type: 'character'; character: number } | { type: 'chat'; text: string; team: boolean } | { type: 'trade'; deal: Deal; item: number };
 export type HostEvent =
   | ({ type: 'kill' } & KillEvent)
   | { type: 'welcome'; id: number; epoch: number; map: string; seed: number; members: Member[] }
@@ -55,12 +57,14 @@ export type HostEvent =
 
 /** seq, teclas, yaw, pitch */
 type PackedCommand = [number, number, number, number];
-/** x, y, z, vx, vy, vz, flags, ticks no chão, fôlego, carro, rumo, derrapagem, turbo, invencível, rodando */
-type PackedState = [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
-/** id, x, y, z, yaw, pitch, flags, arma na mão, rumo do carro, marcha (gear.ts) */
-export type PackedOther = [number, number, number, number, number, number, number, number, number, number];
-/** Só os carros fora da vaga: qual, x, y, z, rumo e quem dirige mais um. */
-export type PackedCar = [index: number, x: number, y: number, z: number, yaw: number, driver: number];
+/** x, y, z, vx, vy, vz, flags, ticks no chão, fôlego, carro, rumo, derrapagem, turbo, invencível, rodando, banco, ticks pra fora da janela */
+type PackedState = [number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number, number];
+/** id, x, y, z, yaw, pitch, flags, arma na mão, rumo do carro, marcha (gear.ts), quanto do corpo tá pra fora da janela */
+export type PackedOther = [number, number, number, number, number, number, number, number, number, number, number];
+/** Só os carros fora da vaga ou estragados: qual, x, y, z, rumo, quem dirige mais um, bancos ocupados e o que quebrou. */
+export type PackedCar = [index: number, x: number, y: number, z: number, yaw: number, driver: number, taken: number, damage: number];
+/** Peça derrubada: qual (a posição em broken), pra que lado foi e com que força. */
+export type Knock = [piece: number, way: number, force: number];
 /** atirador, arma e depois x, y, z, superfície de cada projétil */
 type PackedShot = number[];
 
@@ -96,11 +100,17 @@ export interface Snapshot {
   blasts: Placed[];
   /** O que está quebrado, pela posição na lista do mapa. */
   broken: number[];
+  /** Do que tá em broken, o que não sumiu: foi derrubado. */
+  knocks: Knock[];
   /** id, tipo, x, y, z do que caiu no chão. */
   drops: Placed[];
   match: MatchView | null;
   wrath: WrathView | null;
   bomb: BombView | null;
+  /** Dinheiro e loja do casual. */
+  shop: ShopView | null;
+  /** id, arma, x, y, z do que foi largado no chão. */
+  guns: Placed[];
   flags: FlagsView | null;
   pets: PackedPet[];
   cars: PackedCar[];
@@ -108,6 +118,7 @@ export interface Snapshot {
   race: RaceView | null;
   /** Só nos backrooms. */
   nextbot: NextbotView | null;
+  strollers: NextbotView[];
 }
 
 /** id, tipo e posição. */
@@ -185,16 +196,16 @@ export function unpackFlags(flags: number): { grounded: boolean; crouched: boole
 }
 
 function packState(p: PlayerState): PackedState {
-  return [p.x, p.y, p.z, p.vx, p.vy, p.vz, packFlags(p) | (p.winded ? WINDED : 0), p.groundTicks, p.stamina, p.ride, p.heading, p.wheel, p.drift, p.boost, p.star, p.spin];
+  return [p.x, p.y, p.z, p.vx, p.vy, p.vz, packFlags(p) | (p.winded ? WINDED : 0), p.groundTicks, p.stamina, p.ride, p.heading, p.wheel, p.drift, p.boost, p.star, p.spin, p.seat, p.out];
 }
 
-function unpackState([x, y, z, vx, vy, vz, flags, groundTicks, stamina, ride, heading, wheel, drift, boost, star, spin]: PackedState): PlayerState {
+function unpackState([x, y, z, vx, vy, vz, flags, groundTicks, stamina, ride, heading, wheel, drift, boost, star, spin, seat, out]: PackedState): PlayerState {
   const { grounded, crouched, sitting } = unpackFlags(flags);
-  return { x, y, z, vx, vy, vz, grounded, crouched, winded: (flags & WINDED) > 0, groundTicks, stamina, sitting, usedLast: (flags & USED) > 0, ride, heading, wheel, drift, boost, star, spin };
+  return { x, y, z, vx, vy, vz, grounded, crouched, winded: (flags & WINDED) > 0, groundTicks, stamina, sitting, usedLast: (flags & USED) > 0, ride, heading, wheel, drift, boost, star, spin, seat, out };
 }
 
-const STATE_LENGTH = 16;
-const SELF_LENGTH = 42;
+const STATE_LENGTH = 18;
+const SELF_LENGTH = 44;
 /** Começo da lista de armas dentro de self: vem logo depois da vida. */
 const LOADOUT_AT = STATE_LENGTH + 1;
 
@@ -354,9 +365,22 @@ export function readHostEvent(data: unknown): HostEvent | null {
 
 const MAX_PLACED = 80;
 const MAX_CARS = 30;
+const MAX_KNOCKS = 200;
 
 function isPlaced(data: unknown, kinds: number): boolean {
   return Array.isArray(data) && data.length <= MAX_PLACED && data.every((entry) => isNumbers(entry, 5) && Number.isInteger(entry[1]) && entry[1] >= 0 && entry[1] < kinds);
+}
+
+function isShop(data: unknown): data is ShopView {
+  if (!Array.isArray(data) || data.length !== 3) return false;
+  const [self, wallets, bought] = data;
+  return isNumbers(self, SHOP_SELF_LENGTH) && Array.isArray(wallets) && wallets.length <= MAX_PLAYERS && wallets.every((wallet) => isNumbers(wallet, 2)) && Array.isArray(bought) && bought.every(Number.isInteger);
+}
+
+/** Pedido de loja de um convidado, ou null se não faz sentido. */
+export function readTrade({ deal, item }: { deal?: unknown; item?: unknown }): { deal: Deal; item: number } | null {
+  const known = DEALS.find((one) => one === deal);
+  return known && Number.isInteger(item) ? { deal: known, item: item as number } : null;
 }
 
 function isNews(data: unknown): data is News {
@@ -371,15 +395,18 @@ export function readSnapshot(data: unknown): Snapshot | null {
   if (!isPlaced(data.flying, WEAPONS.length) || !isPlaced(data.blasts, WEAPONS.length) || !isPlaced(data.drops, DROPS.length)) return null;
   if (!(data.wrath === null || (isNumbers(data.wrath, WRATH_LENGTH) && SKY_BODIES[data.wrath[1]] !== undefined))) return null;
   if (!(data.bomb === null || isNumbers(data.bomb, BOMB_LENGTH))) return null;
+  if (!(data.shop === null || isShop(data.shop)) || !isPlaced(data.guns, WEAPONS.length)) return null;
   if (!Array.isArray(data.pets) || data.pets.length > MAX_PLACED || !data.pets.every((pet) => isNumbers(pet, PET_LENGTH) && FISH[pet[1]] !== undefined)) return null;
   if (!(data.flags === null || isNumbers(data.flags, FLAGS_LENGTH))) return null;
   if (!(data.match === null || isNumbers(data.match, MATCH_LENGTH))) return null;
   if (!isNumbers(data.respawn, 2) || !(data.self === null || isNumbers(data.self, SELF_LENGTH))) return null;
-  if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 10) && WEAPONS[o[7]] !== undefined)) return null;
+  if (!Array.isArray(data.others) || !data.others.every((o) => isNumbers(o, 11) && WEAPONS[o[7]] !== undefined)) return null;
   if (data.self && !isNumbers(data.self.slice(LOADOUT_AT, LOADOUT_AT + SLOTS).filter((w: number) => WEAPONS[w]), SLOTS)) return null;
   if (!(data.nextbot === null || isNumbers(data.nextbot, NEXTBOT_LENGTH))) return null;
+  if (!Array.isArray(data.strollers) || data.strollers.length > ROAMER_PICTURES.length || !data.strollers.every((one) => isNumbers(one, NEXTBOT_LENGTH) && ROAMER_PICTURES[one[3]] !== undefined)) return null;
   if (!(data.race === null || isRaceView(data.race))) return null;
-  if (!Array.isArray(data.cars) || data.cars.length > MAX_CARS || !data.cars.every((car) => isNumbers(car, 6))) return null;
+  if (!Array.isArray(data.cars) || data.cars.length > MAX_CARS || !data.cars.every((car) => isNumbers(car, 8))) return null;
+  if (!Array.isArray(data.knocks) || data.knocks.length > MAX_KNOCKS || !data.knocks.every((knock) => isNumbers(knock, 3))) return null;
   if (!Array.isArray(data.news) || !data.news.every(isNews)) return null;
   return data as unknown as Snapshot;
 }

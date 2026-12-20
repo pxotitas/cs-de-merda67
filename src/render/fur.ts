@@ -32,6 +32,30 @@ const COATS = {
     pelo: ['#5d4f78', '#70628c', '#8476a0', '#988bb2'],
     focinho: ['#857a9c', '#9b91b0', '#b0a7c3', '#c4bdd4'],
   },
+  branca: {
+    lã: ['#c9c2c8', '#ddd7da', '#ece8e8', '#f8f5f2'],
+    'lã de baixo': ['#b7afb8', '#cbc4ca', '#dcd6da', '#ebe6e7'],
+    pelo: ['#8d7f86', '#a3959a', '#b8abae', '#ccc1c2'],
+    focinho: ['#c9a9a4', '#d8bcb5', '#e5cec7', '#f0dfd8'],
+  },
+  preta: {
+    lã: ['#17131c', '#231d2a', '#302838', '#3e3547'],
+    'lã de baixo': ['#100d14', '#1a1520', '#251f2c', '#312939'],
+    pelo: ['#1d1822', '#2a2330', '#382f3f', '#473d4f'],
+    focinho: ['#3a303f', '#4a3f50', '#5b4f61', '#6d6073'],
+  },
+  caramelo: {
+    lã: ['#2b1d1a', '#3a2824', '#4a342e', '#5c423a'],
+    'lã de baixo': ['#231715', '#30211d', '#3e2b26', '#4d3730'],
+    pelo: ['#8a5d43', '#a06e50', '#b48060', '#c69372'],
+    focinho: ['#a97557', '#bb8766', '#cc9977', '#dbac8b'],
+  },
+  dourada: {
+    lã: ['#b57a14', '#d79a1c', '#f0bb34', '#ffdc6a'],
+    'lã de baixo': ['#99640f', '#bb8217', '#d9a128', '#f0c04a'],
+    pelo: ['#7d5a2a', '#977036', '#b08645', '#c79d58'],
+    focinho: ['#b98f58', '#cba46c', '#dbb881', '#e9cc98'],
+  },
 } satisfies Record<string, Record<Fur, readonly string[]>>;
 
 export type Coat = keyof typeof COATS;

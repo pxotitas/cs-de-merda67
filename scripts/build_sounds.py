@@ -110,13 +110,9 @@ def blast(path, length, body, weight=0.8, air=2600, bright=None):
     return np.tanh(whole * 1.7) * np.minimum(1, (length - t) / (length * 0.35)).clip(0, 1)
 
 
-def steps_loop():
-    beats = [0, 0.39, 0.78, 1.2, 1.6, 2.0, 2.41, 2.8]
-    layers = [cut(f"kenney_impactsounds/Audio/footstep_concrete_00{i % 5}.ogg", 0.22, pitch=1 + 0.04 * (i % 3 - 1), at=beat) for i, beat in enumerate(beats)]
-    out = np.zeros(int(3.2 * RATE))
-    for start, x in layers:
-        out[start : start + len(x)] += x
-    return out
+def foot(floor, take, low=None, pitch=1.0):
+    """Um passo: a sola da gravação e um baque grave, que é o que se ouve de longe."""
+    return mix(cut(f"kenney_impactsounds/Audio/footstep_{floor}_00{take}.ogg", 0.2, pitch=pitch, low=low), tone(95, 0.09, 0.3, decay=34, slide=0.6))
 
 
 HITS = "kenney_impactsounds/Audio/"
@@ -142,6 +138,8 @@ SOUNDS = {
     "rocket": (-10, lambda: mix(cut(WAR + "weapons/rocket_fire_strong.ogg", 0.9))),
     "launcher": (-9, lambda: mix(cut(WAR + "weapons/grenlaunch_strong.ogg", 0.5))),
     "bow": (-20, lambda: mix(pluck(150, 0.35), cut("Micro Pack - Organic Wooshes/Swish 3.wav", 0.3, gain=0.6))),
+    "plasma": (-12, lambda: mix(tone(1500, 0.2, decay=12, shape="square", slide=0.18), tone(2600, 0.1, 0.4, decay=20, slide=0.3), cut(WAR + "weapons/electrobolt_strong.ogg", 0.18, gain=0.35, pitch=1.5))),
+    "plasma_hit": (-16, lambda: mix(tone(700, 0.16, decay=18, slide=0.25), cut("25-CC0-bang-sfx/bang_03.ogg", 0.14, gain=0.4, high=1800))),
     "knife": (-12, lambda: mix(cut("Micro Pack - Organic Wooshes/Classic Swish 2.wav", 0.28))),
     "throw": (-14, lambda: mix(cut("Micro Pack - Organic Wooshes/Classic Swish 1.wav", 0.35, pitch=0.85))),
     "reload": (-17, lambda: mix(cut(FOLEY + "AR-15/D_5.wav", 0.2, gain=0.7), cut(FOLEY + "AR-15/D_4.wav", 0.25, gain=0.9, at=0.3), cut(FOLEY + "AR-15/D_13.wav", 0.16, at=0.58))),
@@ -158,10 +156,14 @@ SOUNDS = {
     "hitmark": (-14, lambda: mix(cut(HITS + "impactGeneric_light_002.ogg", 0.07, pitch=1.5), tone(1400, 0.06, 0.5, decay=30))),
     "headshot": (-10, lambda: mix(cut(HITS + "impactBell_heavy_001.ogg", 0.5, pitch=1.6, gain=0.7), cut(HITS + "impactPunch_heavy_002.ogg", 0.2))),
     "death": (-12, lambda: mix(cut("bb - Slide Whistle (Aug 2021)/Fast Drop.wav", 0.9, share=0.1))),
-    "jump": (-22, lambda: mix(cut("kenney_rpgaudio/Audio/cloth3.ogg", 0.22))),
-    "land": (-24, lambda: mix(cut(HITS + "impactSoft_heavy_001.ogg", 0.2))),
-    "step": (-18, lambda: mix(cut(HITS + "footstep_concrete_002.ogg", 0.18))),
-    "steps": (-28, steps_loop),
+    "jump": (-19, lambda: mix(cut("kenney_rpgaudio/Audio/cloth3.ogg", 0.22))),
+    "land": (-17, lambda: mix(cut(HITS + "impactSoft_heavy_001.ogg", 0.2))),
+    **{f"step_{name}_{i + 1}": (level, lambda floor=floor, take=take, low=low, pitch=pitch: foot(floor, take, low, pitch))
+       for name, floor, takes, level, low, pitch in (
+           ("stone", "concrete", (2, 4), -15, None, 1), ("grass", "grass", (0, 2), -16, None, 1), ("wood", "wood", (1, 3), -14, None, 1),
+           ("snow", "snow", (0, 3), -15, None, 1), ("sand", "snow", (1, 4), -16, 2600, 0.8), ("carpet", "carpet", (0, 1), -16, None, 1))
+       for i, take in enumerate(takes)},
+    "body_fall": (-12, lambda: mix(cut(HITS + "impactSoft_heavy_002.ogg", 0.4, pitch=0.8), cut(HITS + "impactPunch_heavy_001.ogg", 0.25, gain=0.6), cut("kenney_rpgaudio/Audio/cloth2.ogg", 0.4, gain=0.4, at=0.1))),
     "eat": (-21, lambda: mix(cut("80-CC0-creature-SFX/eat_02.ogg", 0.7))),
     "pickup": (-16, lambda: mix(cut(WAR + "items/weapon_pickup.ogg", 0.5))),
     # quebrar
@@ -170,6 +172,9 @@ SOUNDS = {
     "break_plastic": (-12, lambda: mix(cut(HITS + "impactTin_medium_002.ogg", 0.3, pitch=0.8), cut(HITS + "impactPlank_medium_001.ogg", 0.25, gain=0.7))),
     "break_snow": (-14, lambda: mix(cut(HITS + "footstep_snow_001.ogg", 0.35, pitch=0.8), cut(HITS + "impactSoft_heavy_003.ogg", 0.3, gain=0.6))),
     "break_wood": (-14, lambda: mix(cut(BREAKS + "wood_breaking_02.ogg", 0.8))),
+    "clang": (-11, lambda: mix(cut(HITS + "impactMetal_heavy_002.ogg", 0.7, pitch=0.85), cut(HITS + "impactPlate_heavy_001.ogg", 0.5, gain=0.6))),
+    "tire_pop": (-9, lambda: mix(cut("25-CC0-bang-sfx/bang_03.ogg", 0.22), cut("100-cc0-sfx-2/sfx100v2_air_01.ogg", 1.1, gain=0.5, at=0.06, fade=0.8))),
+    "engine_die": (-9, lambda: mix(cut("25-CC0-bang-sfx/bang_07.ogg", 0.5, gain=0.8), cut(HITS + "impactMetal_heavy_000.ogg", 0.6, pitch=0.6), cut("100-cc0-sfx-2/sfx100v2_air_02.ogg", 1.6, gain=0.5, at=0.15, fade=1.1))),
     # partida: sino de luta, gongo e apito, sem narrador
     "round_go": (-12, lambda: mix(cut(MISC + "bell_01.ogg", 0.35), cut(MISC + "bell_01.ogg", 0.35, at=0.24), cut(MISC + "bell_01.ogg", 1.4, at=0.48))),
     "round_final": (-11, lambda: mix(cut(MISC + "gong_01.ogg", 2.4))),

@@ -377,7 +377,7 @@ body.touch #play {
   }
 
   body.touch #maps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     max-height: none;
   }
 }

@@ -12,7 +12,7 @@ import { GameAudio } from './audio/audio';
 import { isTouch } from './browser/device';
 import { canFullscreen, isFullscreen, setFullscreen } from './browser/fullscreen';
 import { mapFromLink, rememberMap, rememberRoom, roomFromLink, shareLink } from './browser/link';
-import { findMap, MAPS, mapsFor } from './map';
+import { FEATURED, findMap, MAPS, mapsFor } from './map';
 import { cleanCode } from './net/code';
 import { CrosshairForm } from './ui/crosshairForm';
 import { find } from './ui/dom';
@@ -20,6 +20,7 @@ import { fillCredits } from './ui/credits';
 import { bindEscape } from './ui/escapeKey';
 import { AccountPanel } from './ui/accountPanel';
 import { showFailure } from './ui/failure';
+import { JoinPage } from './ui/joinPage';
 import { KeysForm } from './ui/keysForm';
 import { bindMapPicker } from './ui/mapPicker';
 import { Menu } from './ui/menu';
@@ -29,6 +30,9 @@ import { loadSettings } from './ui/settings';
 import { bindSettings } from './ui/settingsForm';
 import { Toast } from './ui/toast';
 import { bindUiSounds } from './ui/uiSounds';
+
+/** Quanto o aviso de conquista fica na tela. */
+const TROPHY_MS = 6000;
 
 /** O menu aparece na hora; o motor 3D e os arquivos carregam por trás. */
 async function start(): Promise<void> {
@@ -43,7 +47,7 @@ async function start(): Promise<void> {
   bindUiSounds(document.body, audio);
   fillCredits();
   let app: App | null = null;
-  let wanted = findMap(mapFromLink());
+  let wanted = findMap(mapFromLink() ?? MAPS[0].id);
   let pending: ReturnType<typeof setTimeout>;
 
   const menu = new Menu(
@@ -61,7 +65,7 @@ async function start(): Promise<void> {
     }, 60);
   };
   const match = new MatchForm(wanted);
-  const maps = bindMapPicker([...MAPS, ...mapsFor('kart')], wanted, (map) => {
+  const maps = bindMapPicker([...MAPS, ...mapsFor('kart')], FEATURED, wanted, (map) => {
     wanted = map;
     match.setMap(map);
     rememberMap(map.id);
@@ -82,21 +86,44 @@ async function start(): Promise<void> {
   find('#share').addEventListener('click', async () => menu.say(await shareLink()));
 
   const account = new Account();
+  const joining = new JoinPage();
   const panel = new RoomPanel({
     edit: () => menu.openPage('create'),
-    join: async (text, name) => {
-      await ready;
-      const code = cleanCode(text);
-      // Sem servidor de contas ainda dá pra entrar como visitante numa sala privada.
-      const ticket = account.name ? await (await account.client()).requestTicket(code).catch(() => null) : null;
-      if (ticket === 'denied') throw new Error('essa sala é só pra amigos de quem criou.');
-      await app!.joinRoom(code, name, ticket);
+    openJoin() {
+      menu.openPage('join-page');
+      joining.focus();
     },
     leave: () => app?.leaveRoom(),
     switchTeam: () => app?.switchTeam(),
     kick: (id) => app?.kick(id),
     copyInvite: shareLink,
   });
+  async function join(code: string): Promise<void> {
+    const name = panel.nameOrAsk();
+    if (!name) {
+      menu.openPage('play-page');
+      return;
+    }
+    joining.setBusy(true);
+    joining.say('entrando na sala');
+    try {
+      await ready;
+      // Sem servidor de contas ainda dá pra entrar como visitante numa sala privada.
+      const ticket = account.name ? await (await account.client()).requestTicket(code).catch(() => null) : null;
+      if (ticket === 'denied') throw new Error('essa sala é só pra amigos de quem criou.');
+      await app!.joinRoom(code, name, ticket);
+      joining.say('');
+      menu.openPage('play-page');
+    } catch (error) {
+      joining.say((error as Error).message);
+    }
+    joining.setBusy(false);
+  }
+  joining.onJoin = (code) => void join(code);
+  joining.onBack = () => menu.openPage('play-page');
+  joining.onAccount = () => menu.openPage('account');
+  joining.onRefresh = () => accountPanel.refresh();
+  find('#join-create').addEventListener('click', () => menu.openPage('create'));
   let inRoom = false;
   match.onBack = () => menu.openPage('play-page');
   match.onSubmit = async ({ map, rules, visibility }) => {
@@ -121,19 +148,25 @@ async function start(): Promise<void> {
   let markReady = () => {};
   const ready = new Promise<void>((resolve) => (markReady = resolve));
   const invited = cleanCode(roomFromLink());
-  if (invited) panel.invite(invited);
+  if (invited) {
+    joining.setCode(invited);
+    if (panel.hasName) menu.openPage('join-page');
+    else panel.askName();
+  }
 
   const accountPanel = new AccountPanel(account, {
-    onRooms: (rooms) => panel.setOpenRooms(rooms),
+    onRooms: (rooms, friends) => joining.setRooms(rooms, friends),
     onJoin(code) {
-      menu.openPage('play-page');
-      panel.join(code);
+      menu.openPage('join-page');
+      void join(code);
     },
   });
   account.onChange = () => {
     panel.setAccount(account.name);
+    joining.setAccount(account.name);
     match.setAccount(account.name);
     accountPanel.show();
+    app?.reloadChoices();
   };
   account.onSettings = () => {
     form.reload(loadSettings());
@@ -164,7 +197,12 @@ async function start(): Promise<void> {
       maps.show(map);
       rememberMap(map.id);
     },
-    onProgress: (text) => panel.say(text),
+    onIcons: (icons) => accountPanel.setIcons(icons),
+    onUnlock({ name, about }) {
+      toast.show(`conquista: ${name}`, about, TROPHY_MS);
+      accountPanel.showTrophies();
+    },
+    onProgress: (text) => joining.say(text),
     onRoomEnd(reason) {
       panel.say(reason);
     },

@@ -19,7 +19,7 @@ export const MODE_INFO: Record<MatchMode, ModeInfo> = {
     icon: ['M12 22 2 11V6l4-3h3l2 3-2 4 3 3-2 4z', 'M14 21l8-10V6l-4-3h-3l-2 3 3 3-3 4 3 4z'],
   },
   casual: {
-    win: 'um time planta a bombona no curral ou na horta, o outro desarma. na metade, troca.',
+    win: 'um time planta a bombona, o outro desarma. tem dinheiro, loja e troca de lado.',
     death: 'espera e assiste',
     icon: ['M7 9h8l5 5v4l-4 4H6l-4-4v-4z', 'M12 8V5l4-3h4v3h-3l-2 2v1z'],
   },

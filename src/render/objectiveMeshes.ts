@@ -31,10 +31,9 @@ export class ObjectiveMeshes {
   update(map: GameMap, view: BombView | null, holder: { x: number; y: number; z: number; yaw: number } | null, seconds: number): void {
     this.group.visible = view !== null;
     if (!view) return;
-    const [state, x, y, z, , attackers, left] = view;
-    const key = `${map.id}:${attackers}`;
-    if (key !== this.shown) this.place(map, attackers);
-    this.shown = key;
+    const [state, x, y, z, , , left] = view;
+    if (map.id !== this.shown) this.place(map);
+    this.shown = map.id;
     this.bomb.visible = state !== BOMB_STATE.gone && (state !== BOMB_STATE.carried || holder !== null);
     if (holder) {
       // Nas costas de quem carrega.
@@ -50,14 +49,14 @@ export class ObjectiveMeshes {
     this.bomb.scale.setScalar(BOMB_SCALE * (1 + Math.abs(Math.sin(seconds * hurry)) * 0.12));
   }
 
-  private place(map: GameMap, attackers: number): void {
+  private place(map: GameMap): void {
     for (const label of this.labels) {
       label.removeFromParent();
       disposeNameTag(label);
     }
-    this.labels = sitesOf(map, attackers === 0 ? 'blue' : 'red').map(({ name, x, y, z }, i) => {
+    this.labels = sitesOf(map).map(({ name, letter, x, y, z }, i) => {
       this.rings[i].position.set(x, y + LIFT, z);
-      const label = createLabel(name, MARK, 1.4);
+      const label = createLabel(`${letter} · ${name.replace(/^\w+ /, '')}`, MARK, 1.4);
       label.material.depthTest = false;
       label.position.set(x, y + LABEL_HEIGHT, z);
       this.group.add(label);

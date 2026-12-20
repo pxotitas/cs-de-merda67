@@ -8,6 +8,8 @@ const SIZE = 2.2;
 const GROW = 1.6;
 const SHAKE = { leaving: 0.09, chasing: 0.035 };
 const HOP = { speed: 9.5, height: 0.22 };
+/** Passeando, pula mais devagar e mais baixo. */
+const STROLL = 0.45;
 /** Distância em que é outro quadro que saiu, e não o mesmo correndo. */
 const JUMP = 6;
 
@@ -48,11 +50,12 @@ export class NextbotMesh {
     const ease = 1 - Math.exp(-CHASE * dt);
     position.set(position.x + (x - position.x) * ease, position.y + (y - position.y) * ease, position.z + (z - position.z) * ease);
     this.size = Math.min(SIZE, this.size + GROW * dt);
-    const chasing = state === NEXTBOT_STATE.chasing;
+    const chasing = state !== NEXTBOT_STATE.leaving;
+    const calm = state === NEXTBOT_STATE.strolling ? STROLL : 1;
     const shake = chasing ? SHAKE.chasing : SHAKE.leaving;
-    const hop = chasing ? Math.abs(Math.sin(seconds * HOP.speed)) : 0;
+    const hop = chasing ? Math.abs(Math.sin(seconds * HOP.speed * calm)) * calm : 0;
     this.sheet.position.set(Math.sin(seconds * 71) * shake, hop * HOP.height + Math.sin(seconds * 83) * shake * 0.5, 0);
     this.sheet.scale.set(this.size * (1.08 - hop * 0.12), this.size * (0.94 + hop * 0.12), 1);
-    rotation.set(0, Math.atan2(eye.x - position.x, eye.z - position.z), chasing ? Math.sin(seconds * HOP.speed) * 0.09 : Math.sin(seconds * 47) * 0.04);
+    rotation.set(0, Math.atan2(eye.x - position.x, eye.z - position.z), chasing ? Math.sin(seconds * HOP.speed * calm) * 0.09 : Math.sin(seconds * 47) * 0.04);
   }
 }

@@ -1,6 +1,6 @@
-const PREFIX = 'shitty-fps:';
+const PREFIX = 'goat:';
 /** Nomes antigos do jogo: ainda lidos pra ninguém perder o que salvou. */
-const OLD_PREFIXES = ['shitty-cs:', 'cs-do-claude:'];
+const OLD_PREFIXES = ['shitty-fps:', 'shitty-cs:', 'cs-do-claude:'];
 
 /** O navegador pode bloquear o armazenamento. Aí nada fica salvo, e o jogo segue. */
 export function loadText(key: string): string | null {

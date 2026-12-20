@@ -1,5 +1,5 @@
 import type { Team } from '../map/types';
-import { TICK_RATE } from '../sim/config';
+import { SHOP, TICK_RATE } from '../sim/config';
 
 /** A posição na lista é o número que viaja pela rede. */
 export const MODES = ['mata-mata', 'eliminação', 'casual', 'rouba-bandeira', 'escadinha', 'kart'] as const;
@@ -20,7 +20,7 @@ export interface MatchRules {
 /** No kart, rounds é a quantidade de voltas, e o tempo não conta. */
 export const DEFAULT_RULES: MatchRules = { mode: 'mata-mata', rounds: 3, minutes: 5, changeMap: true, maps: [] };
 const MAX_MAPS = 40;
-const LIMITS = { rounds: [1, 15], minutes: [1, 20] } as const;
+const LIMITS = { rounds: [1, 24], minutes: [1, 20] } as const;
 
 export function cleanRules(data: unknown): MatchRules {
   const saved = (typeof data === 'object' && data !== null ? data : {}) as Partial<MatchRules>;
@@ -37,10 +37,14 @@ export function cleanRules(data: unknown): MatchRules {
   };
 }
 
-/** fase, modo, round atual, total, segundos, rounds do azul e do vermelho, pontos do round dos dois, quem venceu. */
-export type MatchView = [phase: number, mode: number, round: number, rounds: number, seconds: number, blueWins: number, redWins: number, bluePoints: number, redPoints: number, winner: number];
-export const MATCH_LENGTH = 10;
-export const PHASE = { playing: 0, pause: 1, over: 2 } as const;
+/** fase, modo, round atual, total, segundos, rounds do azul e do vermelho, pontos do round dos dois, quem venceu e como. */
+export type MatchView = [phase: number, mode: number, round: number, rounds: number, seconds: number, blueWins: number, redWins: number, bluePoints: number, redPoints: number, winner: number, reason: number];
+export const MATCH_LENGTH = 11;
+/** freeze: só no casual, parado na base comprando. */
+export const PHASE = { playing: 0, pause: 1, over: 2, freeze: 3 } as const;
+/** Como o round acabou. A posição, mais um, é o número que viaja. */
+export const REASONS = ['eliminação', 'tempo', 'estouro', 'desarme'] as const;
+export type Reason = (typeof REASONS)[number];
 export const WINNERS = ['empate', 'azul', 'vermelho'] as const;
 
 const PAUSE = 6 * TICK_RATE;
@@ -56,6 +60,7 @@ export interface Entrant {
 export interface Call {
   winner: Team | null;
   onTime: Team | null;
+  reason: Reason;
 }
 
 /** restart: todo mundo renasce. finish: acabou a partida, hora de trocar de mapa ou zerar. */
@@ -68,10 +73,13 @@ export class Match {
   private readonly wins: Record<Team, number> = { blue: 0, red: 0 };
   private points: Record<Team, number> = { blue: 0, red: 0 };
   private winner = 0;
+  private reason: Reason | null = null;
+  private roundWinner: Team | null = null;
   private endsAt: number;
 
   constructor(readonly rules: MatchRules, tick = 0) {
-    this.endsAt = tick + this.length;
+    this.endsAt = 0;
+    this.start(tick);
   }
 
   private get length(): number {
@@ -91,9 +99,27 @@ export class Match {
     return this.phase === PHASE.playing;
   }
 
-  /** No casual os papéis trocam na metade da partida. */
+  get frozen(): boolean {
+    return this.phase === PHASE.freeze;
+  }
+
+  private get half(): number {
+    return Math.ceil(this.rules.rounds / 2);
+  }
+
+  /** No casual os times trocam de lado na metade da partida. */
   get attackers(): Team {
-    return this.round <= Math.ceil(this.rules.rounds / 2) ? 'red' : 'blue';
+    return this.round <= this.half ? 'red' : 'blue';
+  }
+
+  /** O primeiro round depois da troca. */
+  get swapped(): boolean {
+    return this.round === this.half + 1;
+  }
+
+  /** Quem levou o último round e como, ou null com ele andando. */
+  get result(): { winner: Team | null; reason: Reason } | null {
+    return this.reason && { winner: this.roundWinner, reason: this.reason };
   }
 
   /** Na escadinha os pontos são o degrau mais alto do time, e no rouba-bandeira, as bandeiras. */
@@ -101,27 +127,37 @@ export class Match {
     if (this.playing) this.points[team] = Math.max(this.points[team], step);
   }
 
+  /** Devolve true no tick em que a espera acaba e o round começa. */
+  thaw(tick: number): boolean {
+    if (!this.frozen || tick < this.endsAt) return false;
+    this.phase = PHASE.playing;
+    this.endsAt = tick + this.length;
+    return true;
+  }
+
   step(tick: number, entrants: readonly Entrant[], call?: Call): MatchEvent {
     if (this.phase === PHASE.playing) {
       const winner = call && (call.winner ?? (tick >= this.endsAt ? call.onTime : null));
-      if (winner) this.finishRound(winner === 'blue' ? -1 : 1, tick);
+      if (winner) this.finishRound(winner === 'blue' ? -1 : 1, tick, call.winner ? call.reason : 'tempo');
       if (call) return null;
       const alive = (team: Team) => entrants.filter((one) => one.team === team && one.alive).length;
       const both = (['blue', 'red'] as const).every((team) => entrants.some((one) => one.team === team));
       const wiped = !this.respawns && both && (alive('blue') === 0 || alive('red') === 0);
       if (!wiped && tick < this.endsAt) return null;
       const score = this.respawns ? this.points : { blue: alive('blue'), red: alive('red') };
-      this.finishRound(Math.sign(score.red - score.blue), tick);
+      this.finishRound(Math.sign(score.red - score.blue), tick, wiped ? 'eliminação' : 'tempo');
       return null;
     }
-    if (tick < this.endsAt) return null;
+    if (this.frozen || tick < this.endsAt) return null;
     if (this.phase === PHASE.over) return 'finish';
     this.round++;
     this.start(tick);
     return 'restart';
   }
 
-  private finishRound(lead: number, tick: number): void {
+  private finishRound(lead: number, tick: number, reason: Reason): void {
+    this.reason = reason;
+    this.roundWinner = lead < 0 ? 'blue' : lead > 0 ? 'red' : null;
     this.winner = lead < 0 ? 1 : lead > 0 ? 2 : 0;
     if (this.winner === 1) this.wins.blue++;
     if (this.winner === 2) this.wins.red++;
@@ -133,14 +169,16 @@ export class Match {
   }
 
   private start(tick: number): void {
-    this.phase = PHASE.playing;
+    const waits = this.rules.mode === 'casual';
+    this.phase = waits ? PHASE.freeze : PHASE.playing;
+    this.reason = null;
     this.points = { blue: 0, red: 0 };
-    this.endsAt = tick + this.length;
+    this.endsAt = tick + (waits ? SHOP.freezeTicks : this.length);
   }
 
   view(tick: number): MatchView {
     const seconds = Math.max(0, Math.ceil((this.endsAt - tick) / TICK_RATE));
     const { blue, red } = this.wins;
-    return [this.phase, MODES.indexOf(this.rules.mode), this.round, this.rules.rounds, seconds, blue, red, this.points.blue, this.points.red, this.winner];
+    return [this.phase, MODES.indexOf(this.rules.mode), this.round, this.rules.rounds, seconds, blue, red, this.points.blue, this.points.red, this.winner, this.reason ? REASONS.indexOf(this.reason) + 1 : 0];
   }
 }

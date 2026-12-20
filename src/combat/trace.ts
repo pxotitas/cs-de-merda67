@@ -1,4 +1,4 @@
-import { traceWorld, tracePlayer, type BodyPart, type Ray } from '../sim/hitscan';
+import { traceWorld, tracePlayer, type BodyPart, type Ray, type TraceOptions } from '../sim/hitscan';
 import type { World } from '../sim/types';
 import type { ShotEnd } from './events';
 
@@ -17,8 +17,8 @@ export interface TraceResult {
 }
 
 /** Segue um raio até a primeira coisa: corpo, parede ou o alcance da arma. */
-export function traceShot(world: World, ray: Ray, range: number, targets: readonly Target[]): TraceResult {
-  const wall = traceWorld(world, ray, range);
+export function traceShot(world: World, ray: Ray, range: number, targets: readonly Target[], options?: TraceOptions): TraceResult {
+  const wall = traceWorld(world, ray, range, options);
   let distance = wall;
   let hit: TraceResult['hit'] = null;
   for (const target of targets) {

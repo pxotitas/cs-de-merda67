@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Joguinho de tiro 3D no navegador, feito pra jogar com os amigos." />
     <meta name="theme-color" content="#0e0908" />
-    <meta property="og:title" content="shitty fps shooter" />
+    <meta property="og:title" content="G.O.A.T" />
     <meta property="og:description" content="abre e joga, sem instalar nada." />
-    <meta property="og:image" content="https://shitty-fps.vercel.app/maps/capa.jpg" />
-    <meta property="og:url" content="https://shitty-fps.vercel.app/" />
+    <meta property="og:image" content="https://goat-fps.vercel.app/maps/capa.jpg" />
+    <meta property="og:url" content="https://goat-fps.vercel.app/" />
     <meta name="twitter:card" content="summary_large_image" />
-    <title>shitty fps shooter</title>
+    <title>G.O.A.T</title>
     <link rel="icon" type="image/png" href="/icons/favicon.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="manifest" href="/app.webmanifest" />
@@ -59,7 +59,7 @@
       <div id="streak" aria-live="polite"></div>
       <div id="silly" aria-hidden="true"></div>
       <div id="vitals">
-        <div id="health"><strong>100</strong><span class="meter"><i></i></span></div>
+        <div id="health"><strong>100</strong><span class="meter"><i></i></span><small id="armor" hidden></small></div>
         <div id="weapon">
           <span id="weapon-name"></span>
           <div id="ammo"><strong></strong><span></span></div>
@@ -73,6 +73,9 @@
       <div id="team-tag" role="status" hidden></div>
       <div id="objective" hidden><p></p><span class="meter"><i></i></span></div>
       <div id="sit-hint" role="status" hidden></div>
+      <div id="pick-hint" role="status" hidden></div>
+      <div id="shop-hint" role="status" hidden></div>
+      <button id="purse" type="button" aria-label="dinheiro e loja" tabindex="-1" hidden><strong></strong><em hidden></em></button>
       <div id="chat">
         <ol aria-label="conversa" aria-live="polite"></ol>
         <form hidden>
@@ -108,6 +111,22 @@
     <div id="wrath" aria-hidden="true"></div>
     <div id="dread" aria-hidden="true"></div>
 
+    <section id="shop" class="panel" aria-label="loja" hidden>
+      <header>
+        <h2>lojinha</h2>
+        <strong id="shop-money"></strong>
+        <span id="shop-clock" role="status"></span>
+        <button id="shop-kit" type="button" class="solid">comprar meu arsenal</button>
+        <button id="shop-close" type="button" class="quiet">fechar</button>
+      </header>
+      <div id="shop-tabs" role="group" aria-label="o que comprar"></div>
+      <ol id="shop-items"></ol>
+      <footer>
+        <p class="mouse-only">pelo teclado: o número da aba, depois o número do item.</p>
+        <ul id="shop-mates" aria-label="dinheiro do time"></ul>
+      </footer>
+    </section>
+
     <section id="scoreboard" class="panel" aria-label="placar" hidden></section>
 
     <pre id="debug" hidden></pre>
@@ -122,7 +141,7 @@
       <div id="art" aria-hidden="true"></div>
 
       <header id="bar">
-        <h1><img src="/ui/logo.webp" alt="shitty fps shooter" width="56" height="56" /></h1>
+        <h1><img src="/ui/logo.webp" alt="G.O.A.T" width="56" height="56" /></h1>
         <nav aria-label="menu">
           <button type="button" data-page="play-page" aria-current="page">jogar</button>
           <button type="button" data-page="arsenal">arsenal</button>
@@ -156,15 +175,7 @@
                 <input id="player-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" />
               </div>
               <button id="open-create" type="button" class="solid big">criar partida</button>
-              <div class="field join">
-                <label for="room-code">código da sala</label>
-                <input id="room-code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" />
-                <button id="join-room" type="submit" class="solid">entrar</button>
-              </div>
-              <div id="open-rooms" hidden>
-                <h4>salas abertas</h4>
-                <ul></ul>
-              </div>
+              <button id="open-join" type="button" class="solid big">entrar numa sala <small id="room-count" hidden></small></button>
             </form>
             <div id="room-in" hidden>
               <div class="code">
@@ -227,13 +238,51 @@
         </footer>
       </section>
 
+      <section id="join-page" class="page" aria-label="entrar numa sala" hidden>
+        <form id="code-form" class="panel">
+          <div>
+            <h2>te passaram um código?</h2>
+            <p>são 6 letras e números. colar o link do convite também serve.</p>
+          </div>
+          <div class="field join">
+            <label for="room-code">código da sala</label>
+            <input id="room-code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <button id="join-room" type="submit" class="call">entrar</button>
+          </div>
+        </form>
+        <div id="room-lists">
+          <div class="panel">
+            <h2>salas dos amigos</h2>
+            <ul id="friend-rooms" class="rooms"></ul>
+          </div>
+          <div class="panel">
+            <header>
+              <h2>salas públicas</h2>
+              <button id="refresh-rooms" type="button" class="quiet">procurar de novo</button>
+            </header>
+            <ul id="public-rooms" class="rooms"></ul>
+          </div>
+        </div>
+        <footer class="page-bar">
+          <button id="join-back" type="button" class="quiet">voltar</button>
+          <p id="join-status" role="status"></p>
+          <button id="join-create" type="button" class="solid">criar a minha</button>
+        </footer>
+      </section>
+
       <section id="arsenal" class="page" aria-label="arsenal" hidden>
-        <div id="weapons" class="panel"></div>
+        <div class="panel">
+          <div id="weapon-kinds" role="group" aria-label="tipo de arma"></div>
+          <div id="weapons"></div>
+        </div>
         <aside id="weapon-card" class="panel">
           <img alt="" />
           <h2></h2>
           <p></p>
           <dl></dl>
+          <h3>ordem da barra</h3>
+          <p>arraste um lugar em cima do outro pra trocar, ou clique nos dois.</p>
+          <div id="hotbar-order"></div>
           <button id="resume" type="button" class="solid">voltar pro jogo</button>
           <p id="arsenal-hint">dá pra trocar na hora até 15 segundos depois de nascer. passou disso, vale no próximo respawn.</p>
         </aside>
@@ -283,7 +332,15 @@
           <p id="sign-status" role="status"></p>
         </form>
         <div id="profile" hidden>
-          <h2 id="profile-name"></h2>
+          <div id="own-face">
+            <span id="own-portrait"></span>
+            <div>
+              <h2 id="profile-name"></h2>
+              <button id="pick-photo" type="button" class="quiet">trocar a foto</button>
+              <button id="remove-photo" type="button" class="quiet" hidden>tirar</button>
+              <input id="photo-file" type="file" accept="image/*" hidden />
+            </div>
+          </div>
           <p>suas opções, armas e personagem ficam salvos nesta conta.</p>
           <button id="sign-out" type="button" class="solid">sair da conta</button>
           <details>
@@ -324,6 +381,21 @@
           <ul id="friend-list"></ul>
           <p id="account-status" role="status"></p>
         </div>
+        <div id="trophies">
+          <h2>conquistas <small id="trophy-count"></small></h2>
+          <ul id="trophy-list" class="shelf"></ul>
+        </div>
+        <dialog id="friend-card" class="panel" aria-labelledby="friend-title">
+          <div id="friend-face">
+            <span id="friend-portrait"></span>
+            <div>
+              <h2 id="friend-title"></h2>
+              <p id="friend-count"></p>
+            </div>
+            <button id="close-friend" type="button" class="quiet">fechar</button>
+          </div>
+          <ul id="friend-trophies" class="shelf"></ul>
+        </dialog>
       </section>
 
       <section id="options" class="page panel sheet" aria-label="opções" hidden>

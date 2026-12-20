@@ -15,6 +15,8 @@ import { stepSoldier } from '../sim/soldier';
 import type { PlayerState, World } from '../sim/types';
 import { DEFAULT_LOADOUT, WEAPONS, type Loadout } from '../sim/weapons';
 import { TickClock } from './clock';
+import type { Deal } from './casual';
+import { PHASE } from './match';
 import type { LocalInput, LooseThings, Session, SessionHooks } from './session';
 import { OwnBlasts } from './ownBlasts';
 import { pickSpawn } from './spawns';
@@ -43,13 +45,16 @@ export class ClientSession implements Session {
   /** Do aperto da tecla até a resposta do host, contando os quadros dos dois lados. */
   response = 0;
   snacksTaken = 0;
-  loose: LooseThings = { flying: [], broken: [], drops: [], wrath: null };
+  loose: LooseThings = { flying: [], broken: [], knocks: [], drops: [], wrath: null };
   match: Snapshot['match'] = null;
   bomb: Snapshot['bomb'] = null;
+  shop: Snapshot['shop'] = null;
+  guns: Snapshot['guns'] = [];
   flags: Snapshot['flags'] = null;
   pets: Snapshot['pets'] = [];
   race: Snapshot['race'] = null;
   nextbot: Snapshot['nextbot'] = null;
+  strollers: Snapshot['strollers'] = [];
   private readonly field: BreakableField;
   private readonly homes: ReturnType<typeof carsOf>;
   private readonly blasts: OwnBlasts;
@@ -98,6 +103,10 @@ export class ClientSession implements Session {
     this.tell({ type: 'loadout', loadout });
   }
 
+  trade(deal: Deal, item: number): void {
+    this.tell({ type: 'trade', deal, item });
+  }
+
   dress(character: number): void {
     this.tell({ type: 'character', character });
   }
@@ -138,7 +147,7 @@ export class ClientSession implements Session {
       return enemy && !view.dead ? [{ ...view, height: view.crouched ? PLAYER.crouchHeight : PLAYER.height }] : [];
     });
     const { range } = WEAPONS[shot.weapon];
-    const ends = shot.rays.map((ray) => traceShot(this.world, ray, range, targets).end);
+    const ends = shot.rays.map((ray) => traceShot(this.world, ray, range, targets, { car: this.player.ride }).end);
     this.hooks.onShot({ shooter: this.selfId, weapon: shot.weapon, ends });
   }
 
@@ -149,11 +158,14 @@ export class ClientSession implements Session {
     this.loose = snapshot;
     this.match = snapshot.match;
     this.bomb = snapshot.bomb;
+    this.shop = snapshot.shop;
+    this.guns = snapshot.guns;
     this.flags = snapshot.flags;
     this.pets = snapshot.pets;
     this.race = snapshot.race;
     this.nextbot = snapshot.nextbot;
-    this.world.held = snapshot.race?.[0] === RACE_PHASE.grid;
+    this.strollers = snapshot.strollers;
+    this.world.held = snapshot.race?.[0] === RACE_PHASE.grid || snapshot.match?.[0] === PHASE.freeze;
     this.field.setBroken(snapshot.broken);
     setCars(this.world, unpackCars(this.homes, snapshot.cars));
     for (const [id, weapon, x, y, z] of snapshot.blasts) {

@@ -1,10 +1,13 @@
+import { isVacant } from '../sim/combat';
 import { BARREL, COMBAT, PLAYER, SNACK } from '../sim/config';
-import { FIRST_CONSUMABLE, MELEE, WEAPONS } from '../sim/weapons';
+import { FIRST_CONSUMABLE, WEAPONS } from '../sim/weapons';
 import type { Fighter } from './referee';
 
 /** A posição na lista é o número que viaja pela rede. */
-export const DROPS = ['munição', 'curativo', 'granadas'] as const;
+export const DROPS = ['munição', 'curativo', 'granadas', 'bugigangas'] as const;
 export type DropKind = (typeof DROPS)[number];
+/** Quais lugares cada coisa enche. */
+const FILLS: Record<Exclude<DropKind, 'curativo'>, readonly number[]> = { munição: [0, 1], granadas: [3], bugigangas: [4] };
 
 interface Drop {
   id: number;
@@ -20,12 +23,9 @@ function give({ combat }: Fighter, kind: DropKind): void {
     combat.health = Math.min(COMBAT.health, combat.health + BARREL.dropHeal);
     return;
   }
-  combat.loadout.forEach((index, slot) => {
-    const weapon = WEAPONS[index];
-    const consumable = slot >= FIRST_CONSUMABLE;
-    if (slot === MELEE || consumable !== (kind === 'granadas')) return;
-    combat.reserve[slot] += consumable ? 1 : weapon.mag;
-  });
+  for (const slot of FILLS[kind]) {
+    if (!isVacant(combat, slot)) combat.reserve[slot] += slot >= FIRST_CONSUMABLE ? 1 : WEAPONS[combat.loadout[slot]].mag;
+  }
 }
 
 /** O que os barris soltaram e ainda está no chão. Só o host mexe. */

@@ -40,6 +40,8 @@ carros, comidas, lápides, neve, canhão, móveis e enfeites são de [Kenney](ht
 | `sorriso_ronaldo.jpg` | foto do meme sorriso ronaldo |
 | `gato_sol.jpg` | meme do gato sol, autoria desconhecida |
 | `cachorro_maca`, `cachorro_chapeu`, `mercado`, `bandeira_trans`, `corinthians`, `snoopy` (`.jpg`) | imagens da pasta da dona. Corinthians e Snoopy são marcas dos seus donos |
+| `loopcinema`, `salsicha_capa`, `borboleta` (`.jpg`) | imagens da pasta da dona, autoria desconhecida. `borboleta` é um desenho no traço de JoJo's Bizarre Adventure (Hirohiko Araki) |
+| `gato_olhudo`, `cachorro_dino`, `boa_noite` (`.jpg`) | memes da pasta da dona, autoria desconhecida. são os que passeiam em gm_construção |
 | `ovelha.jpg`, `ovelha.webp` | ovelha emo, meme de autoria desconhecida. só rola pela tela e aparece num quadro |
 | `sun.webp`, `moon.webp` | sol e lua do céu, autoria desconhecida |
 | `kill_1` a `kill_9` (`.mp3`) | sons de sequência de mortes: vine boom, notificações, trecho de Turn Down for What e outros |
@@ -53,7 +55,7 @@ tudo em CC0, cortado, misturado e igualado de volume por `scripts/build_sounds.p
 |---|---|
 | tiros, recarga, clique seco e troca de arma | [Free Firearm Sound Library](https://github.com/buddingmonkey/FreeFirearmsSFXLibrary), gravações de armas de verdade por Ben Jaszczak. o corpo grave dos tiros é sintetizado |
 | explosão, rojão, lançador, choque e pegar arma | Warfork |
-| acertos, passos, quedas, muro e caixa de item | [Impact Sounds](https://kenney.nl/assets/impact-sounds), do Kenney |
+| acertos, passos em cada piso, quedas, lataria, muro e caixa de item | [Impact Sounds](https://kenney.nl/assets/impact-sounds), do Kenney |
 | vinhetas de round e partida | [Music Jingles](https://kenney.nl/assets/music-jingles), do Kenney |
 | roupa, página virando e interruptor | RPG Audio e UI Audio, do Kenney |
 | quebrar, sino, gongo, mola, trovão, mordida, rugido e grito | pacotes CC0 do [rubberduck](https://opengameart.org/users/rubberduck), no OpenGameArt |
@@ -67,7 +69,7 @@ os pacotes foram baixados da coleção [free-sfx-library](https://github.com/Rob
 
 ## músicas (`public/music`)
 
-uma por mapa, com o nome do mapa. todas em CC0, do [OpenGameArt](https://opengameart.org), pegas do espelho [zuujis-cc0](https://github.com/zuujis-cc0) e preparadas por `scripts/build_music.py`.
+uma por mapa, com o nome do mapa. quase todas em CC0, do [OpenGameArt](https://opengameart.org), pegas do espelho [zuujis-cc0](https://github.com/zuujis-cc0) e preparadas por `scripts/build_music.py`.
 
 | mapa | música | autor |
 |---|---|---|
@@ -76,6 +78,7 @@ uma por mapa, com o nome do mapa. todas em CC0, do [OpenGameArt](https://opengam
 | `castelo` | [Castle Stage](https://opengameart.org/content/castle-stage) | MintoDog |
 | `cemiterio` | [Haunted Track](https://opengameart.org/content/haunted-track) | Gena Sealov |
 | `cidade` | [Cool City](https://opengameart.org/content/cool-city) | MintoDog |
+| `construcao` | [Project Marion 03 (Empty Fields)](https://opengameart.org/content/project-marion-03) | Centurion_of_war |
 | `deserto` | [Osiris Tomb](https://opengameart.org/content/osiris-tomb) | Bobjt |
 | `estadio` | [Fast Cheerful punk rock lo-fi](https://opengameart.org/content/fast-cheerful-punk-rock-lo-fi) | annandistance |
 | `labirinto` | [The Arplands](https://opengameart.org/content/the-arplands) | LordZintick |
@@ -111,3 +114,5 @@ todas em SIL Open Font License 1.1, pelo pacote do Fontsource:
 | Emilys Candy | Papyrus |
 
 as da direita são pagas, então não estão no repo. quem tem elas instaladas no computador vê as originais.
+
+`vizinhanca` é um arranjo nosso, em MIT, do tema das seis variações opus 76 de Beethoven (1809), o mesmo da Marcha Turca. as notas vieram da partitura do [Mutopia Project](https://github.com/MutopiaProject/MutopiaProject), digitada por Stelios Samelis e em domínio público.

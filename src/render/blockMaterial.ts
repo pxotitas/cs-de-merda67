@@ -70,9 +70,8 @@ const VERTEX = `
   varying vec3 vAmbient;
   varying vec3 vSun;
   #ifdef WORLD
-    uniform vec2 fogRange;
     uniform mat4 shadowMatrix;
-    varying float vFog;
+    varying vec3 vView;
     varying vec3 vShadow;
   #endif
 
@@ -106,7 +105,7 @@ const VERTEX = `
     vAmbient = glows ? vec3(1.0) : mix(bounce, sky, shine.y) * shine.x;
     vSun = glows ? vec3(0.0) : sun * shine.z * shine.x;
     #ifdef WORLD
-      vFog = smoothstep(fogRange.x, fogRange.y, length(view.xyz));
+      vView = view.xyz;
       vShadow = (shadowMatrix * world).xyz;
     #endif
   }`;
@@ -119,7 +118,8 @@ const FRAGMENT = `
   varying vec3 vSun;
   #ifdef WORLD
     uniform vec3 fogColor;
-    varying float vFog;
+    uniform vec2 fogRange;
+    varying vec3 vView;
     #ifdef SHADOWS
       uniform sampler2DShadow shadowMap;
       varying vec3 vShadow;
@@ -173,7 +173,8 @@ const FRAGMENT = `
     #endif
     vec3 color = texel.rgb * texel.rgb * light;
     #ifdef WORLD
-      color = mix(color, fogColor, vFog);
+      // Por pixel: num muro comprido as pontas ficam longe, e o meio some junto com elas.
+      color = mix(color, fogColor, smoothstep(fogRange.x, fogRange.y, length(vView)));
     #endif
     color = sqrt(color);
     #ifdef FRIED

@@ -3,7 +3,7 @@ import type { Picture } from '../pieces/picture';
 import { POSTERS } from '../render/materials';
 import type { GameMap } from './types';
 
-const POSTER_COUNT = 10;
+const POSTER_COUNT = 12;
 export const POSTER_SIZE = 1.4;
 /** Largura da madeira que aparece de cada lado da imagem. */
 const FRAME = 0.1;
@@ -11,6 +11,7 @@ const FRAME = 0.1;
 /** Sorteia em quais paredes os quadros aparecem. Mesma semente, mesmos lugares, no host e em quem desenha. */
 export function pickPosters(map: GameMap, seed: number): Picture[] {
   const random = seeded(seed, map.posterSpots.length);
+  const first = Math.floor(random() * POSTERS.length);
   return map.posterSpots
     .map((spot) => ({ spot, order: random() }))
     .sort((a, b) => a.order - b.order)
@@ -19,7 +20,7 @@ export function pickPosters(map: GameMap, seed: number): Picture[] {
       ...spot,
       kind: 'picture',
       size: [POSTER_SIZE, POSTER_SIZE],
-      image: POSTERS[i % POSTERS.length],
+      image: POSTERS[(i + first) % POSTERS.length],
     }));
 }
 

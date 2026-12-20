@@ -18,13 +18,15 @@ começou inspirado no counter-strike, mas a gente **não quer fazer um cs**. é 
 | peerjs pra conectar | já vem com o servidor público que apresenta um jogador pro outro |
 | vercel | só entrega os arquivos do site. a partida não passa por ela |
 | armas com nome e desenho próprios | nada de copiar outro jogo. são montadas por código, sem arquivo de modelo |
-| mata-mata ou eliminação, com arma livre | quem cria a sala escolhe modo, rounds, tempo e se troca de mapa. dinheiro ficou de fora por enquanto |
+| mata-mata ou eliminação, com arma livre | quem cria a sala escolhe modo, rounds, tempo e se troca de mapa. dinheiro só existe no casual |
+| no casual tem dinheiro, loja e troca de lado na metade | pedido da dona: ser o mais completo, com economia de verdade. quem ataca nasce sempre no mesmo canto, e são os times que trocam, pra cada mapa ter um lado só de ataque. preços em `src/sim/prices.ts` |
+| o jogo chama G.O.A.T | decisão da dona. o repositório e o final dos logins no banco continuam com o nome antigo: trocar o do login ia trancar todo mundo pra fora da conta |
 | a cruz mostra a abertura real da mira | ela usa a mesma conta do tiro. o recuo também mexe a câmera, então a bala sai onde a cruz tá |
 | automática esquenta e sobe | fuzil e submetralhadora tavam virando metralhadora. agora a mira sobe durante a rajada, e depois de 8 a 20 tiros seguidos a arma para um instante. quem atira de pouquinho não sente |
 | o nextbot segue o rastro de quem persegue | mapa tem telhado, ilha e escada, e calcular caminho pra todos seria caro. por onde a pessoa passou, ele passa. sem rastro nem visão, atravessa a parede |
 | cada mapa tem uma música, tocada direto do arquivo | baixar e abrir na memória gastaria uns 30 MB por música. só a do mapa aberto é baixada |
 | pista de kart é uma curva, e não caixas | as caixas do jogo só andam reto. com a curva dá pra ter ladeira, viaduto e muro redondo, e pista nova é só uma lista de pontos. nada em volta tem colisão |
-| quem dirige é o próprio jogador com um carro em volta | a posição do carro é a da pessoa, então a previsão do convidado e a conferência do host são as mesmas de andar. carro andando não segura ninguém: ou atropela, ou passa |
+| quem dirige é o próprio jogador com um carro em volta | a posição do carro sai da posição da pessoa e do banco dela, então a previsão do convidado e a conferência do host são as mesmas de andar. carro andando não segura ninguém: ou atropela, ou passa |
 | bots de verdade pra quem joga sozinho | dá pra treinar sem chamar ninguém. quem acha o caminho é o navcat: MIT, mantido e em javascript puro, então não precisa afrouxar a segurança do site. a decisão é nossa, porque cabe em poucos arquivos |
 | texturas do Pixel Perfection | as geradas por código pareciam artificiais. essas são desenhadas à mão, combinam entre si e têm licença livre |
 | interface cavalaria da resenha | pedido da dona: letras no estilo Comic Sans, Papyrus, Jokerman e Curlz, amarelo e brasa, título que entra girando. a bagunça fica nos enfeites, botão e formulário continuam claros |
@@ -62,6 +64,12 @@ começou inspirado no counter-strike, mas a gente **não quer fazer um cs**. é 
 | ovelha low poly com a pincelada do mapa | cor lisa e contorno preto pareciam de outro jogo. a ovelha usa a textura do reboco tingida de roxo, com a mesma luz e a mesma névoa do cenário. a lã é feita de tufos, igual à copa das árvores |
 | casas montadas com peças que se encaixam | parede, quina, cinta e telhado são peças separadas, com as mesmas texturas de antes. a quina é uma peça só, do chão ao telhado, e por isso não abre fresta |
 | sol e lua revidam quando levam tiro | easter egg pedido pela dona. o host decide, e a vingança vale pra quem atirou, até com a proteção de nascer |
+| foto do perfil vira 128 px no navegador e mora no banco | o arquivo original e o lugar onde ele foi tirado nunca saem do computador, não precisa de outro serviço e não dá pra apontar pra imagem de fora. só amigo aceito vê |
+| conquista é contada no navegador de cada um | o jogo roda no pc das pessoas, então quem quiser trapacear consegue. vale pela graça, e não dá vantagem nenhuma |
+| qualquer um entra no banco vazio de um carro, até inimigo | fica mais engraçado, e conferir time ia exigir mandar mais coisa pela rede |
+| gm_construção é um desenho nosso | o mapa original tem dono. ficou a ideia de um gramado com um prédio e uma sala escura, com medidas, texturas e nome próprios |
+| as imagens que passeiam não sabem desviar | andam por pontos marcados no mapa e correm em linha reta até onde viram a pessoa. é barato, e dobrar uma esquina funciona pra fugir |
+| o pátio da vizinhança é um lugar inventado | a vila da tv tem dono: mapa, nomes e gravação da música não podiam entrar. a melodia é de beethoven, de 1809, e o arranjo é nosso |
 | contas no supabase, só com nome e senha | é grátis e não tem servidor nosso. sem e-mail não tem o que vazar, mas também não tem como recuperar senha |
 
 ## o que a gente descartou

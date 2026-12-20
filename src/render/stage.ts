@@ -13,13 +13,17 @@ import { computeViewport, type ResolutionOptions, type Viewport } from './resolu
 import { ArenaMeshes } from './arenaMeshes';
 import { Blasts } from './blasts';
 import { FlagMeshes } from './flagMeshes';
+import { GunMeshes } from './gunMeshes';
 import { ObjectiveMeshes } from './objectiveMeshes';
 import { PetMeshes } from './petMeshes';
+import { ROAMER_PICTURES } from './materials';
 import { NextbotMesh } from './nextbotMesh';
 import { RaceMeshes } from './raceMeshes';
+import { Ghosts } from './ghosts';
 import { RideMeshes } from './rideMeshes';
 import { SnackMeshes } from './snacks';
 import { SkyBeam } from './skyBeam';
+import { Turntable } from './turntable';
 import { createSky } from './sky';
 import { SunShadow } from './sun';
 import { ViewModel } from './viewModel';
@@ -38,11 +42,14 @@ export class Stage {
   readonly snacks: SnackMeshes;
   readonly arena: ArenaMeshes;
   readonly objective: ObjectiveMeshes;
+  readonly guns: GunMeshes;
   readonly flags: FlagMeshes;
   readonly pets: PetMeshes;
   readonly rides: RideMeshes;
+  readonly ghosts = new Ghosts();
   readonly race: RaceMeshes;
   readonly nextbot: NextbotMesh;
+  readonly roamers: readonly NextbotMesh[];
   readonly blasts = new Blasts();
   viewport: Viewport;
   private readonly scene = new Scene();
@@ -84,13 +91,16 @@ export class Stage {
     this.snacks = new SnackMeshes(this.materials.solid);
     this.arena = new ArenaMeshes(this.materials.solid, this.materials.glass);
     this.objective = new ObjectiveMeshes(this.materials.solid);
+    this.guns = new GunMeshes(this.materials.solid);
     this.pets = new PetMeshes(this.materials.solid);
     this.rides = new RideMeshes(this.materials.solid);
     this.race = new RaceMeshes(this.materials.solid);
     this.nextbot = new NextbotMesh(this.assets.pictures);
+    this.roamers = ROAMER_PICTURES.map(() => new NextbotMesh(this.assets.pictures));
+    for (const roamer of this.roamers) roamer.setMap([], ROAMER_PICTURES);
     this.flags = new FlagMeshes(this.materials.solid);
     this.backdrop.setStickers(assets.sun, assets.moon);
-    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.objective.group, this.flags.group, this.pets.group, this.rides.group, this.race.group, this.nextbot.group, this.blasts.group, this.avatars.group, this.effects.group, this.beam.group);
+    this.scene.add(this.backdrop.mesh, this.snacks.group, this.arena.group, this.objective.group, this.guns.group, this.flags.group, this.pets.group, this.rides.group, this.ghosts.group, this.race.group, this.nextbot.group, ...this.roamers.map(({ group }) => group), this.blasts.group, this.avatars.group, this.effects.group, this.beam.group);
     this.scene.fog = this.fog;
     this.viewport = this.resize();
   }
@@ -103,6 +113,13 @@ export class Stage {
     return drawIcons(this.renderer, this.lighting, this.assets.skins);
   }
 
+  private table: Turntable | null = null;
+
+  /** Só existe pra quem passa o mouse num personagem. */
+  get turntable(): Turntable {
+    return (this.table ??= new Turntable(this.renderer, this.lighting, this.assets.skins));
+  }
+
   setMap(map: GameMap, seed: number): void {
     if (this.mesh) disposeMapMesh(this.mesh);
     const mesh = createMapMesh(map, this.assets, this.materials, seed);
@@ -112,6 +129,7 @@ export class Stage {
     this.arena.setMap(map);
     this.nextbot.setMap(mesh.posters.meshes, mesh.posters.images);
     this.rides.setMap(map);
+    this.ghosts.clear();
     this.race.setMap(map);
     this.blasts.clear();
     this.pets.clear();

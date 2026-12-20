@@ -9,6 +9,7 @@ export interface Mark {
   x: number;
   z: number;
   kind: 'ally' | 'site' | 'bomb' | 'flag blue' | 'flag red';
+  letter?: string;
 }
 
 /** Radar redondo. O mapa é desenhado uma vez; girar e mover fica por conta do navegador. */
@@ -53,6 +54,7 @@ export class Radar {
       dot.hidden = !mark;
       if (!mark) return;
       dot.className = mark.kind;
+      if (dot.textContent !== (mark.letter ?? '')) dot.textContent = mark.letter ?? '';
       const dx = (mark.x - player.x) * SCALE * zoom;
       const dz = (mark.z - player.z) * SCALE * zoom;
       // O que está fora do alcance fica na borda, mostrando a direção.

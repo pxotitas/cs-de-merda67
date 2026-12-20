@@ -1,14 +1,16 @@
 import { Vector3 } from 'three';
 import { ShuffleBag } from './audio/shuffleBag';
 import type { GameAudio, SoundName } from './audio/audio';
+import type { Point } from './audio/sounds';
 import type { BlastEvent, CombatHooks, HitEvent, HurtEvent, KillEvent, ShotEvent } from './combat/events';
-import { stuffAt, type Stuff } from './map/breaks';
+import { stuffAt } from './map/breaks';
+import { BREAK_SOUNDS } from './breakSounds';
 import type { GameMap } from './map/types';
 import type { RemoteView } from './net/interpolation';
 import type { Member } from './net/protocol';
 import type { Stage } from './render/stage';
+import { LANDS_AT, styleFor } from './render/deathPose';
 import { currentWeapon, type CombatState } from './sim/combat';
-import { MOVE } from './sim/config';
 import { MELEE, WEAPONS, type BlastEffect, type ShotSound } from './sim/weapons';
 import type { CombatFeedback } from './ui/combatFeedback';
 
@@ -27,6 +29,7 @@ const LOUDNESS: Record<ShotSound, [gain: number, reach: number]> = {
   launcher: [0.8, 10],
   bow: [0.7, 5],
   throw: [0.5, 3],
+  plasma: [0.6, 11],
 };
 /** Som, volume e distância de cada tipo de explosão. */
 const BLAST_SOUNDS: Record<BlastEffect, [sound: SoundName, gain: number, reach: number]> = {
@@ -35,20 +38,14 @@ const BLAST_SOUNDS: Record<BlastEffect, [sound: SoundName, gain: number, reach: 
   smoke: ['smoke', 0.7, 6],
   spring: ['spring', 0.9, 9],
   arrow: ['impact', 0.8, 4],
+  plasma: ['plasma_hit', 0.7, 6],
   crumble: ['break_wood', 1, 8],
   splash: ['eat', 1, 8],
 };
-const BREAK_SOUNDS: Record<Stuff, SoundName> = {
-  madeira: 'break_wood',
-  vidro: 'break_glass',
-  barro: 'break_clay',
-  plástico: 'break_plastic',
-  neve: 'break_snow',
-  abóbora: 'break_snow',
-};
 const SHAKE_RANGE = 14;
+/** Dos pés até a câmera de quem está jogando. */
+const EYE = 1.62;
 const KILL_SOUNDS = ['kill_1', 'kill_2', 'kill_3', 'kill_4', 'kill_5', 'kill_6', 'kill_7', 'kill_8', 'kill_9'] as const;
-const STEP_LENGTH = 2.1;
 const RELOAD_SOUND_LENGTH = 0.75;
 
 export interface PresenterView {
@@ -60,7 +57,8 @@ export interface PresenterView {
 
 /** Transforma o que aconteceu na partida em som, clarão, marca na parede e aviso na tela. */
 export class CombatPresenter implements CombatHooks {
-  private readonly walked = new Map<number, { x: number; z: number; distance: number }>();
+  /** Quem está caindo, e quando bate no chão. */
+  private falling: { id: number; at: Point; when: number }[] = [];
   private slot = 0;
   private reloading = false;
   private clicked = false;
@@ -81,8 +79,8 @@ export class CombatPresenter implements CombatHooks {
     const own = shooter === this.view().selfId;
     const { slot, sound, pitch } = WEAPONS[weapon];
     const [gain, reach] = LOUDNESS[sound];
-    const from = this.stage.avatars.fire(shooter) ?? (own ? this.ownMuzzle() : null);
-    if (own) this.stage.viewModel.fire(weapon);
+    const side = own ? this.stage.viewModel.fire(weapon) : 1;
+    const from = this.stage.avatars.fire(shooter) ?? (own ? this.ownMuzzle(side) : null);
     if (!from) return;
     this.audio.play(sound, { gain, pitch: pitch * (0.97 + Math.random() * 0.06), reach, at: own ? undefined : from });
     this.stage.effects.shot(from, ends, slot === MELEE);
@@ -103,8 +101,8 @@ export class CombatPresenter implements CombatHooks {
   }
 
   /** Um pouco à frente, à direita e abaixo dos olhos. */
-  private ownMuzzle(): Vector3 {
-    return new Vector3(0.12, -0.11, -0.7).applyMatrix4(this.stage.camera.matrixWorld);
+  private ownMuzzle(side = 1): Vector3 {
+    return new Vector3(0.12 * side, -0.11, -0.7).applyMatrix4(this.stage.camera.matrixWorld);
   }
 
   onHit({ head }: HitEvent): void {
@@ -133,13 +131,36 @@ export class CombatPresenter implements CombatHooks {
     }
     const at = others.find((other) => other.id === kill.victim);
     if (at || kill.victim === selfId) this.audio.play('death', { gain: 0.6, at, reach: 5 });
+    this.drop(kill, at ?? this.stage.camera.position);
   }
 
   update(combat: CombatState, yaw: number, waiting: boolean, watching: boolean): void {
     this.audio.listen(this.stage.camera.position, yaw);
     this.feedback.update(combat.health <= 0, waiting, watching);
     this.ownWeaponSounds(combat);
-    this.footsteps();
+    this.land();
+  }
+
+  /** O corpo cai pro lado em que o tiro ia, e a alma sobe. */
+  private drop({ killer, victim, weapon, head }: KillEvent, body: Point): void {
+    const { others, selfId } = this.view();
+    const from = killer === selfId ? this.stage.camera.position : (others.find((other) => other.id === killer) ?? body);
+    const away = killer === victim ? Math.random() * Math.PI * 2 : Math.atan2(-(body.x - from.x), -(body.z - from.z));
+    const style = styleFor(weapon, head, Math.random());
+    this.stage.avatars.die(victim, { style, way: away });
+    const at = { x: body.x, y: victim === selfId ? body.y - EYE : body.y, z: body.z };
+    this.stage.ghosts.raise(at);
+    this.stage.blasts.burst('crumble', new Vector3(at.x, at.y + 1, at.z), 1, 'neve');
+    this.falling.push({ id: victim, at, when: performance.now() + LANDS_AT[style] * 1000 });
+  }
+
+  private land(): void {
+    const now = performance.now();
+    for (const { at } of this.falling.filter(({ when }) => when <= now)) {
+      this.audio.play('body_fall', { gain: 0.8, at, reach: 5 });
+      this.stage.blasts.burst('arrow', new Vector3(at.x, at.y + 0.15, at.z), 1);
+    }
+    this.falling = this.falling.filter(({ when }) => when > now);
   }
 
   private ownWeaponSounds(combat: CombatState): void {
@@ -155,21 +176,5 @@ export class CombatPresenter implements CombatHooks {
     const clicking = combat.fireHeld && weapon.slot !== MELEE && combat.ammo[combat.slot] === 0 && combat.reserve[combat.slot] === 0;
     if (clicking && !this.clicked) this.audio.play('empty', { gain: 0.5 });
     this.clicked = clicking;
-  }
-
-  /** Passos dos outros. Agachado ou andando devagar não faz barulho. */
-  private footsteps(): void {
-    const { others } = this.view();
-    for (const other of others) {
-      const last = this.walked.get(other.id) ?? { x: other.x, z: other.z, distance: 0 };
-      const moved = Math.hypot(other.x - last.x, other.z - last.z);
-      const loud = other.grounded && !other.crouched && !other.dead && other.speed > MOVE.walkSpeed + 0.4;
-      let distance = loud ? last.distance + moved : 0;
-      if (distance > STEP_LENGTH) {
-        distance = 0;
-        this.audio.play('step', { gain: 0.7, pitch: 0.9 + Math.random() * 0.2, at: other, reach: 3 });
-      }
-      this.walked.set(other.id, { x: other.x, z: other.z, distance });
-    }
   }
 }

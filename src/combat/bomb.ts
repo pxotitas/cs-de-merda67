@@ -18,6 +18,8 @@ export interface Handler {
   team: Team;
   alive: boolean;
   using: boolean;
+  /** Tem o alicate, que desarma mais rápido. */
+  pliers?: boolean;
   body: PlayerState;
 }
 
@@ -33,9 +35,12 @@ export class Bomb {
   private carrier = NOBODY;
   private planter = NOBODY;
   private given = false;
+  private defuser = NOBODY;
+  private shy = { id: NOBODY, until: 0 };
   private blowsAt = 0;
   private worker = NOBODY;
   private work = 0;
+  private needed = BOMB.plantTicks;
 
   constructor(readonly attackers: Team, private readonly sites: readonly Site[], private readonly world: World, private readonly home: Point) {}
 
@@ -47,10 +52,22 @@ export class Bomb {
     return this.planter;
   }
 
+  get defusedBy(): number {
+    return this.defuser;
+  }
+
+  /** Larga de propósito, na frente. Devolve false se não era essa pessoa que carregava. */
+  release(id: number, ahead: Point, tick: number): boolean {
+    if (this.state !== BOMB_STATE.carried || this.carrier !== id) return false;
+    this.drop(ahead);
+    this.shy = { id, until: tick + BOMB.shyTicks };
+    return true;
+  }
+
   /** Devolve o ponto da explosão no tick em que ela acontece. */
   step(tick: number, players: readonly Handler[]): Point | null {
     if (this.state === BOMB_STATE.carried) this.carry(tick, players);
-    else if (this.state === BOMB_STATE.loose) this.wait(players);
+    else if (this.state === BOMB_STATE.loose) this.wait(tick, players);
     else if (this.state === BOMB_STATE.armed) return this.count(tick, players);
     return null;
   }
@@ -80,9 +97,9 @@ export class Bomb {
     this.work = 0;
   }
 
-  private wait(players: readonly Handler[]): void {
+  private wait(tick: number, players: readonly Handler[]): void {
     const able = players.filter(({ alive, team }) => alive && team === this.attackers);
-    const taker = this.given ? able.find(({ body }) => near(this.at, body, BOMB.pickReach)) : able[Math.floor(Math.random() * able.length)];
+    const taker = this.given ? able.find(({ id, body }) => near(this.at, body, BOMB.pickReach) && (id !== this.shy.id || tick >= this.shy.until)) : able[Math.floor(Math.random() * able.length)];
     if (!taker) return;
     this.given = true;
     this.carrier = taker.id;
@@ -97,7 +114,9 @@ export class Bomb {
     }
     const able = players.filter(({ alive, team, using, body }) => alive && using && team !== this.attackers && near(this.at, body, BOMB.defuseReach));
     const worker = able.find(({ id }) => id === this.worker) ?? able[0];
-    if (!this.busy(worker, worker !== undefined, BOMB.defuseTicks)) return null;
+    this.needed = worker?.pliers ? BOMB.quickDefuseTicks : BOMB.defuseTicks;
+    if (!this.busy(worker, worker !== undefined, this.needed)) return null;
+    this.defuser = worker!.id;
     this.state = BOMB_STATE.defused;
     this.winner = this.attackers === 'red' ? 'blue' : 'red';
     return null;
@@ -120,7 +139,6 @@ export class Bomb {
   viewFor(team: Team, tick: number): BombView {
     const hidden = team !== this.attackers && (this.state === BOMB_STATE.carried || this.state === BOMB_STATE.loose);
     const { x, y, z } = hidden ? { x: 0, y: 0, z: 0 } : this.at;
-    const needed = this.armed ? BOMB.defuseTicks : BOMB.plantTicks;
     return [
       hidden ? BOMB_STATE.carried : this.state,
       round(x),
@@ -130,7 +148,7 @@ export class Bomb {
       this.attackers === 'blue' ? 0 : 1,
       this.armed ? Math.max(0, Math.ceil((this.blowsAt - tick) / TICK_RATE)) : 0,
       hidden ? NOBODY : this.worker,
-      hidden ? 0 : Math.round((this.work / needed) * 100),
+      hidden ? 0 : Math.round((this.work / this.needed) * 100),
     ];
   }
 }

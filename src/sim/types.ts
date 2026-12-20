@@ -72,8 +72,12 @@ export interface PlayerState {
   sitting: number;
   /** A tecla de usar estava apertada no tick anterior: sentar e levantar só valem no aperto. */
   usedLast: boolean;
-  /** Qual carro dirige (posição em World.cars), KART, ou ON_FOOT. */
+  /** Em qual carro está (posição em World.cars), KART, ou ON_FOOT. */
   ride: number;
+  /** Qual banco do carro. 0 dirige. */
+  seat: number;
+  /** Ticks com o corpo pra fora da janela. Passa de LEAN.ticks pra demorar a voltar. */
+  out: number;
   /** Pra onde o carro aponta. A mira é outra coisa. */
   heading: number;
   /** Volante, de -1 a 1. Atrasa em relação à tecla. */

@@ -1,6 +1,6 @@
 <img src="public/ui/logo.webp" width="160" alt="logo: ovelha roxa low poly de lenço vermelho, dentro de uma mira amarela" />
 
-# shitty fps shooter
+# G.O.A.T
 
 joguinho de tiro 3d que roda no navegador, feito pra jogar com os amigos. tem cara de pixel art, mas não é só cubo, e não precisa instalar nada.
 
@@ -11,9 +11,9 @@ joguinho de tiro 3d que roda no navegador, feito pra jogar com os amigos. tem ca
 | ![tiroteio na neve](public/maps/neve.webp) | ![tiroteio no estádio](public/maps/estadio.webp) |
 | ![tiroteio na cidade](public/maps/cidade.webp) | ![tiroteio nas torres](public/maps/torres.webp) |
 
-pra jogar: https://shitty-fps.vercel.app
+pra jogar: https://goat-fps.vercel.app
 
-por enquanto dá pra jogar em times, com até 10 pessoas, em 15 mapas e 5 modos. rounds, tempo e troca de mapa são com quem cria a sala. cada um leva cinco coisas: arma principal, secundária, corpo a corpo, granada e uma bugiganga. o que ainda falta tá em [docs/TODO.md](docs/TODO.md).
+por enquanto dá pra jogar em times, com até 10 pessoas, em 19 mapas e 5 modos, e mais 10 pistas no modo kart. rounds, tempo e troca de mapa são com quem cria a sala. cada um leva cinco coisas: arma principal, secundária, corpo a corpo, granada e uma bugiganga. o que ainda falta tá em [docs/TODO.md](docs/TODO.md).
 
 ## jogar com os amigos
 
@@ -32,7 +32,7 @@ sala privada não precisa de conta. as salas pra amigos e as públicas aparecem 
 |---|---|---|
 | mata-mata | o time que matar mais no tempo | volta em 3 segundos |
 | eliminação | o último time de pé | espera e assiste |
-| casual | um time planta a **bombona** no curral ou na horta, o outro desarma. na metade, troca | espera e assiste |
+| casual | um time planta a **bombona** e o outro desarma. tem dinheiro, loja e troca de lado na metade | espera e assiste |
 | rouba-bandeira | pega a bandeira deles e traz até a sua, três vezes | volta |
 | escadinha | cada morte dá a próxima arma. quem matar com a faca no fim leva | volta |
 
@@ -43,8 +43,8 @@ os peixes de tênis não são de time nenhum. aperta E perto de um que ele te se
 precisa de [node.js](https://nodejs.org) 22.12 ou mais novo, e git.
 
 ```bash
-git clone https://github.com/pxotitas/cs-de-merda67.git shitty-fps
-cd shitty-fps
+git clone https://github.com/pxotitas/cs-de-merda67.git goat
+cd goat
 npm install
 npm run dev
 ```
@@ -130,7 +130,7 @@ o que ajuda ela a acertar:
 
 ## publicação na vercel
 
-já tá configurada. todo push na `main` atualiza https://shitty-fps.vercel.app sozinho, então roda o `npm run check` antes.
+já tá configurada. todo push na `main` atualiza https://goat-fps.vercel.app sozinho, então roda o `npm run check` antes.
 
 o jogo é um site estático (framework vite, build `npm run build`, saída `dist`) e funciona sem variável de ambiente. só existe uma, a `VITE_PEER_SERVER`, que é opcional e tá explicada em [docs/REDE.md](docs/REDE.md). as contas ficam num projeto supabase, veja [docs/SEGURANCA.md](docs/SEGURANCA.md).
 

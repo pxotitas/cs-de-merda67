@@ -1,12 +1,18 @@
 import { carsOf } from '../map/parking';
 import type { GameMap } from '../map/types';
 import type { PackedCar } from '../net/protocol';
-import { NO_DRIVER, liftOf, setCars, type Car } from '../sim/cars';
+import { DRIVER_SEAT } from '../sim/cabin';
+import { followCar } from '../sim/carRide';
+import { ZONE, isGlass, isTire, traceCars } from '../sim/carHull';
+import { NO_DRIVER, centerOf, setCars, type Car } from '../sim/cars';
+import { COMBAT } from '../sim/config';
+import { damageOf, type Shot } from '../sim/combat';
 import { TICK_RATE } from '../sim/config';
 import { DRIVE } from '../sim/driveConfig';
 import type { PlayerState, World } from '../sim/types';
 import { weaponIndex } from '../sim/weapons';
 import { shove, type Point } from './blast';
+import type { ShotEnd } from './events';
 import type { Fighter, Referee, Verdict } from './referee';
 
 export const RUN_OVER = weaponIndex('atropelo');
@@ -28,7 +34,18 @@ const LONELY = 12;
 const AWAY = 1;
 /** Quanto do susto da batida passa pro outro carro. */
 const BUMP = 0.6;
+/** Quanto cada parte aguenta. Vidro vai no primeiro toque. */
+const TOUGH = { tire: 45, engine: 420 };
+/** Bala no motor vale inteira, e no resto da lata quase nada. */
+const PLATE = 0.25;
+/** Folga entre onde a bala parou e a lata. */
+const TOUCH = 0.03;
+/** Guarda onde cada carro estava, pra conferir tiro no instante em que o atirador via. */
+const KEEP_TICKS = Math.ceil(COMBAT.maxRewind * TICK_RATE) + 1;
+type Wheels = Pick<Point, 'x' | 'z'>;
 const round = (n: number) => Math.round(n * 1e3) / 1e3;
+
+const freshWear = () => ({ tires: [TOUGH.tire, TOUGH.tire, TOUGH.tire, TOUGH.tire], engine: TOUGH.engine });
 
 /** O carro de frente pro atropelado: quanto à frente e quanto pro lado. */
 function aside(car: Point & { heading: number }, at: Point): { ahead: number; side: number } {
@@ -42,17 +59,23 @@ export class Garage {
   private cars: Car[];
   private readonly leftAt: number[];
   private readonly struck = new Map<number, number>();
+  private wear: { tires: number[]; engine: number }[];
+  private readonly seatOf = new Map<number, { car: number; seat: number }>();
+  private now = 0;
+  private past: { tick: number; cars: Car[] }[] = [];
 
   constructor(private readonly map: GameMap, private readonly world: World) {
     this.homes = carsOf(map);
     this.cars = this.homes.map((car) => ({ ...car }));
     this.leftAt = this.homes.map(() => 0);
+    this.wear = this.homes.map(freshWear);
     setCars(world, this.cars);
   }
 
   /** Round novo: todo carro na vaga. */
   reset(): void {
     this.cars = this.homes.map((car) => ({ ...car }));
+    this.wear = this.homes.map(freshWear);
     setCars(this.world, this.cars);
   }
 
@@ -60,9 +83,18 @@ export class Garage {
   follow(id: number, body: PlayerState | null, tick: number): void {
     let parked = false;
     this.cars.forEach((car, i) => {
-      if (body?.ride === i) {
+      const inside = body?.ride === i;
+      const seat = inside ? 1 << body.seat : 0;
+      // Quem trocou de lugar ou saiu libera o banco antigo.
+      const mine = this.seatOf.get(id);
+      if (mine?.car === i && mine.seat !== seat) car.taken &= ~mine.seat;
+      if (inside) {
+        car.taken |= seat;
+        this.seatOf.set(id, { car: i, seat });
+      } else if (mine?.car === i) this.seatOf.delete(id);
+      if (inside && body.seat === DRIVER_SEAT) {
         parked ||= car.driver !== id;
-        Object.assign(car, { x: body.x, y: body.y - liftOf(car), z: body.z, yaw: body.heading, driver: id });
+        Object.assign(car, { ...centerOf(body, car), yaw: body.heading, driver: id });
       } else if (car.driver === id) {
         car.driver = NO_DRIVER;
         this.leftAt[i] = tick;
@@ -72,20 +104,81 @@ export class Garage {
     if (parked) setCars(this.world, this.cars);
   }
 
+  /** Depois que todos os motoristas andaram: leva os caronas junto e anota onde cada carro está. */
+  carry(fighters: readonly Fighter[], tick: number): void {
+    for (const { body } of fighters) {
+      const car = body && this.cars[body.ride];
+      if (car && body.seat !== DRIVER_SEAT) followCar(body, car);
+    }
+    this.past.push({ tick, cars: this.cars.map((car) => ({ ...car })) });
+    if (this.past.length > KEEP_TICKS) this.past.shift();
+  }
+
+  /** Faz a conta com os carros onde estavam no tick que o atirador via. */
+  rewound<T>(seen: number, tick: number, check: () => T): T {
+    const moment = Math.round(Math.max(tick - COMBAT.maxRewind * TICK_RATE, Math.min(tick, seen)));
+    const then = this.past.find((one) => one.tick >= moment);
+    if (!then) return check();
+    // O estrago é sempre o de agora.
+    this.world.cars = then.cars.map((car, i) => ({ ...car, damage: this.cars[i].damage }));
+    const result = check();
+    this.world.cars = this.cars;
+    return result;
+  }
+
+  /** Bala que parou num carro: fura pneu, estoura vidro ou castiga o motor. */
+  strike(shooter: Fighter, shot: Shot, ends: readonly ShotEnd[], seen: number, tick: number): void {
+    const damage = damageOf(shot, 'chest', 0);
+    this.rewound(seen, tick, () => ends.map((end, i) => {
+      if (end.surface !== 'wall') return null;
+      const ray = shot.rays[i];
+      const reach = Math.hypot(end.x - ray.x, end.y - ray.y, end.z - ray.z);
+      const hit = traceCars(this.world, ray, reach + TOUCH, shooter.body?.ride);
+      return hit && hit.distance > reach - TOUCH ? hit : null;
+    })).forEach((hit) => hit && this.hurt(hit.car, hit.zone, damage));
+  }
+
+  private hurt(index: number, zone: number, damage: number): void {
+    const car = this.cars[index];
+    const wear = this.wear[index];
+    if (isGlass(zone)) car.damage |= 1 << zone;
+    else if (isTire(zone)) {
+      wear.tires[zone] -= damage;
+      if (wear.tires[zone] <= 0) car.damage |= 1 << zone;
+    } else {
+      wear.engine -= damage * (zone === ZONE.engine ? 1 : PLATE);
+      if (wear.engine <= 0) car.damage |= 1 << ZONE.engine;
+    }
+    this.leftAt[index] = Math.max(this.leftAt[index], this.now);
+  }
+
+  /** Explosão do lado: leva os vidros e machuca o motor. */
+  blast(at: Point, radius: number, damage: number): void {
+    this.cars.forEach((car, i) => {
+      const gap = Math.max(0, Math.hypot(car.x - at.x, car.y + 0.6 - at.y, car.z - at.z) - 1);
+      if (gap > radius) return;
+      for (let zone = 0; zone <= ZONE.engine; zone++) if (isGlass(zone)) this.hurt(i, zone, damage);
+      this.hurt(i, ZONE.engine, damage * (1 - gap / radius));
+    });
+  }
+
   /** Devolve os pontos da lataria que estão batendo em alguma coisa, com quem dirige. */
-  noses(drivers: readonly Fighter[]): { at: Point; driver: number }[] {
-    return drivers.flatMap(({ id, body }) => {
-      if (!body || !this.cars[body.ride] || Math.hypot(body.vx, body.vz) < 1.5) return [];
+  noses(fighters: readonly Fighter[]): { at: Point; driver: number; way: Wheels }[] {
+    return fighters.flatMap(({ id, body }) => {
+      const car = body && this.cars[body.ride];
+      if (!car || body.seat !== DRIVER_SEAT || Math.hypot(body.vx, body.vz) < 1.5) return [];
       return [DRIVE.axle * 1.3, -DRIVE.axle * 1.3].map((along) => ({
         driver: id,
-        at: { x: body.x - Math.sin(body.heading) * along, y: body.y - liftOf(this.cars[body.ride]) + 0.5, z: body.z - Math.cos(body.heading) * along },
+        way: { x: body.vx, z: body.vz },
+        at: { x: car.x - Math.sin(car.yaw) * along, y: car.y + 0.5, z: car.z - Math.cos(car.yaw) * along },
       }));
     });
   }
 
   step(tick: number, fighters: readonly Fighter[], referee: Referee): Pick<Verdict, 'hits' | 'kills'> {
     const outcome: Pick<Verdict, 'hits' | 'kills'> = { hits: [], kills: [] };
-    const drivers = fighters.filter(({ body }) => body && this.cars[body.ride]);
+    this.now = tick;
+    const drivers = fighters.filter(({ body }) => body && body.seat === DRIVER_SEAT && this.cars[body.ride]);
     for (const driver of drivers) this.trample(driver, fighters, outcome, referee, tick);
     drivers.forEach((one, i) => drivers.slice(i + 1).forEach((other) => this.crash(one.body!, other.body!)));
     this.sendBack(tick, fighters);
@@ -93,19 +186,19 @@ export class Garage {
   }
 
   private trample(driver: Fighter, fighters: readonly Fighter[], outcome: Pick<Verdict, 'hits' | 'kills'>, referee: Referee, tick: number): void {
-    const car = driver.body!;
-    const speed = Math.hypot(car.vx, car.vz);
-    const base = car.y - liftOf(this.cars[car.ride]);
+    const { vx, vz, heading, ride } = driver.body!;
+    const { x, y: base, z } = this.cars[ride];
+    const speed = Math.hypot(vx, vz);
     if (speed < TRAMPLE.from) return;
     for (const victim of fighters) {
       const { id, body, combat, team } = victim;
       if (!body || id === driver.id || combat.health <= 0 || this.cars[body.ride]) continue;
-      const { ahead, side } = aside(car, body);
+      const { ahead, side } = aside({ x, y: base, z, heading }, body);
       if (Math.abs(ahead) > TRAMPLE.halfLength || Math.abs(side) > TRAMPLE.halfWidth || Math.abs(body.y - base) > TRAMPLE.height) continue;
       if (tick < (this.struck.get(id) ?? 0)) continue;
       this.struck.set(id, tick + TRAMPLE.again);
       body.sitting = -1;
-      const [fx, fz] = [car.vx / speed, car.vz / speed];
+      const [fx, fz] = [vx / speed, vz / speed];
       shove(body, { x: fx, y: 0.5, z: fz }, speed * TRAMPLE.push);
       if (team !== driver.team) referee.hurt(outcome, driver.id, victim, speed * speed * TRAMPLE.damage, RUN_OVER, false, tick);
     }
@@ -113,10 +206,11 @@ export class Garage {
 
   /** Dois carros batendo: cada um sai pro seu lado. */
   private crash(a: PlayerState, b: PlayerState): void {
-    const [dx, dz] = [b.x - a.x, b.z - a.z];
+    const [one, other] = [this.cars[a.ride], this.cars[b.ride]];
+    const [dx, dz] = [other.x - one.x, other.z - one.z];
     const gap = Math.hypot(dx, dz) || 1;
     const deep = DRIVE.radius * 2.4 - gap;
-    if (deep <= 0 || Math.abs(a.y - b.y) > 1.5) return;
+    if (deep <= 0 || Math.abs(one.y - other.y) > 1.5) return;
     const [nx, nz] = [dx / gap, dz / gap];
     a.x -= (nx * deep) / 2;
     a.z -= (nz * deep) / 2;
@@ -133,14 +227,15 @@ export class Garage {
   private sendBack(tick: number, fighters: readonly Fighter[]): void {
     let moved = false;
     this.cars.forEach((car, i) => {
-      if (car.driver !== NO_DRIVER) return;
+      if (car.taken) return;
       const home = this.homes[i];
       const near = (at: Point, reach: number) => fighters.some(({ body }) => body && Math.hypot(body.x - at.x, body.z - at.z) < reach);
       const lost = car.y < this.map.voidY;
-      if (Math.hypot(car.x - home.x, car.z - home.z) < AWAY && !lost) return;
+      if (Math.hypot(car.x - home.x, car.z - home.z) < AWAY && !lost && car.damage === 0) return;
       if (!lost && (tick - this.leftAt[i] < BACK_TICKS || near(car, LONELY))) return;
       if (near(home, 3)) return;
       this.cars[i] = { ...home };
+      this.wear[i] = freshWear();
       moved = true;
     });
     if (moved) setCars(this.world, this.cars);
@@ -148,10 +243,10 @@ export class Garage {
 
   /** Só o que saiu da vaga viaja. */
   pack(): PackedCar[] {
-    return this.cars.flatMap(({ x, y, z, yaw, driver }, i): PackedCar[] => {
+    return this.cars.flatMap(({ x, y, z, yaw, driver, taken, damage }, i): PackedCar[] => {
       const home = this.homes[i];
-      const there = driver === NO_DRIVER && x === home.x && z === home.z && yaw === home.yaw;
-      return there ? [] : [[i, round(x), round(y), round(z), round(yaw), driver + 1]];
+      const there = !taken && !damage && x === home.x && z === home.z && yaw === home.yaw;
+      return there ? [] : [[i, round(x), round(y), round(z), round(yaw), driver + 1, taken, damage]];
     });
   }
 }
@@ -159,6 +254,6 @@ export class Garage {
 /** Do lado do convidado: os carros como o host contou. */
 export function unpackCars(homes: readonly Car[], packed: readonly PackedCar[]): Car[] {
   const cars = homes.map((car) => ({ ...car }));
-  for (const [i, x, y, z, yaw, driver] of packed) if (cars[i]) Object.assign(cars[i], { x, y, z, yaw, driver: driver - 1 });
+  for (const [i, x, y, z, yaw, driver, taken, damage] of packed) if (cars[i]) Object.assign(cars[i], { x, y, z, yaw, driver: driver - 1, taken, damage });
   return cars;
 }

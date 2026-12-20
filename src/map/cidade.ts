@@ -1,6 +1,8 @@
 import type { Piece } from '../pieces';
 import { AIR, at, block, crates, plan, ring, terrace } from './build';
 import { twoStoryHouse, UPPER_FLOOR } from './buildings';
+import { outskirts, WIDER } from './lots';
+import { buildingSite, junkyard, market, parking, slabHouse, square, townhouse } from './lots/urban';
 
 const stripes = [3, 8, 13, 18, 23, 28].map((z): Piece => ({ kind: 'floor', at: [0, 0, z], size: [0.3, 2.4], material: 'wool_white', layer: 3 }));
 
@@ -8,11 +10,12 @@ export const cidade = plan({
   id: 'cidade',
   name: 'cidade',
   about: 'engarrafamento eterno. prédio dos dois lados e carro pra se esconder.',
-  half: [24, 35],
+  half: [24 + WIDER, 35],
   ground: 'stone',
   wall: { material: 'brick_red', height: 6 },
   air: AIR.cidade,
   blue: [
+    ...outskirts(24, [6, 17, 28], [townhouse('stone', 'gun_dark'), parking, slabHouse('brick_red', 'stone', false), buildingSite('stone'), townhouse('plaster', 'stone'), square, square, slabHouse('plaster', 'stone', false), townhouse('brick_red', 'stone'), market('wool_blue', 'wool_red'), parking, junkyard('metal')]),
     { kind: 'floor', at: [0, 0, 17.5], size: [11, 35], material: 'asphalt' },
     ...stripes,
     ...twoStoryHouse({ at: [-14.6, 23], size: [10, 10], wall: 'brick_red', trim: 'stone', floor: 'oak_planks', north: 'window', south: 'door', east: 'door', roof: 'flat' }),
@@ -20,7 +23,7 @@ export const cidade = plan({
     ...terrace({ at: [15, 25.4], size: [8, 8], wall: 'stone', trim: 'dark_planks', floor: 'dark_planks', west: 'door', south: 'door' }, 1),
     ...terrace({ at: [-15.4, 9.4], size: [8, 8], wall: 'plaster', trim: 'wool_blue', floor: 'oak_planks', east: 'door', north: 'door' }, -1),
     { kind: 'awning', at: [-8.2, 2.9, 20], turn: 1, size: [4, 2.4], cloth: 'wool_red', legs: true },
-    ...([[-2.8, 14, 'sedan', 'tinta vermelha', 0], [2.8, 20.4, 'taxi', 'tinta amarela', 2], [2.6, 8, 'sedan', 'tinta azul', 2], [-2.8, 25.6, 'kombi', 'tinta branca', 0], [-2.4, 4.4, 'jipe', 'tinta verde', 1]] as const).map(([x, z, model, paint, turn]): Piece => ({ kind: 'car', at: [x, 0, z], model, paint, turn })),
+    ...([[-2.8, 14, 'sedan', 'tinta vermelha', 0], [2.8, 20.4, 'taxi', 'tinta amarela', 2], [2.6, 8, 'sedan', 'tinta azul', 2], [-2.8, 25.6, 'kombi', 'tinta branca', 0]] as const).map(([x, z, model, paint, turn]): Piece => ({ kind: 'car', at: [x, 0, z], model, paint, turn })),
     { kind: 'table', at: [-13, 0.06, 24.6], stools: true },
     { kind: 'bed', at: [17.8, UPPER_FLOOR, 7], cloth: 'wool_blue' },
     { kind: 'shelf', at: [13.6, UPPER_FLOOR, 14.3], turn: 2 },
@@ -45,8 +48,10 @@ export const cidade = plan({
     { kind: 'sanduíche', at: [13, 0.06, 10] },
     { kind: 'café', at: [-15.4, 3.7, 9.4] },
     { kind: 'café', at: [-13, 0.06, 20] },
+    { kind: 'sanduíche', at: [37, 0, 29.5] },
+    { kind: 'café', at: [-42, 0, 5.5] },
   ],
   scenery: [
-    ...ring(30, 44, 56, ([x, , z], i): Piece => ({ kind: 'building', at: [x, 0, z], size: [9, 12 + ((i * 7) % 6) * 4, 9], material: (['brick_red', 'plaster', 'stone'] as const)[i % 3] })),
+    ...ring(38, 68, 58, ([x, , z], i): Piece => ({ kind: 'building', at: [x, 0, z], size: [9, 12 + ((i * 7) % 6) * 4, 9], material: (['brick_red', 'plaster', 'stone'] as const)[i % 3] })),
   ],
 });

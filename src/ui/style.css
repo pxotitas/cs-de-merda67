@@ -302,7 +302,7 @@ select:hover {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  max-height: min(318px, 42vh);
+  max-height: min(400px, 48vh);
   overflow-y: auto;
   scrollbar-color: var(--accent) var(--ground);
   margin: 0;
@@ -349,6 +349,23 @@ select:hover {
   padding: 3px 6px 2px;
   font-size: 15px;
   line-height: 1.2;
+}
+
+#maps .featured {
+  grid-column: span 2;
+}
+
+#maps .featured img {
+  aspect-ratio: 5 / 2;
+}
+
+#maps .featured strong {
+  font-size: 19px;
+  color: var(--accent);
+}
+
+#maps .featured:has(:checked) strong {
+  color: inherit;
 }
 
 #maps h3 {
@@ -652,6 +669,19 @@ ul {
   object-fit: cover;
 }
 
+.map-tiles .featured {
+  grid-column: span 2;
+}
+
+.map-tiles .featured strong {
+  font-size: 18px;
+  color: var(--accent);
+}
+
+.map-tiles .featured:has(:checked) strong {
+  color: inherit;
+}
+
 .map-tiles strong {
   display: block;
   padding: 3px 6px 2px;
@@ -740,6 +770,179 @@ ul {
   }
 }
 
+/* entrar em sala */
+
+#join-page {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  width: min(1120px, 100%);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 24px 24px 0;
+}
+
+#code-form {
+  display: grid;
+  grid-template-columns: 1fr minmax(320px, 440px);
+  gap: 12px 32px;
+  align-items: end;
+  padding: 12px 20px 18px;
+}
+
+#code-form p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+#code-form .field {
+  gap: 6px 10px;
+}
+
+#code-form #room-code {
+  min-height: 56px;
+  font-size: 28px;
+  font-weight: 700;
+  text-align: center;
+}
+
+#join-room.waiting {
+  opacity: 0.6;
+}
+
+#room-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+#room-lists > div {
+  padding: 12px 16px 18px;
+}
+
+#room-lists header {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rooms {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rooms .empty {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  min-height: 76px;
+  color: var(--muted);
+}
+
+.room-card {
+  display: grid;
+  grid-template-columns: 124px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 6px 12px 6px 6px;
+  background: var(--raised);
+  clip-path: var(--notch);
+}
+
+.room-card:hover {
+  background: var(--raised-hover);
+}
+
+.room-card img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.room-card div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.room-card .solid {
+  background: var(--ground);
+  color: var(--accent);
+}
+
+.room-card strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-card small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.room-card .with {
+  color: var(--accent);
+}
+
+.seats {
+  display: flex;
+  gap: 3px;
+}
+
+.seats i {
+  width: 9px;
+  height: 9px;
+  background: #120a09;
+}
+
+.seats .on {
+  background: var(--accent);
+}
+
+.page-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--ground);
+}
+
+.page-bar p {
+  flex: 1;
+  color: var(--accent);
+}
+
+#room-count {
+  display: block;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+@media (max-width: 1000px) {
+  #join-page {
+    padding: 12px 12px 0;
+  }
+
+  #code-form,
+  #room-lists {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .room-card {
+    grid-template-columns: 92px 1fr auto;
+  }
+}
+
 /* arsenal */
 
 #arsenal {
@@ -748,6 +951,76 @@ ul {
   gap: 24px;
   align-items: start;
   padding: 24px 32px 32px;
+}
+
+#weapon-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 14px 14px 4px;
+}
+
+#weapon-kinds button {
+  padding: 6px 12px;
+  border: 0;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  clip-path: var(--notch);
+  cursor: pointer;
+}
+
+#weapon-kinds button:hover {
+  background: var(--raised-hover);
+}
+
+#weapon-kinds [aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--ground);
+}
+
+#weapons fieldset[hidden] {
+  display: none;
+}
+
+#hotbar-order {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+#hotbar-order button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 0;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  cursor: grab;
+}
+
+#hotbar-order button:hover {
+  background: var(--raised-hover);
+}
+
+#hotbar-order [aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--ground);
+}
+
+#hotbar-order b {
+  font-size: 14px;
+}
+
+#weapon-card #hotbar-order img {
+  width: 100%;
+  height: 26px;
+  aspect-ratio: auto;
+  object-fit: contain;
 }
 
 #weapons {
@@ -1040,8 +1313,7 @@ input[type='password'] {
   background: #070404;
 }
 
-#friend-list li,
-#open-rooms li {
+#friend-list li {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1049,22 +1321,189 @@ input[type='password'] {
   border-bottom: 1px solid #2a1614;
 }
 
-#friend-list li > :first-child,
-#open-rooms li > :first-child {
+#friend-list li > :first-child {
   flex: 1;
   min-width: 0;
 }
 
-#friend-list small,
-#open-rooms small {
+#friend-list small {
   display: block;
   color: var(--muted);
   font-size: 14px;
 }
 
-:is(#friend-list, #open-rooms) button {
+#friend-list button {
   min-height: 36px;
   padding: 4px 12px;
+}
+
+#trophies {
+  grid-column: 1 / -1;
+}
+
+#trophies h2 small {
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 66px;
+  border-bottom: 1px solid #2a1614;
+}
+
+.shelf li > div {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.shelf li:not(.won) {
+  color: var(--muted);
+}
+
+.shelf li.won b {
+  color: var(--accent);
+}
+
+.shelf small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.shelf progress {
+  width: 100%;
+  height: 6px;
+  border: 0;
+  appearance: none;
+  background: #2a1614;
+}
+
+.shelf progress::-webkit-progress-bar {
+  background: #2a1614;
+}
+
+.shelf progress::-webkit-progress-value {
+  background: var(--ember);
+}
+
+.shelf progress::-moz-progress-bar {
+  background: var(--ember);
+}
+
+.medal {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border: 3px solid #3a211d;
+  border-radius: 50%;
+  background: #170b0a;
+}
+
+.won .medal {
+  border-color: var(--accent);
+  background: #4a1512;
+}
+
+.medal img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+li:not(.won) .medal img {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.portrait {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 2px solid var(--ember);
+  background: #4a1512;
+  color: var(--accent);
+  font: 400 26px/1 var(--display);
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:is(#own-face, #friend-face) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+:is(#own-face, #friend-face) .portrait {
+  width: 96px;
+  height: 96px;
+  font-size: 54px;
+}
+
+#friend-face > div {
+  flex: 1;
+}
+
+#friend-list .face {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+#friend-list .face:disabled {
+  opacity: 1;
+}
+
+#friend-list .face:hover:enabled {
+  color: var(--accent);
+}
+
+#friend-card {
+  width: min(720px, 100% - 32px);
+  max-height: 80vh;
+  padding: 18px 20px;
+  overflow: auto;
+  color: inherit;
+}
+
+#friend-card:not([open]) {
+  display: none;
+}
+
+#friend-card::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+
+#friend-card .shelf {
+  margin-top: 14px;
 }
 
 #account-status:empty {
@@ -1073,11 +1512,6 @@ input[type='password'] {
 
 #account-status {
   color: var(--accent);
-}
-
-#open-rooms ul {
-  max-height: 136px;
-  overflow: auto;
 }
 
 #playing-as b {
@@ -1106,12 +1540,13 @@ input[type='password'] {
 
 #flock {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
   gap: 8px;
   margin-top: 18px;
 }
 
 #flock label {
+  position: relative;
   display: grid;
   justify-items: center;
   padding: 0 4px 8px;
@@ -1142,6 +1577,35 @@ input[type='password'] {
 #flock img {
   width: 100%;
   aspect-ratio: 1;
+}
+
+#flock label.cooking {
+  background: #3a2f12;
+}
+
+#flock .cooking img {
+  visibility: hidden;
+}
+
+#flock canvas {
+  position: absolute;
+  inset: 0 4px auto;
+  width: calc(100% - 8px);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+#flock time {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  color: #7dff8a;
+  font: 700 13px/1 monospace;
+  pointer-events: none;
+}
+
+#flock .cooking:has(:checked) span {
+  color: var(--accent);
 }
 
 #flock span {
@@ -1598,8 +2062,15 @@ body:not(.playing) #hud {
 
 #radar i.site {
   background: none;
+  top: -8px;
+  left: -8px;
+  width: 16px;
+  height: 16px;
   outline: 2px solid var(--accent);
   outline-offset: -2px;
+  color: var(--accent);
+  font: 700 11px/15px var(--label);
+  text-align: center;
 }
 
 #radar i.flag {
@@ -2094,6 +2565,279 @@ body:not(.playing) #dread {
   text-align: center;
   translate: -50% 0;
   clip-path: var(--notch);
+}
+
+#pick-hint,
+#shop-hint {
+  position: absolute;
+  bottom: 190px;
+  left: 50%;
+  padding: 6px 14px 8px;
+  background: rgb(12 6 5 / 0.8);
+  text-align: center;
+  translate: -50% 0;
+  clip-path: var(--notch);
+}
+
+#shop-hint {
+  bottom: 70px;
+  left: 214px;
+  color: var(--accent);
+  translate: none;
+}
+
+#armor {
+  color: var(--blue);
+  font-size: 17px;
+  line-height: 1;
+}
+
+#purse {
+  position: absolute;
+  bottom: 24px;
+  left: 220px;
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #9fe07a;
+  font-family: var(--display);
+  text-shadow: 2px 2px 0 #17380c, 3px 3px 0 #000;
+  pointer-events: auto;
+}
+
+#purse strong {
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+#purse em {
+  font-size: 24px;
+  font-style: normal;
+}
+
+#purse em.out {
+  color: var(--red);
+}
+
+#purse.pliers::after {
+  content: 'alicate';
+  color: var(--blue);
+  font-size: 20px;
+}
+
+/* loja do casual */
+
+#shop {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 12px;
+  width: min(1040px, calc(100vw - 32px));
+  height: min(640px, calc(100dvh - 32px));
+  margin: auto;
+  padding: 10px 14px;
+}
+
+#shop header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  align-items: center;
+}
+
+#shop-money {
+  color: #9fe07a;
+  font: 400 32px/1 var(--display);
+}
+
+#shop-clock {
+  flex: 1;
+  color: var(--muted);
+}
+
+#shop.closed #shop-clock {
+  color: var(--red);
+}
+
+#shop kbd {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+}
+
+#shop.picked #shop-items kbd,
+#shop:not(.picked) #shop-tabs kbd {
+  color: var(--accent);
+}
+
+#shop-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#shop-tabs button {
+  display: flex;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 0;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  clip-path: var(--notch);
+  cursor: pointer;
+}
+
+#shop-tabs button:hover {
+  background: var(--raised-hover);
+}
+
+#shop-tabs [aria-pressed='true'],
+#shop-tabs [aria-pressed='true'] kbd {
+  background: var(--accent);
+  color: var(--ground) !important;
+}
+
+#shop-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 8px;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+#shop-items li {
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+
+#shop-items .buy {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  min-height: 128px;
+  padding: 8px 12px 10px;
+  border: 0;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  clip-path: var(--notch);
+  cursor: pointer;
+}
+
+#shop-items .buy:hover:enabled {
+  background: var(--raised-hover);
+}
+
+#shop-items .buy:disabled {
+  cursor: default;
+}
+
+#shop-items .dear .buy {
+  color: var(--muted);
+}
+
+#shop-items .dear :is(img, svg) {
+  opacity: 0.45;
+}
+
+#shop-items .owned .buy {
+  outline: 2px solid var(--accent);
+  outline-offset: -5px;
+}
+
+#shop-items kbd {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+}
+
+#shop-items :is(img, svg) {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 58px;
+  object-fit: contain;
+  filter: brightness(1.45);
+  fill: var(--blue);
+}
+
+#shop-items strong {
+  font-size: 15px;
+  line-height: 1.15;
+}
+
+#shop-items b {
+  color: #9fe07a;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+#shop-items .dear b {
+  color: var(--red);
+}
+
+#shop-items small {
+  grid-column: 1 / -1;
+  min-height: 1.3em;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+#shop-items .sell {
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#shop :is(button):focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: -4px;
+}
+
+#shop footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+#shop-mates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#shop-mates b {
+  margin-left: 6px;
+  color: #9fe07a;
 }
 
 /* dirigindo: as mãos estão no volante */

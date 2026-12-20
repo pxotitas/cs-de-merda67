@@ -42,6 +42,7 @@ const spawnArea: Piece[] = [
   { kind: 'palm', at: [-10, 0, 27] },
   { kind: 'palm', at: [11, 0, 26.5], height: 5.8 },
   { kind: 'stall', at: [10.5, 0, 22.4], turn: 2, width: 3.5, cloth: 'wool_blue' },
+  { kind: 'car', at: [18, 0, 40.5], turn: 1, model: 'jipe', paint: 'tinta amarela' },
   { kind: 'cart', at: [-13, 0, 23.6], turn: 3, load: 'burlap' },
   { kind: 'crate', at: [20.5, 0, 28.2], size: 1.4 },
   { kind: 'crate', at: [22, 0, 27.6] },

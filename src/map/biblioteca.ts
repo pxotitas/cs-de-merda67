@@ -1,7 +1,11 @@
 import type { Piece } from '../pieces';
 import { AIR, at, block, crates, plan } from './build';
+import { outskirts, WIDER } from './lots';
+import { aisles, nook, readingRoom } from './lots/library';
 
-const X = 19;
+/** Onde acaba o salão antigo. As alas novas começam aqui. */
+const HALL = 19;
+const X = HALL + WIDER;
 const Z = 27;
 const CEILING = 7;
 const UP = 3.2;
@@ -22,6 +26,7 @@ export const biblioteca = plan({
   air: { ...AIR.quente, ambient: '#fff0dc', fog: [40, 110], boost: 2 },
   indoor: true,
   blue: [
+    ...outskirts(HALL, [6.5, 16], [aisles, nook, readingRoom, aisles, nook, aisles, aisles, readingRoom]),
     block([0, CEILING, Z / 2], [2 * X + 2, 0.5, Z + 1], 'plaster'),
     ...[-11, -7, 7, 11].flatMap((x) => [...stack(x, 14.6, 6), ...stack(x, 5.4, 5)]),
     // Galeria encostada na parede do leste.
@@ -45,5 +50,7 @@ export const biblioteca = plan({
     { kind: 'sanduíche', at: [X - 2, UP + 0.25, 15] },
     { kind: 'café', at: [0, 0.88, 8] },
     { kind: 'café', at: [-17, 0, 10.4] },
+    { kind: 'café', at: [27, 0, 22.5] },
+    { kind: 'sanduíche', at: [-36, 0, 11.5] },
   ],
 });

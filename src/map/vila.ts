@@ -255,6 +255,7 @@ const market: Piece[] = [
   { kind: 'table', at: [14.6, BASE, 24], width: 2.2 },
   { kind: 'rug', at: [14.6, BASE, 27.6], size: [1.2, 6.5], cloth: 'wool_red' },
   // Moinho e horta.
+  { kind: 'car', at: [-17, 0, 38.5], turn: 1, model: 'jipe', paint: 'tinta verde' },
   { kind: 'windmill', at: [-26, 0, 28.6] },
   { kind: 'fence', at: [-21, 0, 31.8], turn: 1, length: 3.6 },
   { kind: 'hay', at: [-21.6, 0, 22.4], turn: 3 },

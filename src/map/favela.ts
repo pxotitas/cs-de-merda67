@@ -2,6 +2,8 @@ import type { Piece } from '../pieces';
 import { BAR_TABLE_TOP } from '../pieces/barTable';
 import { AIR, at, block, crates, plan, ring, ROOF, terrace } from './build';
 import { twoStoryHouse, UPPER_FLOOR } from './buildings';
+import { outskirts, WIDER } from './lots';
+import { buildingSite, junkyard, market, pitch, slabHouse, townhouse } from './lots/urban';
 
 /** Boteco: mesa amarela, cadeiras e toldo. */
 const bar = (x: number, z: number): Piece[] => [
@@ -14,11 +16,12 @@ export const favela = plan({
   id: 'favela',
   name: 'favela',
   about: 'laje, beco, boteco e fio pra todo lado. dá pra ir de telhado em telhado.',
-  half: [24, 34],
+  half: [24 + WIDER, 34],
   ground: 'asphalt',
   wall: { material: 'brick_red', height: 5 },
   air: AIR.quente,
   blue: [
+    ...outskirts(24, [6, 17, 28], [slabHouse('plaster', 'brick_red'), pitch, townhouse('brick_red', 'stone'), junkyard('wool_blue'), slabHouse('brick_red', 'plaster'), market('wool_red', 'plastic_yellow'), townhouse('plaster', 'brick_red'), market('leaves', 'wool_red'), slabHouse('brick_red', 'stone'), slabHouse('clay', 'plaster'), buildingSite('brick_red'), junkyard('plastic_orange')]),
     ...terrace({ at: [-14.6, 21], size: [8, 8], wall: 'brick_red', trim: 'stone', floor: 'oak_planks', north: 'door', south: 'door', open: ['north'] }, 1),
     ...terrace({ at: [14.2, 21.4], size: [8.4, 8], wall: 'plaster', trim: 'brick_red', floor: 'dark_planks', north: 'door', south: 'door' }, -1),
     ...twoStoryHouse({ at: [15.4, 7.6], size: [9, 9], wall: 'brick_red', trim: 'stone', floor: 'oak_planks', north: 'door', south: 'window', east: 'door', roof: 'flat' }),
@@ -42,6 +45,7 @@ export const favela = plan({
     { kind: 'pole', at: [-7.4, 0, 14] },
     { kind: 'car', at: [2.4, 0, 8.6], model: 'kombi', paint: 'tinta azul' },
     { kind: 'car', at: [-2.6, 0, 22], turn: 1, paint: 'tinta vermelha' },
+    ...([[22.5, 6, 'sedan', 'tinta amarela', 0], [-22.3, 6.5, 'jipe', 'tinta verde', 2], [5.4, 20.6, 'taxi', 'tinta amarela', 0]] as const).map(([x, z, model, paint, turn]): Piece => ({ kind: 'car', at: [x, 0, z], model, paint, turn })),
     ...at('barrel', [8.4, 17], [-8.2, 12], [20.6, 26.4], [-20.8, 14.2], [5.6, 4.4]),
     ...crates([-4.6, 9.6, 1.2], [-5.9, 9.9], [20.4, 18], [8.6, 28.4], [-20.6, 27, 1.3]),
     { kind: 'bed', at: [-16.8, 0.06, 23], cloth: 'wool_blue' },
@@ -66,8 +70,10 @@ export const favela = plan({
     { kind: 'coxinha', at: [-5.4, BAR_TABLE_TOP, 15.4] },
     { kind: 'guaraná', at: [4.6, BAR_TABLE_TOP, 26.4] },
     { kind: 'guaraná', at: [-13.4, ROOF, 8.6] },
+    { kind: 'coxinha', at: [38, 0, 26.5] },
+    { kind: 'guaraná', at: [-39, 0, 16.5] },
   ],
-  scenery: ring(34, 44, 56, ([x, , z], i): Piece => ({ kind: 'building', at: [x, 0, z], size: [7 + (i % 3) * 2, 6 + ((i * 7) % 6) * 2.2, 7], material: i % 3 === 0 ? 'plaster' : 'brick_red' })).concat(
-    ring(10, 100, 108, ([x, y, z], i): Piece => ({ kind: 'hill', at: [x, y, z], size: [58, 22 + ((i * 5) % 4) * 6, 46] })),
+  scenery: ring(38, 64, 56, ([x, , z], i): Piece => ({ kind: 'building', at: [x, 0, z], size: [7 + (i % 3) * 2, 6 + ((i * 7) % 6) * 2.2, 7], material: i % 3 === 0 ? 'plaster' : 'brick_red' })).concat(
+    ring(10, 116, 108, ([x, y, z], i): Piece => ({ kind: 'hill', at: [x, y, z], size: [58, 22 + ((i * 5) % 4) * 6, 46] })),
   ),
 });

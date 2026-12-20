@@ -212,7 +212,7 @@ describe('partida', () => {
 
   it('regras tortas viram o padrão', () => {
     expect(cleanRules(null)).toEqual(DEFAULT_RULES);
-    expect(cleanRules({ rounds: 999, minutes: -3, mode: 'x' })).toEqual({ ...DEFAULT_RULES, rounds: 15 });
+    expect(cleanRules({ rounds: 999, minutes: -3, mode: 'x' })).toEqual({ ...DEFAULT_RULES, rounds: 24 });
   });
 });
 

@@ -2,6 +2,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 
 /** Cria a conta. É a única porta de cadastro: o banco recusa usuário que não passou por aqui. */
 const ORIGINS = [
+  /^https:\/\/goat-fps(-[a-z0-9-]+-pxotitas)?\.vercel\.app$/,
+  // Endereços antigos: saem daqui junto com os domínios, senão quem pegar o nome herda a porta.
   /^https:\/\/(shitty-(fps|cs)|cs-de-merda67)\.vercel\.app$/,
   /^https:\/\/cs-do-claude(-[a-z0-9-]+-pxotitas)?\.vercel\.app$/,
   /^http:\/\/(localhost|127\.0\.0\.1):\d+$/,
@@ -14,7 +16,7 @@ const MAX_BODY = 1024;
 const COMMON = new Set([
   '12345678', '123456789', '1234567890', '87654321', '11111111', '00000000', 'password', 'password1', 'qwertyui',
   'qwerty123', 'senha123', 'senha1234', 'senhasenha', 'abcd1234', 'abc12345', 'iloveyou', 'flamengo', 'corinthians',
-  'palmeiras', 'brasil123', 'minecraft', 'counterstrike', 'shittyfps',
+  'palmeiras', 'brasil123', 'minecraft', 'counterstrike', 'shittyfps', 'goatgoat',
 ]);
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -70,6 +72,7 @@ Deno.serve(async (request) => {
   const { error: limited } = await admin.rpc('count_signup', { ip_hash: await hash(ip) });
   if (limited) return answer(429, { error: 'muitas contas criadas daí. espera um pouco.' });
 
+  // Parte do login de quem já tem conta: não muda com o nome do jogo.
   const email = `${name.toLowerCase()}@shitty-fps.invalid`;
   const { error: unexpected } = await admin.rpc('expect_signup', { user_email: email });
   if (unexpected) {

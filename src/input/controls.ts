@@ -3,6 +3,7 @@ import { quantizeAngle, quantizeYaw } from '../net/protocol';
 import type { LocalInput } from '../session/session';
 import type { Slot } from '../sim/weapons';
 import { ACTION_NAMES, defaultBindings, type Action, type Bindings } from './bindings';
+import { DEFAULT_ORDER, type HotbarOrder } from './hotbar';
 
 const MAX_PITCH = Math.PI / 2 - 0.02;
 const RADIANS_PER_PIXEL = 0.0022;
@@ -13,6 +14,8 @@ const SETTLE_MS = 120;
 const JUMP_BUFFER = 7;
 const AIM_TICKS = 4;
 const SLOTS: readonly Action[] = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5'];
+/** Teclas que vão direto num tipo de arma, sem ligar pra ordem da barra. */
+const DIRECT: readonly [Action, Slot][] = [['grenade', 3], ['gadget', 4]];
 /** Atalhos do navegador na busca rápida do Firefox: o jogo engole mesmo sem usar. */
 const SWALLOWED = new Set(['Slash', 'Quote']);
 
@@ -30,6 +33,9 @@ export class Controls implements LocalInput {
   /** Começou ou parou de jogar. */
   onPlaying = () => {};
   private touching = false;
+  /** Com uma tela por cima da partida: o mouse fica solto, e o jogo continua valendo. */
+  private browsing = false;
+  private told = false;
   /** Aproximação da luneta: a mira fica mais lenta na mesma medida. */
   zoom = 1;
   /** Câmera de frente pro rosto: subir a mira baixa a câmera, então o mouse troca de sentido. */
@@ -40,6 +46,7 @@ export class Controls implements LocalInput {
   /** Corrida ligada. Desliga sozinha ao parar de andar ou ficar sem fôlego. */
   sprint = false;
   onArsenal = () => {};
+  onDrop = () => {};
   onCamera = () => {};
   onChat: (team: boolean) => void = () => {};
   /** Apertou atirar (1) ou mirar (-1). Morto, troca quem está assistindo. */
@@ -55,6 +62,7 @@ export class Controls implements LocalInput {
   private jumpTicks = 0;
   private slot: Slot = 0;
   private lastSlot: Slot = 1;
+  order: HotbarOrder = DEFAULT_ORDER;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.bind(defaultBindings());
@@ -79,7 +87,7 @@ export class Controls implements LocalInput {
     document.addEventListener('pointerlockchange', () => {
       this.release();
       this.lockedAt = performance.now();
-      this.onPlaying();
+      this.tell();
     });
     document.addEventListener('wheel', () => {
       if (!this.locked || this.typing) return;
@@ -121,14 +129,29 @@ export class Controls implements LocalInput {
   }
 
   pause(): void {
+    this.browsing = false;
     if (this.locked) document.exitPointerLock();
     this.setTouching(false);
+    this.tell();
   }
 
   private setTouching(on: boolean): void {
     if (on === this.touching) return;
     this.touching = on;
     this.release();
+    this.tell();
+  }
+
+  browse(on: boolean): void {
+    this.browsing = on;
+    this.release();
+    if (on && this.locked) document.exitPointerLock();
+    this.tell();
+  }
+
+  private tell(): void {
+    if (this.playing === this.told) return;
+    this.told = this.playing;
     this.onPlaying();
   }
 
@@ -151,6 +174,7 @@ export class Controls implements LocalInput {
     if (action === 'sprint') this.sprint = !this.sprint;
     if (action === 'camera') this.onCamera();
     if (action === 'arsenal') this.onArsenal();
+    if (action === 'drop') this.onDrop();
     if (action === 'chat' || action === 'teamChat') this.onChat(action === 'teamChat');
     if (action === 'fire' || action === 'aim') this.onClick(action === 'fire' ? 1 : -1);
   }
@@ -171,7 +195,7 @@ export class Controls implements LocalInput {
   }
 
   get playing(): boolean {
-    return this.locked || this.touching;
+    return this.locked || this.touching || this.browsing;
   }
 
   private get locked(): boolean {
@@ -191,7 +215,9 @@ export class Controls implements LocalInput {
 
   private takeSlot(): number {
     if (this.pressed.has('lastWeapon')) return this.lastSlot + 1;
-    return SLOTS.findIndex((action) => this.pressed.has(action)) + 1;
+    for (const [action, slot] of DIRECT) if (this.pressed.has(action)) return slot + 1;
+    const place = SLOTS.findIndex((action) => this.pressed.has(action));
+    return place < 0 ? 0 : this.order[place] + 1;
   }
 
   read(): ReturnType<LocalInput['read']> {

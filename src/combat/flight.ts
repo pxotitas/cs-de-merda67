@@ -9,6 +9,8 @@ export interface Airborne extends Point {
   vx: number;
   vy: number;
   vz: number;
+  /** O carro de onde saiu, que não segura o próprio tiro. */
+  car?: number;
 }
 
 /** Distância em que o projétil nasce da mira, pra não sair de dentro do olho. */
@@ -23,7 +25,7 @@ export const fuseTicks = ({ fuse }: Projectile) => Math.round(fuse * TICK_RATE);
 
 export function throwFrom(world: World, ray: Ray, spec: Projectile, power: number, body: PlayerState | undefined): Airborne {
   const speed = spec.speed * power;
-  const free = Math.min(MUZZLE, traceWorld(world, ray, MUZZLE + 0.1) - 0.1);
+  const free = Math.min(MUZZLE, traceWorld(world, ray, MUZZLE + 0.1, { car: body?.ride }) - 0.1);
   const carried = spec.gravity > 0 && body ? CARRIED : 0;
   return {
     x: ray.x + ray.dx * free,
@@ -32,6 +34,7 @@ export function throwFrom(world: World, ray: Ray, spec: Projectile, power: numbe
     vx: ray.dx * speed + (body?.vx ?? 0) * carried,
     vy: ray.dy * speed,
     vz: ray.dz * speed + (body?.vz ?? 0) * carried,
+    car: body?.ride,
   };
 }
 
@@ -44,7 +47,7 @@ export function fly(world: World, thing: Airborne, spec: Projectile, targets: re
   const speed = Math.hypot(thing.vx, thing.vy, thing.vz);
   if (speed < 1e-3) return null;
   const ray = { x: thing.x, y: thing.y, z: thing.z, dx: thing.vx / speed, dy: thing.vy / speed, dz: thing.vz / speed };
-  const found = traceShot(world, ray, speed * TICK, targets);
+  const found = traceShot(world, ray, speed * TICK, targets, { car: thing.car });
   const travelled = found.end.surface === 'air' ? speed * TICK : Math.max(0, found.distance - 0.03);
   thing.x += ray.dx * travelled;
   thing.y += ray.dy * travelled;

@@ -10,7 +10,7 @@ pra pegar uma tarefa, escreve seu nome no fim da linha, assim: `(fulano)`. só m
 - [x] colisão com caixas, rampas e degraus, com testes
 - [x] mapa `vila`, texturas e sons
 - [x] menu, opções salvas e painel do F3
-- [x] publicar na vercel: https://shitty-fps.vercel.app
+- [x] publicar na vercel: https://goat-fps.vercel.app
 - [x] movimento de cs antigo: bhop, surf e pulo agachado
 - [x] braços em primeira pessoa, radar, velocímetro e mira que abre
 - [x] menu no estilo 1.6, tela cheia e jogo instalável
@@ -92,12 +92,34 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [ ] servidor intermediário (TURN) no brasil. quem não conecta direto passa pelos eua ou europa. precisa de conta num serviço e de uma função no supabase que entregue a senha temporária
 - [x] 5.13 bots que patrulham, atacam, cercam, se escondem e se curam, em quatro níveis. *falta:* acertar a dificuldade jogando
 - [x] 5.14 quem volta no meio da partida nasce num de uns 28 cantos do mapa, longe e fora da vista de inimigo (`src/map/hideouts.ts`). *falta:* jogar e ver se algum canto é ruim
-- [x] 5.15 carro da favela e da cidade dá pra dirigir: atropela, quebra o que quebra e volta pra vaga se largarem longe (`src/sim/drive.ts` e `src/combat/garage.ts`). *falta:* sentir o peso dele jogando, e carona
+- [x] 5.15 carro da favela e da cidade dá pra dirigir: atropela, quebra o que quebra e volta pra vaga se largarem longe (`src/sim/carRide.ts` e `src/combat/garage.ts`). *falta:* sentir o peso dele jogando
 - [x] 5.16 mapas `pista` (autódromo com oito carros) e `backrooms`
 - [x] 5.17 modo kart: dez pistas, sete itens, derrapagem com turbo, HUD próprio e sete bots pra quem corre sozinho (leia `docs/KART.md`). *falta:* sentir a direção, a força dos itens e testar no celular
 - [x] 5.18 kart mais macio: volante gradual, câmera que chega atrasada na curva, traseira que solta sozinha e muro que não gruda. pistas com o dobro do tamanho e velocidade 1,5x. *falta:* sentir jogando
 - [x] 5.19 nextbot: atirar num quadro solta a imagem, que persegue todo mundo por uns 30 segundos (`src/combat/nextbot.ts`). *falta:* ver se a velocidade tá justa
 - [x] 5.20 efeitos sonoros novos no jogo todo, uma música por mapa e silêncio da partida no menu inicial. *falta:* ouvir tudo com calma e acertar volumes, que foram igualados por conta, não por ouvido
+- [x] 5.21 51 armas novas, com plasma. os dados ficam em `src/sim/moreWeapons.ts` e os modelos em `src/render/arms/`. *falta:* sentir o equilíbrio jogando
+- [x] 5.22 ordem das armas na barra, escolhida no arsenal (`src/input/hotbar.ts`)
+- [x] 5.23 15 personagens novos (`src/render/costumes.ts`)
+- [x] 5.24 armas em par alternam as mãos
+- [x] 5.25 dez mapas com o dobro do tamanho e o `vizinhanca` novo. *falta:* jogar e ver se sobrou canto vazio ou longe demais
+- [x] 5.26 carro com gente dentro, carona, tiro pela janela, pneu, vidro e motor que quebram (leia `docs/KART.md`). *falta:* testar com quatro pessoas e internet ruim
+- [x] 5.27 cone, orelhão, poste e outros são derrubados. *falta:* fio de um poste que sobra no ar quando o vizinho cai
+- [x] 5.28 morte com quatro quedas diferentes, alma subindo e câmera de fora (`src/render/deathPose.ts`)
+- [x] 5.29 passo diferente por piso, e pulo, queda, recarga e troca de arma dos outros (`src/footsteps.ts`). *falta:* acertar os volumes de ouvido
+- [x] 5.30 conquistas e foto no perfil (`src/achievements/`, `src/account/photo.ts`). *falta:* testar com conta de verdade na versão publicada
+- [x] 5.31 casual refeito: dinheiro, loja no B, colete, alicate, arma no chão, largar no Z e troca de lado (`src/session/casual.ts`). *falta:* jogar uma partida inteira em grupo e acertar os preços de `src/sim/prices.ts`
+- [x] 5.32 lugares de plantar com nome e longe um do outro, e renascer conferido contra carro estacionado
+- [x] 5.33 página própria de entrar em sala (`src/ui/joinPage.ts`). *falta:* ver a lista com salas de verdade
+- [x] 5.34 mesa, caixa e barril voam com a pancada e quebram ao cair (`src/sim/toss.ts`)
+- [x] 5.35 boneco segura a arma, corre, pula e faz bhop de outro jeito (`src/render/gait.ts`), e as fantasias têm parte que mexe (`src/render/flair.ts`)
+- [x] 5.36 leopoldo e mais 11 personagens, girando feito micro-ondas na escolha
+- [x] 5.37 carros em mais mapas. a favela continua com mais
+- [x] 5.38 mapa gm_construção, com três imagens passeando (`src/combat/roamers.ts`). *falta:* jogar e sentir a velocidade delas e o volume do grito
+- [x] 5.39 mapas em destaque no menu
+- [x] 5.40 o jogo virou G.O.A.T, em https://goat-fps.vercel.app
+- [ ] apagar os endereços antigos da vercel e tirar eles de `supabase/functions/signup/index.ts`
+- [ ] músicas novas, feitas pelo leopoldo
 - [ ] bots de kart dentro das salas, pra completar o grid
 - [ ] bots dentro das salas, se o grupo quiser completar time
 - [x] entrar na sala tenta três vezes, usa o intermediário também por tcp e diz o motivo quando não dá (`src/net/dial.ts`). *falta:* testar com quem não conseguia entrar
@@ -109,7 +131,6 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] descanso entre golpes de faca, e cabuloso mais fraco
 - [ ] jogar os três modos novos em grupo e acertar os tempos. números em `BOMB`, `FLAGS` e `PETS`, em `src/sim/config.ts`, e a ordem das armas em `src/session/ladder.ts`
 - [ ] conferir os lugares de plantar e as bases de cada mapa jogando. ficam em `src/map/sites.ts`
-- [ ] dinheiro e compra de armas, se o grupo quiser
 
 ## fase 6: celular e tablet
 

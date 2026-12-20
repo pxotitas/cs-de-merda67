@@ -8,7 +8,7 @@ import {
   TextureLoader,
   type Texture,
 } from 'three';
-import { ARRAY_TEXTURES, FLAT, POSTERS, SCREEN, type PictureMaterial } from './materials';
+import { ARRAY_TEXTURES, FLAT, POSTERS, ROAMER_PICTURES, SCREEN, type PictureMaterial } from './materials';
 import { loadKit } from '../pieces/kit';
 import { COAT_NAMES, drawFur, FUR_BASE } from './fur';
 import { drawPalette } from './palette';
@@ -77,6 +77,8 @@ async function loadSkins(): Promise<DataArrayTexture> {
   return toArrayTexture([...TEAM_COLORS.map(plain), drawPalette(SKIN_SIZE), ...COAT_NAMES.map((coat) => drawFur(coat, fur, SKIN_SIZE))], SKIN_SIZE);
 }
 
+const HUNG = [...POSTERS, ...ROAMER_PICTURES];
+
 export async function loadAssets(detail: Detail): Promise<Assets> {
   const loader = new TextureLoader();
   const load = async (url: string) => {
@@ -90,10 +92,10 @@ export async function loadAssets(detail: Detail): Promise<Assets> {
     loadKit(),
     loader.loadAsync('/sky/sun.webp'),
     loader.loadAsync('/sky/moon.webp'),
-    ...POSTERS.map((name) => load(`/posters/${name}.jpg`)),
+    ...HUNG.map((name) => load(`/posters/${name}.jpg`)),
   ]);
   const pictures = new Map<PictureMaterial, MeshBasicMaterial>();
-  POSTERS.forEach((name, i) => pictures.set(name, new MeshBasicMaterial({ map: posters[i], color: '#d8d8d8' })));
+  HUNG.forEach((name, i) => pictures.set(name, new MeshBasicMaterial({ map: posters[i], color: '#d8d8d8' })));
   pictures.set(SCREEN, new MeshBasicMaterial({ map: createScreenTexture() }));
   return { blocks, skins, pictures, sun, moon };
 }

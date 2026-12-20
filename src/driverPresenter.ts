@@ -1,7 +1,8 @@
 import type { GameAudio } from './audio/audio';
 import type { RemoteView } from './net/interpolation';
 import type { Stage } from './render/stage';
-import { inKart, isRiding } from './sim/drive';
+import { DRIVER_SEAT, carCenter, leanOf, seatPlace, type Place } from './sim/cabin';
+import { inCar, inKart, isRiding } from './sim/drive';
 import { KART_HANDLING } from './sim/driveConfig';
 import type { PlayerState, World } from './sim/types';
 
@@ -27,6 +28,7 @@ interface Look {
   pitch: number;
 }
 
+const NONE = -2;
 const shortest = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 /** O que muda pra quem dirige: câmera que acompanha a curva, motor e os carros desenhados. */
@@ -61,7 +63,7 @@ export class DriverPresenter {
 
   /** lookedAt: quando a pessoa mexeu a mira pela última vez. */
   recenter(player: PlayerState, look: Look, lookedAt: number, dt: number): void {
-    if (!isRiding(player)) return;
+    if (!isRiding(player) || player.out > 0) return;
     look.pitch = Math.min(HIGHEST, Math.max(LOWEST, look.pitch));
     if (performance.now() - lookedAt < (inKart(player) ? PATIENCE_MS.kart : PATIENCE_MS.car)) return;
     const ease = 1 - Math.exp(-RECENTER * dt);
@@ -75,12 +77,22 @@ export class DriverPresenter {
     return inKart(player) ? 1 - FAST_ZOOM * Math.min(1, Math.hypot(player.vx, player.vz) / KART_HANDLING.top) : 1;
   }
 
+  /** De carona, o lugar certo é no carro que aparece na tela, que anda com quem dirige. */
+  passengerAt({ ride, seat, out }: PlayerState, others: readonly RemoteView[], world: World): Place | null {
+    const car = world.cars?.[ride];
+    const driver = car && seat !== DRIVER_SEAT ? others.find((other) => other.ride === ride && other.seat === DRIVER_SEAT) : undefined;
+    if (!car || !driver) return null;
+    return seatPlace(carCenter(driver, driver.heading, car.cabin, driver.seat, driver.lean), driver.heading, car.cabin, seat, leanOf(out));
+  }
+
   /** views: todo mundo, quem está aqui também. */
   update(views: readonly RemoteView[], own: RemoteView, world: World, dt: number): void {
     this.stage.rides.update(views, world, dt, performance.now() / 1000);
     const ear = this.stage.camera.position;
     const away = ({ x, z }: RemoteView) => Math.hypot(x - ear.x, z - ear.z);
-    const [nearest] = views.filter((view) => view.id !== own.id && isRiding(view) && away(view) < NEARBY).sort((a, b) => away(a) - away(b));
-    this.audio.setEngines(isRiding(own) ? own.speed : null, nearest ? { speed: nearest.speed, at: nearest } : null, inKart(own));
+    const mine = inCar(own) ? own.ride : NONE;
+    const driving = views.find((view) => view.ride === mine && view.seat === DRIVER_SEAT) ?? own;
+    const [nearest] = views.filter((view) => view.id !== own.id && isRiding(view) && view.seat === DRIVER_SEAT && view.ride !== mine && away(view) < NEARBY).sort((a, b) => away(a) - away(b));
+    this.audio.setEngines(isRiding(own) ? driving.speed : null, nearest ? { speed: nearest.speed, at: nearest } : null, inKart(own));
   }
 }
