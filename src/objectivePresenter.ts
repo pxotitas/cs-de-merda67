@@ -33,7 +33,7 @@ export class ObjectivePresenter {
   update({ map, bomb, flags, selfId, members }: Session, team: Team, placeOf: (id: number) => Holder | null, dt: number): void {
     this.stage.flags.update(flags, selfId, placeOf);
     this.updateBomb(map, bomb, selfId, placeOf, dt);
-    const message = bomb ? describeBomb(bomb, selfId, team, members, this.onSite(map, bomb, placeOf(selfId))) : flags ? describeFlags(flags, selfId, team, members) : null;
+    const message = bomb ? describeBomb(bomb, selfId, team, members, this.onSite(map, bomb, placeOf(selfId)), sitesOf(map, bomb[5] === 0 ? 'blue' : 'red')) : flags ? describeFlags(flags, selfId, team, members) : null;
     this.hud.show(message, bomb && bomb[7] !== NOBODY ? bomb[8] : null);
     this.cheer(flags, team);
   }
@@ -83,6 +83,6 @@ export class ObjectivePresenter {
     if (!view) return [];
     const [state, x, , z, , attackers] = view;
     const loose = state === BOMB_STATE.loose || state === BOMB_STATE.armed;
-    return [...sitesOf(map, attackers === 0 ? 'blue' : 'red').map((site): Mark => ({ x: site.x, z: site.z, kind: 'site' })), ...(loose ? [{ x, z, kind: 'bomb' } as const] : [])];
+    return [...sitesOf(map, attackers === 0 ? 'blue' : 'red').map((site): Mark => ({ x: site.x, z: site.z, kind: 'site', letter: site.letter })), ...(loose ? [{ x, z, kind: 'bomb' } as const] : [])];
   }
 }

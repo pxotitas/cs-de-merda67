@@ -1,5 +1,6 @@
 import { BOMB_STATE, NOBODY, type BombView } from '../combat/bomb';
 import { FLAG_STATE, readFlags, type FlagsView } from '../combat/flags';
+import { towards, type Site } from '../map/sites';
 import type { Team } from '../map/types';
 import type { Member } from '../net/protocol';
 import { find } from './dom';
@@ -42,7 +43,7 @@ export function describeFlags(view: FlagsView, selfId: number, team: Team, membe
   return theirs.state === FLAG_STATE.loose ? 'a bandeira deles tá no chão. pega!' : 'roube a bandeira do outro time';
 }
 
-export function describeBomb([state, , , , carrier, attackers, , worker]: BombView, selfId: number, team: Team, members: readonly Member[], onSite: boolean): string {
+export function describeBomb([state, , , , carrier, attackers, , worker]: BombView, selfId: number, team: Team, members: readonly Member[], onSite: boolean, [a, b]: readonly Site[]): string {
   const attacking = (attackers === 0 ? 'blue' : 'red') === team;
   const nameOf = nameIn(members);
   switch (state) {
@@ -57,9 +58,9 @@ export function describeBomb([state, , , , carrier, attackers, , worker]: BombVi
     case BOMB_STATE.loose:
       return 'a bombona tá no chão. pega ela!';
     default:
-      if (!attacking) return 'proteja o curral e a horta';
+      if (!attacking) return `proteja ${a.name} e ${b.name}`;
       if (worker === selfId) return 'plantando. fica parado!';
       if (carrier !== selfId) return `${nameOf(carrier)} tá com a bombona. acompanha!`;
-      return onSite ? `segure ${useKey} parado pra plantar` : 'você tá com a bombona. leve pro curral ou pra horta';
+      return onSite ? `segure ${useKey} parado pra plantar` : `você tá com a bombona. leve ${towards(a.name)} ou ${towards(b.name)}`;
   }
 }

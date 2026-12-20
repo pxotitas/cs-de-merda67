@@ -197,6 +197,12 @@ it.each(MAPS.map((map) => [map.name, map] as const))('%s: a base da bandeira é 
 describe.each(MAPS.map((map) => [map.name, map] as const))('lugares de plantar: %s', (_, map) => {
   const { solid } = createWorld(map);
 
+  it('um longe do outro, com nome próprio', () => {
+    const [a, b] = sitesOf(map, 'red');
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(23);
+    expect(a.name).not.toBe(b.name);
+  });
+
   it.each(['red', 'blue'] as const)('livres e no chão quando o %s ataca', (attackers) => {
     for (const { name, x, y, z } of sitesOf(map, attackers)) {
       for (const [dx, dz] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) {

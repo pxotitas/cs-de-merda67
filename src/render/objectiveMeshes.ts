@@ -55,9 +55,9 @@ export class ObjectiveMeshes {
       label.removeFromParent();
       disposeNameTag(label);
     }
-    this.labels = sitesOf(map, attackers === 0 ? 'blue' : 'red').map(({ name, x, y, z }, i) => {
+    this.labels = sitesOf(map, attackers === 0 ? 'blue' : 'red').map(({ name, letter, x, y, z }, i) => {
       this.rings[i].position.set(x, y + LIFT, z);
-      const label = createLabel(name, MARK, 1.4);
+      const label = createLabel(`${letter} · ${name.replace(/^\w+ /, '')}`, MARK, 1.4);
       label.material.depthTest = false;
       label.position.set(x, y + LABEL_HEIGHT, z);
       this.group.add(label);
