@@ -119,6 +119,8 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] 5.39 mapas em destaque no menu
 - [x] 5.40 o jogo virou G.O.A.T, em https://goat-fps.vercel.app
 - [x] apagar os endereços antigos da vercel e tirar eles de `supabase/functions/signup/index.ts`
+- [x] 5.41 mapa do egito e três personagens dele: faraó, múmia e anúbis (`src/render/egyptCostumes.ts`). *falta:* jogar em grupo e ver se o topo da pirâmide manda demais na partida
+- [ ] trocar `public/music/egito.mp3` pela música que o leopoldo está fazendo. a de agora é provisória
 - [ ] músicas novas, feitas pelo leopoldo
 - [ ] bots de kart dentro das salas, pra completar o grid
 - [ ] bots dentro das salas, se o grupo quiser completar time

@@ -12,6 +12,7 @@
 
 | mapa | arquivo | ideia |
 |---|---|---|
+| egito | `egito.ts`, `pyramid.ts` | pirâmide oca com tumba dentro e escada até o topo, templo com laje, esfinge de carneiro, oásis e vilarejo |
 | gm_construção | `construcao.ts` | gramado aberto, prédio vazio de dois andares, sala escura, torre, túnel e laguinho. três imagens passeiam e correm atrás de quem enxergam. inspirado na ideia do gm_construct, com desenho nosso |
 | vila | `src/map/vila.ts` | praça murada com fazenda, feira, igreja, moinho e cemitério |
 | deserto | `src/map/deserto.ts` | três caminhos, pátio de contêineres, ruínas e bazar |
