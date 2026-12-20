@@ -8,6 +8,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 const URL = 'https://zqaapaadkrolfbpxkyoo.supabase.co';
 const PUBLISHABLE_KEY = 'sb_publishable_nHrKDHVXqEO0pk0QrnAKsQ_xMcF55rM';
 /** A conta é só nome e senha. O e-mail existe porque o serviço de login exige um, e nunca recebe nada. */
+/** Parte do login de quem já tem conta: não muda com o nome do jogo. */
 const emailOf = (name: string) => `${name.toLowerCase()}@shitty-fps.invalid`;
 
 export interface Friend {

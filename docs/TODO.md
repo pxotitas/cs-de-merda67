@@ -10,7 +10,7 @@ pra pegar uma tarefa, escreve seu nome no fim da linha, assim: `(fulano)`. só m
 - [x] colisão com caixas, rampas e degraus, com testes
 - [x] mapa `vila`, texturas e sons
 - [x] menu, opções salvas e painel do F3
-- [x] publicar na vercel: https://shitty-fps.vercel.app
+- [x] publicar na vercel: https://goat-fps.vercel.app
 - [x] movimento de cs antigo: bhop, surf e pulo agachado
 - [x] braços em primeira pessoa, radar, velocímetro e mira que abre
 - [x] menu no estilo 1.6, tela cheia e jogo instalável

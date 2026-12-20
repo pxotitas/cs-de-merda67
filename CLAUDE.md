@@ -1,4 +1,4 @@
-# shitty fps shooter
+# G.O.A.T
 
 fps 3d de navegador, pra um grupo de amigos jogar junto. nasceu inspirado em counter-strike, mas é pra ter cara própria, com armas, mapas e humor que não existem em outro jogo. várias pessoas mexem neste repo, cada uma com o próprio claude, então é a documentação que guarda o contexto pra todo mundo.
 
