@@ -6,7 +6,7 @@ const DYES = ['#f2f2ee', '#f08a2a', '#c65bc0', '#5aaedb', '#f2cf30', '#82c926', 
 
 /** A cor da lã que não para quieta. Todo mundo vê a mesma, porque sai do relógio. */
 export function rainbowAt(seconds: number, into = new Color()): Color {
-  const place = seconds / STAY;
+  const place = Math.max(0, seconds) / STAY;
   const from = Math.floor(place) % DYES.length;
   return into.copy(DYES[from]).lerp(DYES[(from + 1) % DYES.length], place % 1);
 }

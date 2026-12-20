@@ -53,8 +53,9 @@ export class Microwave {
       if (this.option) this.stop(this.option);
       return;
     }
-    const seconds = (now - this.startedAt) / 1000;
-    this.spin(this.character, seconds, Math.min(0.1, (now - this.lastAt) / 1000), this.context);
+    // O relógio do primeiro quadro pode vir de um instante antes do mouse entrar.
+    const seconds = Math.max(0, now - this.startedAt) / 1000;
+    this.spin(this.character, seconds, Math.min(0.1, Math.max(0, now - this.lastAt) / 1000), this.context);
     this.lastAt = now;
     const left = COOK_SECONDS - (Math.floor(seconds) % COOK_SECONDS);
     this.clock.textContent = `0:${String(left).padStart(2, '0')}`;
