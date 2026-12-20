@@ -39,6 +39,8 @@ import { isRiding } from './sim/drive';
 import { SkyWrath } from './skyWrath';
 import { ObjectivePresenter, type Holder } from './objectivePresenter';
 import { lookThrough, Spectator } from './spectator';
+import type { Achievement } from './achievements/list';
+import { Tracker } from './achievements/tracker';
 import { Footsteps } from './footsteps';
 import { leanOf } from './sim/cabin';
 import { playStepSounds } from './stepSounds';
@@ -87,6 +89,9 @@ export interface AppEvents {
   onProgress(text: string): void;
   /** A sala acabou sem o jogador pedir. */
   onRoomEnd(reason: string): void;
+  /** As figuras das armas e dos bichos ficaram prontas. */
+  onIcons(icons: { weapons: readonly string[]; characters: readonly string[] }): void;
+  onUnlock(achievement: Achievement): void;
 }
 
 export interface App {
@@ -136,6 +141,11 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const driver = new DriverPresenter(stage, audio);
   const nextbot = new NextbotPresenter(stage, audio);
   const footsteps = new Footsteps(audio);
+  const tracker = new Tracker((achievement) => {
+    audio.play('good_news', { gain: 0.8 });
+    events.onUnlock(achievement);
+  });
+  events.onIcons(icons);
   const wreck = new WreckPresenter(stage, audio, () => session.map);
   const race = new RacePresenter(stage, audio, icons.items);
   const antialiasAtStart = settings.antialias;
@@ -180,7 +190,11 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     onShot: (event) => presenter.onShot(event),
     onHurt: (event) => presenter.onHurt(event),
     onHit: (event) => presenter.onHit(event),
-    onKill: (event) => presenter.onKill(event),
+    onKill(event) {
+      const victim = others.find(({ id }) => id === event.victim);
+      tracker.kill(event, session, victim ? Math.hypot(victim.x - session.player.x, victim.z - session.player.z) : 0);
+      presenter.onKill(event);
+    },
     onBlast: (event) => presenter.onBlast(event),
   };
 
@@ -339,6 +353,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     advance();
     others = session.others();
     const { player, combat } = session;
+    tracker.frame(session, dt);
     if (player.winded) controls.sprint = false;
     controls.holding(combat.slot);
     hud.update(player, combat, spreadInPixels(), dt);
@@ -467,6 +482,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       setScreenPlaying(false);
     }
     refreshLoop();
+    if (!playing) tracker.save();
     if (started) menu.setState(playing ? 'closed' : 'paused');
     if (openArsenal && !playing) menu.openPage('arsenal');
     openArsenal = false;
@@ -560,6 +576,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     restartRoom: (map, rules) => room?.restart(map, rules),
     leaveRoom: closeRoom,
     reloadChoices() {
+      tracker.reload();
       arsenal.refresh();
       hotbar.refresh();
       wardrobe.refresh();

@@ -289,7 +289,15 @@
           <p id="sign-status" role="status"></p>
         </form>
         <div id="profile" hidden>
-          <h2 id="profile-name"></h2>
+          <div id="own-face">
+            <span id="own-portrait"></span>
+            <div>
+              <h2 id="profile-name"></h2>
+              <button id="pick-photo" type="button" class="quiet">trocar a foto</button>
+              <button id="remove-photo" type="button" class="quiet" hidden>tirar</button>
+              <input id="photo-file" type="file" accept="image/*" hidden />
+            </div>
+          </div>
           <p>suas opções, armas e personagem ficam salvos nesta conta.</p>
           <button id="sign-out" type="button" class="solid">sair da conta</button>
           <details>
@@ -330,6 +338,21 @@
           <ul id="friend-list"></ul>
           <p id="account-status" role="status"></p>
         </div>
+        <div id="trophies">
+          <h2>conquistas <small id="trophy-count"></small></h2>
+          <ul id="trophy-list" class="shelf"></ul>
+        </div>
+        <dialog id="friend-card" class="panel" aria-labelledby="friend-title">
+          <div id="friend-face">
+            <span id="friend-portrait"></span>
+            <div>
+              <h2 id="friend-title"></h2>
+              <p id="friend-count"></p>
+            </div>
+            <button id="close-friend" type="button" class="quiet">fechar</button>
+          </div>
+          <ul id="friend-trophies" class="shelf"></ul>
+        </dialog>
       </section>
 
       <section id="options" class="page panel sheet" aria-label="opções" hidden>

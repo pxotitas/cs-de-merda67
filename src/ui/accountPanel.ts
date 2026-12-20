@@ -1,7 +1,9 @@
 import type { Account } from '../account/account';
-import type { AddFriendResult, Friend, OpenRoom } from '../account/client';
+import type { AddFriendResult, Friend, OpenRoom, Showcase } from '../account/client';
 import { find } from './dom';
+import { ProfileCard } from './profileCard';
 import { SignIn } from './signIn';
+import { portrait, type TrophyIcons } from './trophies';
 
 const REFRESH_MS = 15_000;
 const ADD_RESULTS: Record<AddFriendResult, string> = {
@@ -25,6 +27,9 @@ export class AccountPanel {
   private readonly profile = find<HTMLElement>('#profile');
   private readonly status = find<HTMLElement>('#account-status');
   private readonly list = find<HTMLElement>('#friend-list');
+  private readonly card: ProfileCard;
+  private readonly showcases = new Map<string, Showcase>();
+  private dates = new Map<string, string>();
   private readonly adding = find<HTMLFormElement>('#add-friend');
 
   constructor(
@@ -32,6 +37,7 @@ export class AccountPanel {
     private readonly events: PanelEvents,
   ) {
     this.signIn = new SignIn(account);
+    this.card = new ProfileCard(account, (progress, action) => this.run(progress, action));
     find('#sign-out').addEventListener('click', () => this.run('saindo', () => account.signOut()));
 
     this.onSubmit('#change-password', 'trocando a senha', async () => {
@@ -61,6 +67,15 @@ export class AccountPanel {
     }, REFRESH_MS);
   }
 
+  setIcons(icons: TrophyIcons): void {
+    this.card.setIcons(icons);
+  }
+
+  /** Saiu conquista nova, ou a conta trouxe algumas. */
+  showTrophies(): void {
+    this.card.show();
+  }
+
   /** Mostra o lado certo: formulário de entrada ou a conta aberta. */
   show(): void {
     const { name } = this.account;
@@ -68,6 +83,9 @@ export class AccountPanel {
     find<HTMLElement>('#sign-in').hidden = name !== null;
     for (const part of [this.profile, this.adding, find<HTMLElement>('#friends')]) part.hidden = name === null;
     this.signIn.reset();
+    this.card.show();
+    this.showcases.clear();
+    this.dates.clear();
     this.list.replaceChildren();
     if (!name) return;
     find('#profile-name').textContent = name;
@@ -101,9 +119,19 @@ export class AccountPanel {
     const client = await this.account.client();
     const [friends, rooms] = await Promise.all([client.listFriends(), client.listRooms()]).catch(() => [null, null]);
     if (!friends || !rooms || !this.account.name) return;
+    await this.fetchShowcases(friends).catch(() => undefined);
     this.events.onRooms(rooms);
     this.list.replaceChildren(...friends.map((friend) => this.row(friend)));
     if (friends.length === 0) this.list.append(Object.assign(document.createElement('li'), { textContent: 'ninguém ainda. peça o nome de alguém do grupo.' }));
+  }
+
+  /** Só baixa a vitrine de quem mudou desde a última vez. */
+  private async fetchShowcases(friends: readonly Friend[]): Promise<void> {
+    const client = await this.account.client();
+    const dates = await client.showcaseDates();
+    const changed = friends.filter(({ id }) => dates.has(id) && dates.get(id) !== this.dates.get(id)).map(({ id }) => id);
+    if (changed.length > 0) for (const [id, showcase] of await client.loadShowcases(changed)) this.showcases.set(id, showcase);
+    this.dates = dates;
   }
 
   private row({ id, name, state, room }: Friend): HTMLLIElement {
@@ -111,7 +139,11 @@ export class AccountPanel {
     const label = document.createElement('div');
     const detail = { friend: room ? 'numa sala aberta' : 'amigo', sent: 'pedido enviado', received: 'quer ser seu amigo' }[state];
     label.append(name, Object.assign(document.createElement('small'), { textContent: detail }));
-    row.append(label);
+    const showcase = this.showcases.get(id);
+    const face = Object.assign(document.createElement('button'), { type: 'button', className: 'face', ariaLabel: `perfil de ${name}`, disabled: state !== 'friend' });
+    face.append(portrait(name, showcase?.photo ?? null), label);
+    face.addEventListener('click', () => this.card.openFriend(name, showcase));
+    row.append(face);
     const button = (text: string, className: string, act: () => void) => {
       const element = Object.assign(document.createElement('button'), { type: 'button', className, textContent: text, ariaLabel: `${text}: ${name}` });
       element.addEventListener('click', act);

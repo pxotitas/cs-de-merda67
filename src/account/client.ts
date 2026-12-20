@@ -1,3 +1,4 @@
+import { isPhoto } from './photo';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 /**
@@ -15,6 +16,12 @@ export interface Friend {
   state: 'friend' | 'sent' | 'received';
   /** Código da sala em que está, se for amigo e a sala estiver aberta pra você. */
   room: string | null;
+}
+
+/** O que aparece no perfil de alguém. */
+export interface Showcase {
+  photo: string | null;
+  achievements: string[];
 }
 
 export interface OpenRoom {
@@ -95,6 +102,31 @@ export class AccountClient {
 
   async saveSettings(data: Record<string, string>): Promise<void> {
     const { error } = await this.supabase.from('settings').upsert({ data, updated_at: new Date().toISOString() });
+    if (error) throw new AccountError(OFFLINE);
+  }
+
+  /** Quando cada vitrine que dá pra ver mudou pela última vez. É leve, então serve pra saber quais baixar. */
+  async showcaseDates(): Promise<Map<string, string>> {
+    const { data, error } = await this.supabase.from('showcases').select('user_id, updated_at');
+    if (error) throw new AccountError(OFFLINE);
+    return new Map(data.map(({ user_id, updated_at }) => [user_id as string, updated_at as string]));
+  }
+
+  async loadShowcases(ids: readonly string[]): Promise<Map<string, Showcase>> {
+    const { data, error } = await this.supabase.from('showcases').select('user_id, photo, achievements').in('user_id', [...ids]);
+    if (error) throw new AccountError(OFFLINE);
+    return new Map(data.map(({ user_id, photo, achievements }) => [user_id as string, { photo: isPhoto(photo) ? photo : null, achievements: String(achievements).split(',').filter(Boolean) }]));
+  }
+
+  async ownShowcase(): Promise<Showcase | null> {
+    const { data } = await this.supabase.auth.getSession();
+    const id = data.session?.user.id;
+    return id ? ((await this.loadShowcases([id])).get(id) ?? null) : null;
+  }
+
+  async saveShowcase({ photo, achievements }: Partial<Showcase>): Promise<void> {
+    const change = { ...(photo !== undefined && { photo }), ...(achievements && { achievements: achievements.join(',') }) };
+    const { error } = await this.supabase.from('showcases').upsert(change);
     if (error) throw new AccountError(OFFLINE);
   }
 

@@ -1,9 +1,10 @@
+import { PROGRESS_KEY, loadProgress, mergeProgress, readProgress, saveProgress, unlocked } from '../achievements/progress';
 import { isTouch } from '../browser/device';
 import { loadText, onSave, saveText } from '../browser/storage';
 import type { AccountClient } from './client';
 
 /** O que acompanha a pessoa de um computador pro outro. */
-const SYNCED = ['settings', 'loadout', 'animal', 'keys', 'hotbar', 'crosshair', 'touch'];
+const SYNCED = ['settings', 'loadout', 'animal', 'keys', 'hotbar', 'crosshair', 'touch', PROGRESS_KEY];
 /** Vídeo do celular não serve pro PC, nem o contrário: no toque, o que é do PC só passa de volta pra conta. */
 const OWN_HERE = new Set(isTouch ? ['settings'] : []);
 const SAVE_DELAY = 2000;
@@ -12,6 +13,9 @@ const HINT_KEY = 'account';
 /** Quem está logado, e as opções dela guardadas no servidor. */
 export class Account {
   name: string | null = null;
+  photo: string | null = null;
+  /** As conquistas que o servidor já sabe. */
+  private shown = '';
   onChange: () => void = () => {};
   /** A conta trouxe opções diferentes das deste navegador. */
   onSettings: () => void = () => {};
@@ -52,7 +56,15 @@ export class Account {
   async signOut(): Promise<void> {
     await this.flush();
     await (await this.client()).signOut();
+    this.name = null;
+    // O próximo a entrar neste PC não herda as conquistas de quem saiu.
+    saveProgress(readProgress(null));
     await this.refresh(Promise.resolve(null));
+  }
+
+  async setPhoto(photo: string | null): Promise<void> {
+    await (await this.client()).saveShowcase({ photo });
+    this.photo = photo;
   }
 
   async deleteAccount(password: string): Promise<void> {
@@ -65,7 +77,10 @@ export class Account {
   private async refresh(name: Promise<string | null>): Promise<void> {
     this.name = await name;
     saveText(HINT_KEY, this.name ? '1' : '');
+    this.photo = null;
+    this.shown = '';
     if (this.name) await this.pullSettings();
+    if (this.name) await this.pullShowcase();
     this.onChange();
   }
 
@@ -82,10 +97,25 @@ export class Account {
         continue;
       }
       const value = saved[key];
-      if (typeof value === 'string') saveText(key, value);
+      if (key === PROGRESS_KEY) saveProgress(mergeProgress(loadProgress(), readProgress(typeof value === 'string' ? value : null)));
+      else if (typeof value === 'string') saveText(key, value);
     }
     this.onSettings();
     this.receiving = false;
+  }
+
+  /** Perfil fora do ar não impede ninguém de entrar na conta. */
+  private async pullShowcase(): Promise<void> {
+    const showcase = await (await this.client()).ownShowcase().catch(() => null);
+    this.photo = showcase?.photo ?? null;
+    this.shown = showcase?.achievements.join(',') ?? '';
+    await this.publishAchievements();
+  }
+
+  private async publishAchievements(): Promise<void> {
+    const achievements = unlocked(loadProgress());
+    if (achievements.join(',') === this.shown) return;
+    await (await this.client()).saveShowcase({ achievements }).then(() => (this.shown = achievements.join(',')), () => undefined);
   }
 
   private scheduleSave(): void {
@@ -106,5 +136,6 @@ export class Account {
       return value === null ? [] : [[key, value]];
     }));
     await (await this.client()).saveSettings(data).catch(() => undefined);
+    await this.publishAchievements();
   }
 }

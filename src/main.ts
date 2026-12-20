@@ -30,6 +30,9 @@ import { bindSettings } from './ui/settingsForm';
 import { Toast } from './ui/toast';
 import { bindUiSounds } from './ui/uiSounds';
 
+/** Quanto o aviso de conquista fica na tela. */
+const TROPHY_MS = 6000;
+
 /** O menu aparece na hora; o motor 3D e os arquivos carregam por trás. */
 async function start(): Promise<void> {
   document.body.classList.toggle('touch', isTouch);
@@ -134,6 +137,7 @@ async function start(): Promise<void> {
     panel.setAccount(account.name);
     match.setAccount(account.name);
     accountPanel.show();
+    app?.reloadChoices();
   };
   account.onSettings = () => {
     form.reload(loadSettings());
@@ -163,6 +167,11 @@ async function start(): Promise<void> {
       match.setMap(map);
       maps.show(map);
       rememberMap(map.id);
+    },
+    onIcons: (icons) => accountPanel.setIcons(icons),
+    onUnlock({ name, about }) {
+      toast.show(`conquista: ${name}`, about, TROPHY_MS);
+      accountPanel.showTrophies();
     },
     onProgress: (text) => panel.say(text),
     onRoomEnd(reason) {

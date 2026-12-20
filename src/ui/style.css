@@ -1137,6 +1137,175 @@ input[type='password'] {
   padding: 4px 12px;
 }
 
+#trophies {
+  grid-column: 1 / -1;
+}
+
+#trophies h2 small {
+  color: var(--muted);
+  font-size: 17px;
+}
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 66px;
+  border-bottom: 1px solid #2a1614;
+}
+
+.shelf li > div {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.shelf li:not(.won) {
+  color: var(--muted);
+}
+
+.shelf li.won b {
+  color: var(--accent);
+}
+
+.shelf small {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.shelf progress {
+  width: 100%;
+  height: 6px;
+  border: 0;
+  appearance: none;
+  background: #2a1614;
+}
+
+.shelf progress::-webkit-progress-bar {
+  background: #2a1614;
+}
+
+.shelf progress::-webkit-progress-value {
+  background: var(--ember);
+}
+
+.shelf progress::-moz-progress-bar {
+  background: var(--ember);
+}
+
+.medal {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border: 3px solid #3a211d;
+  border-radius: 50%;
+  background: #170b0a;
+}
+
+.won .medal {
+  border-color: var(--accent);
+  background: #4a1512;
+}
+
+.medal img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+li:not(.won) .medal img {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.portrait {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 2px solid var(--ember);
+  background: #4a1512;
+  color: var(--accent);
+  font: 400 26px/1 var(--display);
+}
+
+.portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:is(#own-face, #friend-face) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+:is(#own-face, #friend-face) .portrait {
+  width: 96px;
+  height: 96px;
+  font-size: 54px;
+}
+
+#friend-face > div {
+  flex: 1;
+}
+
+#friend-list .face {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+#friend-list .face:disabled {
+  opacity: 1;
+}
+
+#friend-list .face:hover:enabled {
+  color: var(--accent);
+}
+
+#friend-card {
+  width: min(720px, 100% - 32px);
+  max-height: 80vh;
+  padding: 18px 20px;
+  overflow: auto;
+  color: inherit;
+}
+
+#friend-card:not([open]) {
+  display: none;
+}
+
+#friend-card::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+
+#friend-card .shelf {
+  margin-top: 14px;
+}
+
 #account-status:empty {
   display: none;
 }

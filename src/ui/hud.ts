@@ -1,7 +1,7 @@
 import { DEFAULT_ORDER, type HotbarOrder } from '../input/hotbar';
 import { currentWeapon, isVacant, ticksPerShot, type CombatState } from '../sim/combat';
 import { TICK_RATE, UNITS_PER_METER } from '../sim/config';
-import { isRiding } from '../sim/drive';
+import { inKart, isRiding } from '../sim/drive';
 import { FIRST_CONSUMABLE, MELEE, WEAPONS } from '../sim/weapons';
 import type { PlayerState } from '../sim/types';
 import { drawCrosshair, type Crosshair } from './crosshair';
@@ -65,7 +65,7 @@ export class Hud {
     this.updateStamina(player);
     const speed = Math.hypot(player.vx, player.vz);
     text(this.speed, isRiding(player) ? `${Math.round(speed * 3.6)} km/h` : String(Math.round(speed * UNITS_PER_METER)));
-    document.body.classList.toggle('driving', isRiding(player));
+    document.body.classList.toggle('driving', inKart(player));
   }
 
   /** Câmera de frente pra cara: não tem pra onde apontar a cruz. */
