@@ -111,6 +111,7 @@ public/         texturas e sons
 - sombra, fundo e faces escondidas são calculados uma vez, em `Stage.setMap`. parede que abre ou quebra precisa ficar fora da malha do mapa.
 - som da partida sai pelos grupos de `src/audio/mix.ts`, que ficam mudos no menu inicial. o grupo `menu` é o único que toca lá, então não use `ui_*` pra coisa que acontece na partida.
 - mapa novo precisa de música em `public/music/<id>.mp3`. os efeitos saem de `scripts/build_sounds.py`, com a receita de cada um.
+- cada osso de enfeite (`sway`, `dangle`...) encaixa num lugar só por bicho: usar o mesmo duas vezes em pontos diferentes joga um dos pedaços pro lugar do outro.
 - parte de fantasia que mexe usa `loosen`, de `src/render/prop.ts`, e o movimento fica em `src/render/flair.ts`.
 - a loja do casual solta o mouse com `controls.browse`, sem pausar. não use o menu pra isso.
 - escadas têm collider de rampa lisa, de propósito, pra câmera não tremer.

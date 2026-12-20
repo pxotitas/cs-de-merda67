@@ -120,6 +120,9 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] 5.40 o jogo virou G.O.A.T, em https://goat-fps.vercel.app
 - [x] apagar os endereços antigos da vercel e tirar eles de `supabase/functions/signup/index.ts`
 - [x] 5.41 mapa do egito e três personagens dele: faraó, múmia e anúbis (`src/render/egyptCostumes.ts`). *falta:* jogar em grupo e ver se o topo da pirâmide manda demais na partida
+- [x] 5.42 nove personagens novos, com o `_sheep` de lã que muda de cor e o bode rockstar (`src/render/goofyCostumes.ts`)
+- [x] 5.43 dez armas corpo a corpo (`src/sim/goofyWeapons.ts` e `src/render/arms/brawl.ts`). *falta:* sentir o equilíbrio jogando
+- [x] 5.44 cinco bugigangas com efeito próprio: energético, refri com menta, berrante, ralo do universo e atalho. *falta:* jogar em sala, com ping, e ver se o atalho rouba bandeira fácil demais
 - [ ] trocar `public/music/egito.mp3` pela música que o leopoldo está fazendo. a de agora é provisória
 - [ ] músicas novas, feitas pelo leopoldo
 - [ ] bots de kart dentro das salas, pra completar o grid
