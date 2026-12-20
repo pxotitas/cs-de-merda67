@@ -13,7 +13,7 @@ export class OwnBlasts {
   /** seq é a entrada que atirou. O host voa o projétil já no mesmo tick. */
   launch({ weapon, rays: [ray], power }: Shot, seq: number, body: PlayerState): void {
     const spec = WEAPONS[weapon].projectile;
-    if (!spec || spec.push === 0) return;
+    if (!spec || spec.push === 0 || spec.effect === 'gust') return;
     const thing = throwFrom(this.world, ray, spec, power, body);
     const fuse = fuseTicks(spec);
     let ticks = 0;

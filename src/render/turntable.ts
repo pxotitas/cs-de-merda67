@@ -5,6 +5,7 @@ import { weaponIndex } from '../sim/weapons';
 import { mergeParts } from './arenaMeshes';
 import { AvatarRig } from './avatarRig';
 import { createBlockMaterial, type Lighting } from './blockMaterial';
+import { rainbowAt } from './rainbow';
 import { characterGeometry, characterMounts } from './characterModel';
 
 const SIZE = 256;
@@ -49,6 +50,7 @@ export class Turntable {
     this.body.rotation.y = this.plate.rotation.y = Math.PI - 0.45 + seconds * TURN * Math.PI * 2;
 
     const { renderer, lighting } = this;
+    rainbowAt(seconds, lighting.rainbow.value);
     const before = (['sky', 'bounce', 'sun'] as const).map((name) => [name, lighting[name].value.clone()] as const);
     for (const [name] of before) lighting[name].value.setScalar(STUDIO[name]);
     renderer.setRenderTarget(this.target);

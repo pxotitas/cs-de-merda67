@@ -18,6 +18,9 @@ const COLORS: Record<BlastEffect, readonly string[]> = {
   plasma: ['#7dffd8', '#3fe0ff', '#e6fff8'],
   crumble: ['#b98a56', '#8a5a33'],
   splash: ['#8fdcf0', '#d9f2fa', '#ff8a1f', '#f4f1ea'],
+  gust: ['#ffffff', '#e8e2d2', '#cfc6b0'],
+  pull: ['#1b1030', '#4a2a86', '#9a63ff', '#ffffff'],
+  warp: ['#ff9a3c', '#3cc8ff', '#ffffff'],
 };
 /** Cacos da cor do que quebrou. */
 const SHARDS: Record<Stuff, readonly string[]> = {
@@ -30,10 +33,12 @@ const SHARDS: Record<Stuff, readonly string[]> = {
   metal: ['#9aa0aa', '#6d727c', '#d4d8de'],
   concreto: ['#b5aea2', '#8f887c', '#d6d0c4'],
 };
-const COUNT: Record<BlastEffect, number> = { blast: 46, flash: 18, smoke: 6, spring: 26, arrow: 4, plasma: 8, crumble: 16, splash: 20 };
+const COUNT: Record<BlastEffect, number> = { blast: 46, flash: 18, smoke: 6, spring: 26, arrow: 4, plasma: 8, crumble: 16, splash: 20, gust: 34, pull: 40, warp: 24 };
 
+/** Pedacinho, em vez de bola de fogo. */
+const SMALL = new Set<BlastEffect>(['crumble', 'splash', 'gust', 'pull', 'warp']);
 /** O resto voa a 11. */
-const SPEED: Partial<Record<BlastEffect, number>> = { arrow: 2, plasma: 6, crumble: 6, splash: 7 };
+const SPEED: Partial<Record<BlastEffect, number>> = { arrow: 2, plasma: 6, crumble: 6, splash: 7, gust: 26, pull: 4, warp: 5 };
 
 interface Cube {
   at: Vector3;
@@ -88,7 +93,7 @@ export class Blasts {
       const way = new Vector3(Math.random() - 0.5, Math.random() - 0.35, Math.random() - 0.5).normalize();
       cube.at.copy(at).addScaledVector(way, Math.random() * 0.4 * big);
       cube.velocity.copy(way).multiplyScalar((SPEED[effect] ?? 11) * big * (0.35 + Math.random()));
-      cube.size = (effect === 'arrow' ? 0.08 : effect === 'plasma' ? 0.2 : effect === 'crumble' || effect === 'splash' ? 0.16 : 0.28 + Math.random() * 0.75) * big;
+      cube.size = (effect === 'arrow' ? 0.08 : effect === 'plasma' ? 0.2 : SMALL.has(effect) ? 0.16 : 0.28 + Math.random() * 0.75) * big;
       cube.life = cube.total = 0.28 + Math.random() * 0.5;
       this.fire.setColorAt(index, new Color(colors[Math.floor(Math.random() * colors.length)]));
     }

@@ -68,6 +68,7 @@ começou inspirado no counter-strike, mas a gente **não quer fazer um cs**. é 
 | foto do perfil vira 128 px no navegador e mora no banco | o arquivo original e o lugar onde ele foi tirado nunca saem do computador, não precisa de outro serviço e não dá pra apontar pra imagem de fora. só amigo aceito vê |
 | conquista é contada no navegador de cada um | o jogo roda no pc das pessoas, então quem quiser trapacear consegue. vale pela graça, e não dá vantagem nenhuma |
 | qualquer um entra no banco vazio de um carro, até inimigo | fica mais engraçado, e conferir time ia exigir mandar mais coisa pela rede |
+| bugiganga de usar em si mesmo age dentro de `stepCombat` | energético e refri mexem no corpo no mesmo tick no host e em quem joga, então não tem tranco. berrante, ralo e atalho são explosões, julgadas só no host |
 | gm_construção é um desenho nosso | o mapa original tem dono. ficou a ideia de um gramado com um prédio e uma sala escura, com medidas, texturas e nome próprios |
 | as imagens que passeiam não sabem desviar | andam por pontos marcados no mapa e correm em linha reta até onde viram a pessoa. é barato, e dobrar uma esquina funciona pra fugir |
 | o pátio da vizinhança é um lugar inventado | a vila da tv tem dono: mapa, nomes e gravação da música não podiam entrar. a melodia é de beethoven, de 1809, e o arranjo é nosso |

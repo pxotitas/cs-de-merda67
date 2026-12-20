@@ -56,6 +56,18 @@ const COATS = {
     pelo: ['#7d5a2a', '#977036', '#b08645', '#c79d58'],
     focinho: ['#b98f58', '#cba46c', '#dbb881', '#e9cc98'],
   },
+  ruiva: {
+    lã: ['#7a2413', '#96301a', '#b34022', '#cf5730'],
+    'lã de baixo': ['#641c0f', '#7e2715', '#99331b', '#b54527'],
+    pelo: ['#8f8a86', '#a5a09b', '#bab5af', '#cfcac4'],
+    focinho: ['#b3a49b', '#c6b8af', '#d8cbc2', '#e8ddd5'],
+  },
+  comum: {
+    lã: ['#d3d0ca', '#e2e0da', '#f0eee9', '#fbfaf7'],
+    'lã de baixo': ['#bdbab3', '#d0cdc6', '#e0ddd7', '#efede8'],
+    pelo: ['#b08d74', '#c4a189', '#d4b49c', '#e2c6b0'],
+    focinho: ['#c79f8b', '#d8b3a0', '#e5c5b4', '#f0d6c8'],
+  },
 } satisfies Record<string, Record<Fur, readonly string[]>>;
 
 export type Coat = keyof typeof COATS;

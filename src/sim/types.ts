@@ -84,7 +84,7 @@ export interface PlayerState {
   wheel: number;
   /** Ticks derrapando. O sinal é o lado. */
   drift: number;
-  /** Ticks que faltam de turbo, de invencível e rodando. */
+  /** Ticks que faltam de turbo (a pé, é o energético), de invencível e rodando. */
   boost: number;
   star: number;
   spin: number;

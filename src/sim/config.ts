@@ -80,6 +80,11 @@ export const COMBAT = {
   kickDecay: 0.86,
   kickDecayFiring: 0.955,
   sprayRecovery: 0.35,
+  /** Quanto o energético acelera o passo. */
+  rushSpeed: 1.5,
+  /** Do arranco do refri, a parte que sobe, e o pulinho que tira do chão. */
+  dashLift: 0.6,
+  dashHop: 3.2,
 };
 
 /** Comida espalhada pelo mapa. */

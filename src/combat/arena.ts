@@ -16,6 +16,7 @@ import type { ShotEnd } from './events';
 import { fly, fuseTicks, throwFrom, type Airborne } from './flight';
 import type { Fighter, Referee, Verdict } from './referee';
 import type { Target } from './trace';
+import { warp } from './warp';
 
 type Outcome = Pick<Verdict, 'hits' | 'kills'>;
 type Placed = [id: number, kind: number, x: number, y: number, z: number];
@@ -213,6 +214,7 @@ export class Arena {
       this.damageAt(at, 0.12, damage, owner, tick, () => STILL);
       return;
     }
+    if (projectile!.effect === 'warp') this.travel(at, weapon, owner, tick, fighters);
     if (projectile!.push === 0) return;
     // Mola não é de time nenhum: joga todo mundo.
     const source = fighters.find(({ id }) => id === owner);
@@ -225,6 +227,14 @@ export class Arena {
       const force = Math.max(BLAST_KNOCK.far, BLAST_KNOCK.near * (1 - gap / projectile!.radius));
       return { x: (x / gap) * force, z: (z / gap) * force };
     });
+  }
+
+  /** Atalho: some daqui e aparece onde a porta caiu. */
+  private travel(at: Point, weapon: number, owner: number, tick: number, fighters: readonly Fighter[]): void {
+    const traveler = fighters.find(({ id }) => id === owner);
+    if (!traveler?.body || traveler.combat.health <= 0) return;
+    const { x, y, z } = traveler.body;
+    if (warp(this.world, traveler.body, at)) this.announce({ x, y: y + 1, z }, weapon, tick);
   }
 
   private stepBreakables(tick: number, fighters: readonly Fighter[], outcome: Outcome): void {

@@ -20,7 +20,7 @@ export type Mix = Record<SoundGroup, number>;
 export const GROUP_NAMES = Object.keys(SOUND_GROUPS) as SoundGroup[];
 export const LOUDEST = 1.5;
 
-const OBJECTS = new Set<SoundName>(['eat', 'spring', 'pickup', 'break_clay', 'break_glass', 'break_plastic', 'break_snow', 'break_wood', 'sky_beam', 'sky_rage', 'nextbot', 'nextbot_spawn', 'kart_boost', 'kart_spark', 'kart_roll', 'kart_item', 'kart_box', 'kart_throw', 'kart_bump', 'kart_hop', 'kart_zap']);
+const OBJECTS = new Set<SoundName>(['eat', 'spring', 'horn', 'drain', 'warp', 'fizz', 'pickup', 'break_clay', 'break_glass', 'break_plastic', 'break_snow', 'break_wood', 'sky_beam', 'sky_rage', 'nextbot', 'nextbot_spawn', 'kart_boost', 'kart_spark', 'kart_roll', 'kart_item', 'kart_box', 'kart_throw', 'kart_bump', 'kart_hop', 'kart_zap']);
 const STEPS = new Set<SoundName>([...SURFACES.flatMap((surface) => [`step_${surface}_1`, `step_${surface}_2`] as const), 'jump', 'land', 'body_fall']);
 const HITS = new Set<SoundName>(['hit', 'hitmark', 'headshot', 'death', 'kart_spin']);
 const JINGLES = new Set<SoundName>(['kart_beep', 'kart_go', 'kart_lap', 'kart_last_lap', 'kart_won', 'kart_done', 'bomb_beep', 'bomb_armed', 'good_news', 'bad_news']);

@@ -45,7 +45,9 @@ export function blastPush(world: World, at: Point, { radius, push }: Projectile,
   const found = reachOf(world, at, body, radius);
   if (!found) return null;
   const { strength, way } = found;
-  shove(body, { ...way, y: way.y + BLAST.lift }, push * (0.4 + 0.6 * strength));
+  // Puxando, quem está longe vem mais forte, senão os de perto passavam direto.
+  if (push < 0) shove(body, { ...way, y: way.y - BLAST.lift }, push * (1 - 0.6 * strength));
+  else shove(body, { ...way, y: way.y + BLAST.lift }, push * (0.4 + 0.6 * strength));
   return strength;
 }
 
@@ -60,6 +62,7 @@ export function blast(world: World, at: Point, projectile: Projectile, damage: n
   for (const fighter of fighters) {
     const { body, combat, id, team } = fighter;
     const self = id === owner?.id;
+    if (self && projectile.effect === 'gust') continue;
     if (!body || combat.health <= 0 || (!self && team === owner?.team)) continue;
     const strength = blastPush(world, at, projectile, body);
     if (strength === null) continue;

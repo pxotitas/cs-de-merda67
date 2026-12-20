@@ -6,6 +6,7 @@ export const CHARACTERS = [
   'leopoldo', 'ovelha abelha', 'bode vampiro', 'cabrito dinossauro', 'ovelha unicórnio', 'bode esqueleto', 'ovelha palhaça', 'bode samurai', 'ovelha girassol',
   'cabrito mergulhador', 'carneiro vulcão', 'ovelha fantasma',
   'bode faraó', 'ovelha múmia', 'cabrito anúbis',
+  'cabrito surfista', 'cabrito gordo', '_sheep', 'bode motoboy', 'ovelha nuvem', 'cabrito caipira', 'ovelha de banho', 'carneiro gladiador', 'bode rockstar',
 ] as const;
 
 export function cleanCharacter(value: unknown): number {

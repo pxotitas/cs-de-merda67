@@ -7,7 +7,7 @@ import { COMBAT, TICK, TICK_RATE } from '../src/sim/config';
 import { aimRay, tracePlayer, traceWorld } from '../src/sim/hitscan';
 import { createPlayer } from '../src/sim/player';
 import { IDLE_INPUT, type PlayerInput } from '../src/sim/types';
-import { cleanLoadout, DEFAULT_LOADOUT, MELEE, weaponIndex, WEAPONS, type Loadout } from '../src/sim/weapons';
+import { isSelfServed, cleanLoadout, DEFAULT_LOADOUT, MELEE, weaponIndex, WEAPONS, type Loadout } from '../src/sim/weapons';
 import { splitColliders } from '../src/sim/world';
 
 const armed = (primary: string): Loadout => [weaponIndex(primary), ...DEFAULT_LOADOUT.slice(1)] as unknown as Loadout;
@@ -22,7 +22,7 @@ function hold(c: CombatState, input: Partial<PlayerInput>, seconds: number): num
 describe('arsenal', () => {
   it('tem armas pros cinco lugares, com nomes diferentes', () => {
     const inSlot = (slot: number) => WEAPONS.filter((w) => w.slot === slot && w.kind !== 'cenário').length;
-    expect([0, 1, 2, 3, 4].map(inSlot)).toEqual([44, 9, 11, 8, 8]);
+    expect([0, 1, 2, 3, 4].map(inSlot)).toEqual([44, 9, 21, 8, 13]);
     expect(new Set(WEAPONS.map((w) => w.id)).size).toBe(WEAPONS.length);
   });
 
@@ -32,7 +32,7 @@ describe('arsenal', () => {
     expect(cleanLoadout(null)).toEqual(DEFAULT_LOADOUT);
   });
 
-  it.each(WEAPONS.map((w, i) => [w.name, i] as const).filter(([, i]) => !WEAPONS[i].charge && !WEAPONS[i].heal && WEAPONS[i].kind !== 'cenário'))('%s atira no ritmo certo', (_, index) => {
+  it.each(WEAPONS.map((w, i) => [w.name, i] as const).filter(([, i]) => !WEAPONS[i].charge && !isSelfServed(WEAPONS[i]) && WEAPONS[i].kind !== 'cenário'))('%s atira no ritmo certo', (_, index) => {
     const weapon = WEAPONS[index];
     const loadout = DEFAULT_LOADOUT.map((old, slot) => (slot === weapon.slot ? index : old)) as unknown as Loadout;
     const c = createCombat(loadout);

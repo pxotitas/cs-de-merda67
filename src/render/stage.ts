@@ -24,6 +24,7 @@ import { RideMeshes } from './rideMeshes';
 import { SnackMeshes } from './snacks';
 import { SkyBeam } from './skyBeam';
 import { Turntable } from './turntable';
+import { rainbowAt } from './rainbow';
 import { createSky } from './sky';
 import { SunShadow } from './sun';
 import { ViewModel } from './viewModel';
@@ -277,6 +278,7 @@ export class Stage {
     const gl = renderer.getContext();
     this.cullByDistance();
     this.lighting.time.value = performance.now() / 1000;
+    rainbowAt(Date.now() / 1000, this.lighting.rainbow.value);
     const night = nightAt(Date.now());
     if (night !== this.night) this.setNight(night);
     this.avatars.hideBeyond(this.camera.position, this.lighting.fogRange.value[1]);

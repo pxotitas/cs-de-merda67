@@ -4,6 +4,7 @@ import { CHARACTERS } from '../sim/characters';
 import { ARM_WIDTH, BODY, ELBOW } from './body';
 import { BONES, type Mounts } from './bones';
 import { FLOCK_LOOKS } from './characterLooks';
+import { DYED } from './blockMaterial';
 import { COAT_NAMES, type Coat } from './fur';
 import { mountsOf, type Prop } from './prop';
 import { SUN_DIRECTION } from './sun';
@@ -48,8 +49,8 @@ class Builder {
 const isArm = ({ bone }: Prop) => bone.startsWith('arm') || bone.startsWith('fore');
 
 function addProp(builder: Builder, prop: Prop, side: Team): void {
-  const { bone, geometry, team, fur } = prop;
-  const layer = team ? TEAM_LAYER[side] : fur ? furLayer(fur) : PALETTE_LAYER;
+  const { bone, geometry, team, fur, rainbow } = prop;
+  const layer = (team ? TEAM_LAYER[side] : fur ? furLayer(fur) : PALETTE_LAYER) + (rainbow ? DYED : 0);
   const { position, normal, uv } = geometry.attributes;
   const slim = isArm(prop) ? ARM_WIDTH : 1;
   for (let i = 0; i < position.count; i++) {
