@@ -129,7 +129,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   const hud = new Hud(icons.weapons);
   const arsenal = new Arsenal(icons.weapons);
   const hotbar = new HotbarForm(icons.weapons, arsenal.loadout);
-  const wardrobe = new Wardrobe(icons.characters);
+  const wardrobe = new Wardrobe(icons.characters, (...frame) => stage.turntable.draw(...frame));
   const scoreboard = new Scoreboard(icons.characters);
   const feedback = new CombatFeedback(icons.weapons);
   const matchHud = new MatchHud(audio);

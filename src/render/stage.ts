@@ -22,6 +22,7 @@ import { Ghosts } from './ghosts';
 import { RideMeshes } from './rideMeshes';
 import { SnackMeshes } from './snacks';
 import { SkyBeam } from './skyBeam';
+import { Turntable } from './turntable';
 import { createSky } from './sky';
 import { SunShadow } from './sun';
 import { ViewModel } from './viewModel';
@@ -106,6 +107,13 @@ export class Stage {
     this.lighting.bounce.value.setScalar(1.1);
     this.lighting.sun.value.setScalar(1.3);
     return drawIcons(this.renderer, this.lighting, this.assets.skins);
+  }
+
+  private table: Turntable | null = null;
+
+  /** Só existe pra quem passa o mouse num personagem. */
+  get turntable(): Turntable {
+    return (this.table ??= new Turntable(this.renderer, this.lighting, this.assets.skins));
   }
 
   setMap(map: GameMap, seed: number): void {

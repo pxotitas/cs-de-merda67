@@ -1,6 +1,7 @@
 import { loadText, saveText } from '../browser/storage';
 import { CHARACTERS, cleanCharacter } from '../sim/characters';
 import { find } from './dom';
+import { Microwave, type Spin } from './microwave';
 
 /** Salva o nome, porque a posição na lista já mudou uma vez. */
 const KEY = 'animal';
@@ -12,7 +13,8 @@ export class Wardrobe {
   onChange: (character: number) => void = () => {};
   private readonly inputs: HTMLInputElement[];
 
-  constructor(portraits: readonly string[]) {
+  constructor(portraits: readonly string[], spin: Spin) {
+    const microwave = new Microwave(spin);
     this.inputs = CHARACTERS.map((name, index) => {
       const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'character', checked: index === this.character });
       const option = document.createElement('label');
@@ -22,6 +24,7 @@ export class Wardrobe {
         saveText(KEY, name);
         this.onChange(index);
       });
+      microwave.watch(option, index);
       find('#flock').append(option);
       return input;
     });

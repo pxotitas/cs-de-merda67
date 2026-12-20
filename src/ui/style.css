@@ -1510,12 +1510,13 @@ li:not(.won) .medal img {
 
 #flock {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
   gap: 8px;
   margin-top: 18px;
 }
 
 #flock label {
+  position: relative;
   display: grid;
   justify-items: center;
   padding: 0 4px 8px;
@@ -1546,6 +1547,35 @@ li:not(.won) .medal img {
 #flock img {
   width: 100%;
   aspect-ratio: 1;
+}
+
+#flock label.cooking {
+  background: #3a2f12;
+}
+
+#flock .cooking img {
+  visibility: hidden;
+}
+
+#flock canvas {
+  position: absolute;
+  inset: 0 4px auto;
+  width: calc(100% - 8px);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+#flock time {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  color: #7dff8a;
+  font: 700 13px/1 monospace;
+  pointer-events: none;
+}
+
+#flock .cooking:has(:checked) span {
+  color: var(--accent);
 }
 
 #flock span {
