@@ -7,7 +7,7 @@ a referência é um macbook air 2017 (intel hd 6000) em 1440×900. a meta é 60 
 | técnica | onde | por quê |
 |---|---|---|
 | uma textura com todos os PNGs | `assets.ts` | o mapa inteiro usa um material só |
-| luz gravada na malha | `mesher.ts`, `blockMaterial.ts` | por pixel sobra uma leitura de textura e uma de sombra |
+| luz gravada na malha | `mesher.ts`, `blockMaterial.ts` | por pixel sobra uma leitura de textura, uma de sombra e a conta da neblina |
 | faces escondidas fora da malha | `hiddenFaces.ts` | tira o que está tampado por outra peça ou enterrado |
 | faces que ninguém alcança | `facesAway` em `mapMesh.ts` | tira o lado de fora dos muros. elas só entram no cálculo da sombra |
 | vértices repetidos unidos | `mesher.ts` | menos memória e menos conta |
