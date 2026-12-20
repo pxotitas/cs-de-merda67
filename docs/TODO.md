@@ -141,7 +141,7 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 
 - [x] controles na tela (`src/input/touchPad.ts`)
 - [x] sem trava de mouse: `controls.playing` vale pros dois
-- [x] interface deitada, longe do recorte da câmera, e aviso pra virar o aparelho
+- [x] interface deitada, longe do recorte da câmera, e aviso pra virar o aparelho, na partida e no menu (`src/ui/turnTip.ts`)
 - [x] gráfico baixo e sem sombra por padrão no toque
 - [x] tamanho, lugar dos botões e sensibilidade na página de controles
 - [x] ajuda de mira leve, que dá pra desligar

@@ -29,6 +29,7 @@ import { RoomPanel } from './ui/roomPanel';
 import { loadSettings } from './ui/settings';
 import { bindSettings } from './ui/settingsForm';
 import { Toast } from './ui/toast';
+import { bindTurnTip } from './ui/turnTip';
 import { bindUiSounds } from './ui/uiSounds';
 
 /** Quanto o aviso de conquista fica na tela. */
@@ -37,6 +38,7 @@ const TROPHY_MS = 6000;
 /** O menu aparece na hora; o motor 3D e os arquivos carregam por trás. */
 async function start(): Promise<void> {
   document.body.classList.toggle('touch', isTouch);
+  if (isTouch) bindTurnTip();
   const settings = loadSettings();
   const audio = new GameAudio();
   audio.volume = settings.volume;

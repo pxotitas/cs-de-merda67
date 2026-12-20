@@ -3,7 +3,8 @@
 body:not(.touch) :is(.touch-only, #touch, #touch-turn),
 body.touch .mouse-only,
 body:not(.playing, .arranging) #touch,
-#touch-turn {
+#touch-turn,
+#turn-tip {
   display: none;
 }
 
@@ -157,6 +158,39 @@ body.arranging #touch [data-touch] {
     background: var(--ground);
   }
 
+  body.touch:not(.playing, .arranging) #turn-tip:not([hidden]) {
+    position: fixed;
+    inset: auto 10px calc(84px + env(safe-area-inset-bottom));
+    z-index: 5;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 10px 12px;
+    animation: slide-in 200ms var(--ease);
+  }
+
+  #turn-tip svg {
+    width: 40px;
+    fill: var(--accent);
+    fill-rule: evenodd;
+  }
+
+  #turn-tip strong {
+    color: var(--accent);
+    font: 400 22px/1.1 var(--display);
+  }
+
+  #turn-tip p {
+    font-size: 15px;
+  }
+
+  #turn-tip button {
+    min-height: 44px;
+  }
+
   #touch-turn svg {
     width: 96px;
     fill: var(--accent);
@@ -171,6 +205,13 @@ body.arranging #touch [data-touch] {
   #touch-turn button {
     min-height: 48px;
     padding: 0 24px;
+  }
+}
+
+/* No tablet sobra espaço no alto, e embaixo ele tampava o botão de entrar em sala. */
+@media (orientation: portrait) and (min-width: 600px) {
+  body.touch:not(.playing, .arranging) #turn-tip:not([hidden]) {
+    inset: 76px 10px auto;
   }
 }
 
