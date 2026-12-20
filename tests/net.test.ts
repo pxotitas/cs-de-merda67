@@ -355,3 +355,38 @@ it('com 15% de perda, cada acerto chega uma vez só', () => {
   run(0.5);
   expect(hits).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
 });
+
+it('com 100 ms de ping, dirigir, ir de carona e atirar pela janela chegam iguais dos dois lados', () => {
+  const lot = { ...vila, pieces: [{ kind: 'car', at: [0, 0, 20] } as const] };
+  const pressed: Partial<PlayerInput> = {};
+  const { host, client, member, run, errors, hostKeys } = connect(lot, { delay: 0.05 }, { read: () => ({ input: { ...IDLE_INPUT, ...pressed }, pitch: 0 }) });
+  run(0.5);
+  const there = host['seats'].get(member.id)!;
+  Object.assign(there.state!, { x: -1.6, y: 0, z: 20, vx: 0, vz: 0, grounded: true });
+  Object.assign(host.player, { x: 1.6, y: 0, z: 20, vx: 0, vz: 0, grounded: true });
+  run(0.5);
+  pressed.use = true;
+  run(0.3);
+  pressed.use = false;
+  hostKeys.use = true;
+  run(0.2);
+  hostKeys.use = false;
+  expect(client.player).toMatchObject({ ride: 0, seat: 0 });
+  expect(host.player).toMatchObject({ ride: 0, seat: 1 });
+  run(0.5);
+  errors.length = 0;
+  pressed.forward = 1;
+  run(1.5);
+  expect(client.player.z).toBeLessThan(15);
+  expect(Math.max(...errors)).toBeLessThan(0.3);
+  const carona = client.others().find(({ id }) => id === 0)!;
+  expect(carona).toMatchObject({ ride: 0, seat: 1 });
+  expect(Math.hypot(host.player.x - there.state!.x, host.player.z - there.state!.z)).toBeLessThan(1.2);
+  pressed.forward = 0;
+  pressed.fire = true;
+  run(1.2);
+  expect(there.state!.out).toBeGreaterThan(5);
+  expect(there.combat.shots).toBeGreaterThan(0);
+  expect(client.combat.shots).toBeGreaterThanOrEqual(there.combat.shots);
+  expect(host.others().find(({ id }) => id === member.id)!.lean).toBe(1);
+});
