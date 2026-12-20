@@ -33,6 +33,7 @@ const SPOTS: Record<string, readonly [readonly [string, ...Spot], readonly [stri
   rampas: [['o vale', 9.5, 0, 2], ['a subida', -16.5, 0, 20]],
   pista: [['a oficina', 7, 0.06, 10.5], ['a curva', -25, 0, 23.5]],
   backrooms: [['o beco', 27, 0, 16.5], ['o salão', -22, 0, 31.5]],
+  construcao: [['a torre', 23, 0, 24], ['a garagem', -22.5, 0.06, 5.6]],
   vizinhanca: [['o pátio', -8, 0, 13.5], ['os fundos', 26, 0, 28.5]],
 };
 
@@ -66,6 +67,7 @@ const BASES: Record<string, Spot> = {
   pista: [0, 0, 42.5],
   backrooms: [0, 0, 30],
   vizinhanca: [0, 0, 30],
+  construcao: [0, 0, 32],
 };
 
 export function basesOf({ id }: GameMap): Record<Team, { x: number; y: number; z: number }> {

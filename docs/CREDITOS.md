@@ -76,6 +76,7 @@ uma por mapa, com o nome do mapa. quase todas em CC0, do [OpenGameArt](https://o
 | `castelo` | [Castle Stage](https://opengameart.org/content/castle-stage) | MintoDog |
 | `cemiterio` | [Haunted Track](https://opengameart.org/content/haunted-track) | Gena Sealov |
 | `cidade` | [Cool City](https://opengameart.org/content/cool-city) | MintoDog |
+| `construcao` | [Project Marion 03 (Empty Fields)](https://opengameart.org/content/project-marion-03) | Centurion_of_war |
 | `deserto` | [Osiris Tomb](https://opengameart.org/content/osiris-tomb) | Bobjt |
 | `estadio` | [Fast Cheerful punk rock lo-fi](https://opengameart.org/content/fast-cheerful-punk-rock-lo-fi) | annandistance |
 | `labirinto` | [The Arplands](https://opengameart.org/content/the-arplands) | LordZintick |

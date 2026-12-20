@@ -27,6 +27,7 @@ READY = {
     "castelo": ("2", "castle-stage/castle_stage_bpm180.mp3"),
     "cemiterio": ("5", "haunted-track/haunted_track_minor_0.mp3"),
     "cidade": ("2", "cool-city/cool_city_bpm124.mp3"),
+    "construcao": ("7", "project-marion-03/empty_fields_0.ogg"),
     "deserto": ("6", "osiris-tomb/osiris_tomb_3-1_loop.ogg"),
     "estadio": ("4", "fast-cheerful-punk-rock-lo-fi/fastsong_0.ogg"),
     "labirinto": ("8", "the-arplands/the_arplands_0.ogg"),
