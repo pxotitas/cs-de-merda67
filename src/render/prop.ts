@@ -12,6 +12,8 @@ export interface Prop {
   team?: boolean;
   /** Usa uma folha de pelagem de fur.ts no lugar da paleta. */
   fur?: Coat;
+  /** Lã que muda de cor sozinha. */
+  rainbow?: boolean;
   /** Onde o enfeite encaixa, se o osso é um deles. */
   mount?: Mount;
 }

@@ -1,6 +1,7 @@
 import { Color, DoubleSide, FrontSide, Matrix4, ShaderMaterial, type DataArrayTexture, type Texture, type Vector3 } from 'three';
 import type { Atmosphere } from '../map/types';
 import { GLOW, VARIED } from './mesher';
+import { rainbowAt } from './rainbow';
 import { SUN_DIRECTION } from './sun';
 
 /** Valores de luz compartilhados por tudo que usa textura de bloco. */
@@ -15,7 +16,12 @@ export interface Lighting {
   shadowMap: { value: Texture | null };
   shadowMatrix: { value: Matrix4 };
   time: { value: number };
+  /** Cor do momento da lã que muda sozinha. */
+  rainbow: { value: Color };
 }
+
+/** Somado à camada, nas texturas de boneco: o pedaço é tingido pela cor do momento. */
+export const DYED = 128;
 
 const AMBIENT_POWER = 1.9 / Math.PI;
 
@@ -31,6 +37,7 @@ export function createLighting(blocks: DataArrayTexture): Lighting {
     shadowMap: { value: null },
     shadowMatrix: { value: new Matrix4() },
     time: { value: 0 },
+    rainbow: { value: rainbowAt(0) },
   };
 }
 
@@ -78,6 +85,9 @@ const VERTEX = `
   #ifdef WIND
     uniform float time;
   #endif
+  #ifdef DYES
+    uniform vec3 rainbow;
+  #endif
   #ifdef BONES
     attribute float bone;
     uniform mat4 bones[BONES];
@@ -104,6 +114,13 @@ const VERTEX = `
     vLayer = glows ? layer - ${GLOW}.0 : layer;
     vAmbient = glows ? vec3(1.0) : mix(bounce, sky, shine.y) * shine.x;
     vSun = glows ? vec3(0.0) : sun * shine.z * shine.x;
+    #ifdef DYES
+      if (layer >= ${DYED}.0) {
+        vLayer = layer - ${DYED}.0;
+        vAmbient *= rainbow;
+        vSun *= rainbow;
+      }
+    #endif
     #ifdef WORLD
       vView = view.xyz;
       vShadow = (shadowMatrix * world).xyz;
@@ -203,6 +220,7 @@ export function createBlockMaterial(lighting: Lighting, { cutout, world, bones, 
   if (cutout) defines.CUTOUT = '';
   defines.SOFT = '1';
   if (world) defines.WORLD = '';
+  if (textures) defines.DYES = '';
   if (bones) defines.BONES = String(bones.length);
   return new ShaderMaterial({
     uniforms: { ...lighting, ...(textures && { blocks: { value: textures } }), ...(bones && { bones: { value: bones } }) },
