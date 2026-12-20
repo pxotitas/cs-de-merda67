@@ -62,6 +62,9 @@ export const POSTERS = [
   'cachorro_chapeu',
   'mercado',
   'ovelha',
+  'loopcinema',
+  'salsicha_capa',
+  'borboleta',
 ] as const;
 export const SCREEN = 'baldi';
 
