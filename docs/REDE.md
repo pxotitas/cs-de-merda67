@@ -76,7 +76,7 @@ o limite de 350 ms cobre a interpolação mais uns 250 ms de ping. quem estiver 
 | `flying` | projéteis no ar: id, arma e posição |
 | `blasts` | explosões recentes. repetem por 24 ticks, caso um pacote se perca, e o convidado ignora id repetido |
 | `broken` | o que está quebrado, pela posição em `breakablesOf`. os dois lados tiram a colisão com `BreakableField` |
-| `drops` | munição, curativo e granada no chão |
+| `drops` | munição, curativo, granada e bugiganga no chão |
 | `snacks` | um bit por comida já comida |
 | `match` | fase, modo, round, tempo e placar |
 | `bomb` | a bombona do casual, já com o que o time pode saber (`src/combat/bomb.ts`) |

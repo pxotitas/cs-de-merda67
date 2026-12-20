@@ -29,6 +29,12 @@ const DROP_PARTS: Record<DropKind, () => Part[]> = {
     { geometry: lathe([[0.08, 0], [0.16, 0.1], [0.13, 0.24], [0.05, 0.32]], 8, 4), material: 'leaves' },
     { geometry: chamferBox(0.06, 0.08, 0.06, 0.01, 0, 0.32), material: 'gun_metal' },
   ],
+  bugigangas: () => [
+    { geometry: chamferBox(0.38, 0.22, 0.28, 0.03), material: 'plastic_orange' },
+    { geometry: chamferBox(0.4, 0.05, 0.3, 0.02, 0, 0.2), material: 'plastic_yellow' },
+    { geometry: chamferBox(0.16, 0.04, 0.04, 0.01, 0, 0.3), material: 'gun_metal' },
+    ...[-0.06, 0.06].map((x) => ({ geometry: chamferBox(0.04, 0.08, 0.04, 0.01, x, 0.24), material: 'gun_metal' as const })),
+  ],
 };
 /** Coisa voando fica maior que o real, senão ninguém vê chegando. */
 const FLYING_SCALE = 1.7;
