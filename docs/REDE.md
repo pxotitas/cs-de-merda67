@@ -80,8 +80,13 @@ o limite de 350 ms cobre a interpolação mais uns 250 ms de ping. quem estiver 
 | `snacks` | um bit por comida já comida |
 | `match` | fase, modo, round, tempo e placar |
 | `bomb` | a bombona do casual, já com o que o time pode saber (`src/combat/bomb.ts`) |
+| `shop` | dinheiro, colete e compras de cada um no casual (`src/session/casual.ts`) |
+| `guns` | armas no chão (`src/combat/looseGuns.ts`) |
+| `nextbot`, `strollers` | a imagem que saiu do quadro e as que passeiam: posição, imagem e se está atrás de alguém |
 | `flags` | as duas bandeiras (`src/combat/flags.ts`) |
 | `pets` | peixes de tênis: id, tipo, posição e pra onde olham |
+
+comprar, vender e largar arma vai do convidado pro host no evento `trade`. o host confere o dinheiro, o lugar e a hora antes de aceitar.
 
 o empurrão da explosão chega pelo próprio estado do jogador, como uma correção. o do próprio foguete é previsto em `src/session/ownBlasts.ts`.
 

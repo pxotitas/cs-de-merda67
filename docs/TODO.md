@@ -108,6 +108,18 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] 5.28 morte com quatro quedas diferentes, alma subindo e câmera de fora (`src/render/deathPose.ts`)
 - [x] 5.29 passo diferente por piso, e pulo, queda, recarga e troca de arma dos outros (`src/footsteps.ts`). *falta:* acertar os volumes de ouvido
 - [x] 5.30 conquistas e foto no perfil (`src/achievements/`, `src/account/photo.ts`). *falta:* testar com conta de verdade na versão publicada
+- [x] 5.31 casual refeito: dinheiro, loja no B, colete, alicate, arma no chão, largar no Z e troca de lado (`src/session/casual.ts`). *falta:* jogar uma partida inteira em grupo e acertar os preços de `src/sim/prices.ts`
+- [x] 5.32 lugares de plantar com nome e longe um do outro, e renascer conferido contra carro estacionado
+- [x] 5.33 página própria de entrar em sala (`src/ui/joinPage.ts`). *falta:* ver a lista com salas de verdade
+- [x] 5.34 mesa, caixa e barril voam com a pancada e quebram ao cair (`src/sim/toss.ts`)
+- [x] 5.35 boneco segura a arma, corre, pula e faz bhop de outro jeito (`src/render/gait.ts`), e as fantasias têm parte que mexe (`src/render/flair.ts`)
+- [x] 5.36 leopoldo e mais 11 personagens, girando feito micro-ondas na escolha
+- [x] 5.37 carros em mais mapas. a favela continua com mais
+- [x] 5.38 mapa gm_construção, com três imagens passeando (`src/combat/roamers.ts`). *falta:* jogar e sentir a velocidade delas e o volume do grito
+- [x] 5.39 mapas em destaque no menu
+- [x] 5.40 o jogo virou G.O.A.T, em https://goat-fps.vercel.app
+- [ ] apagar os endereços antigos da vercel e tirar eles de `supabase/functions/signup/index.ts`
+- [ ] músicas novas, feitas pelo leopoldo
 - [ ] bots de kart dentro das salas, pra completar o grid
 - [ ] bots dentro das salas, se o grupo quiser completar time
 - [x] entrar na sala tenta três vezes, usa o intermediário também por tcp e diz o motivo quando não dá (`src/net/dial.ts`). *falta:* testar com quem não conseguia entrar
@@ -119,7 +131,6 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] descanso entre golpes de faca, e cabuloso mais fraco
 - [ ] jogar os três modos novos em grupo e acertar os tempos. números em `BOMB`, `FLAGS` e `PETS`, em `src/sim/config.ts`, e a ordem das armas em `src/session/ladder.ts`
 - [ ] conferir os lugares de plantar e as bases de cada mapa jogando. ficam em `src/map/sites.ts`
-- [ ] dinheiro e compra de armas, se o grupo quiser
 
 ## fase 6: celular e tablet
 

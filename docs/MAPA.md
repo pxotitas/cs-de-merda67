@@ -12,6 +12,7 @@
 
 | mapa | arquivo | ideia |
 |---|---|---|
+| gm_construção | `construcao.ts` | gramado aberto, prédio vazio de dois andares, sala escura, torre, túnel e laguinho. três imagens passeiam e correm atrás de quem enxergam. inspirado na ideia do gm_construct, com desenho nosso |
 | vila | `src/map/vila.ts` | praça murada com fazenda, feira, igreja, moinho e cemitério |
 | deserto | `src/map/deserto.ts` | três caminhos, pátio de contêineres, ruínas e bazar |
 | rampas | `src/map/rampas.ts` | ilhas no céu, com percurso de surf e de bhop até a arena |
@@ -28,6 +29,8 @@
 | telhados | `telhados.ts` | prédios ligados por tábuas, sobre o vazio |
 | torres | `torres.ts` | pilares no vazio, feito pra rojão e mola |
 | pátio da vizinhança | `vizinhanca.ts` | dois pátios de casas coladas, varal, tanque e poço. desenho nosso, sem nada de programa nenhum |
+
+a ordem do menu é a de `MAPS`, em `src/map/index.ts`. os de `FEATURED` aparecem grandes no alto, e o primeiro da lista é o que abre selecionado.
 
 tema: peça, comida e enfeite combinam com o lugar. orelhão, boteco, caixa d'água, coxinha e guaraná ficam na favela.
 
@@ -76,7 +79,7 @@ todo mapa tem a sua em `public/music/<id>.mp3`, em volta, com uns 60 a 150 segun
 
 ## quadros e telão
 
-a cada carregamento, 10 lugares de `posterSpots` são sorteados pras imagens de `public/posters`. pra adicionar uma imagem, salve um JPG quadrado de 384 px ali e coloque o nome em `POSTERS`, em `src/render/materials.ts`. o sorteio é de `src/map/posters.ts`, igual no host e em quem desenha, porque atirar num quadro solta a imagem como nextbot (`src/combat/nextbot.ts`).
+a cada carregamento, 12 lugares de `posterSpots` são sorteados pras imagens de `public/posters`. pra adicionar uma imagem, salve um JPG quadrado de 384 px ali e coloque o nome em `POSTERS`, em `src/render/materials.ts`. o sorteio é de `src/map/posters.ts`, igual no host e em quem desenha, porque atirar num quadro solta a imagem como nextbot (`src/combat/nextbot.ts`).
 
 o telão toca `public/video/baldi.mp4`, sem som e só durante o jogo.
 
@@ -95,6 +98,10 @@ caixa (`crate`) de até 1,25 m vira caixote sozinha em `src/map/fragile.ts`, men
 poste, orelhão, lampião, guarda-sol, mastro, lápide, cone, barreira e boia não quebram com tiro: batida e explosão derrubam (`knock`, no mesmo arquivo). `tomba` cai em volta do pé e `voa` sai rolando. quem desenha a queda é `src/render/fallen.ts`.
 
 pra uma peça nova servir de assento, põe a altura e o lugar do quadril dela em `SEATS`, em `src/map/sitting.ts`. a frente da peça sem giro é o norte.
+
+### imagens que passeiam
+
+um mapa com `patrol` (lista de x e z) solta as imagens de `ROAMER_PICTURES`. elas andam em linha reta entre pontos que se enxergam a menos de 30 m, então ponha um ponto em cada porta e em cada curva. `tests/roamers.test.ts` confere se nenhuma entra na parede. velocidade, vida e alcance da visão ficam no alto de `src/combat/roamers.ts`.
 
 todo mapa novo precisa também de uns 8 a 14 cantos de renascer em `src/map/hideouts.ts`, espalhados e com chão. todo mapa novo precisa dos dois lugares de plantar e da base da bandeira em `src/map/sites.ts`. `tests/modes.test.ts` confere se eles estão livres.
 

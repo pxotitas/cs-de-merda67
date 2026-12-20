@@ -18,7 +18,9 @@ começou inspirado no counter-strike, mas a gente **não quer fazer um cs**. é 
 | peerjs pra conectar | já vem com o servidor público que apresenta um jogador pro outro |
 | vercel | só entrega os arquivos do site. a partida não passa por ela |
 | armas com nome e desenho próprios | nada de copiar outro jogo. são montadas por código, sem arquivo de modelo |
-| mata-mata ou eliminação, com arma livre | quem cria a sala escolhe modo, rounds, tempo e se troca de mapa. dinheiro ficou de fora por enquanto |
+| mata-mata ou eliminação, com arma livre | quem cria a sala escolhe modo, rounds, tempo e se troca de mapa. dinheiro só existe no casual |
+| no casual tem dinheiro, loja e troca de lado na metade | pedido da dona: ser o mais completo, com economia de verdade. quem ataca nasce sempre no mesmo canto, e são os times que trocam, pra cada mapa ter um lado só de ataque. preços em `src/sim/prices.ts` |
+| o jogo chama G.O.A.T | decisão da dona. o repositório e o final dos logins no banco continuam com o nome antigo: trocar o do login ia trancar todo mundo pra fora da conta |
 | a cruz mostra a abertura real da mira | ela usa a mesma conta do tiro. o recuo também mexe a câmera, então a bala sai onde a cruz tá |
 | automática esquenta e sobe | fuzil e submetralhadora tavam virando metralhadora. agora a mira sobe durante a rajada, e depois de 8 a 20 tiros seguidos a arma para um instante. quem atira de pouquinho não sente |
 | o nextbot segue o rastro de quem persegue | mapa tem telhado, ilha e escada, e calcular caminho pra todos seria caro. por onde a pessoa passou, ele passa. sem rastro nem visão, atravessa a parede |
@@ -65,6 +67,8 @@ começou inspirado no counter-strike, mas a gente **não quer fazer um cs**. é 
 | foto do perfil vira 128 px no navegador e mora no banco | o arquivo original e o lugar onde ele foi tirado nunca saem do computador, não precisa de outro serviço e não dá pra apontar pra imagem de fora. só amigo aceito vê |
 | conquista é contada no navegador de cada um | o jogo roda no pc das pessoas, então quem quiser trapacear consegue. vale pela graça, e não dá vantagem nenhuma |
 | qualquer um entra no banco vazio de um carro, até inimigo | fica mais engraçado, e conferir time ia exigir mandar mais coisa pela rede |
+| gm_construção é um desenho nosso | o mapa original tem dono. ficou a ideia de um gramado com um prédio e uma sala escura, com medidas, texturas e nome próprios |
+| as imagens que passeiam não sabem desviar | andam por pontos marcados no mapa e correm em linha reta até onde viram a pessoa. é barato, e dobrar uma esquina funciona pra fugir |
 | o pátio da vizinhança é um lugar inventado | a vila da tv tem dono: mapa, nomes e gravação da música não podiam entrar. a melodia é de beethoven, de 1809, e o arranjo é nosso |
 | contas no supabase, só com nome e senha | é grátis e não tem servidor nosso. sem e-mail não tem o que vazar, mas também não tem como recuperar senha |
 

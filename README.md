@@ -13,7 +13,7 @@ joguinho de tiro 3d que roda no navegador, feito pra jogar com os amigos. tem ca
 
 pra jogar: https://goat-fps.vercel.app
 
-por enquanto dá pra jogar em times, com até 10 pessoas, em 15 mapas e 5 modos. rounds, tempo e troca de mapa são com quem cria a sala. cada um leva cinco coisas: arma principal, secundária, corpo a corpo, granada e uma bugiganga. o que ainda falta tá em [docs/TODO.md](docs/TODO.md).
+por enquanto dá pra jogar em times, com até 10 pessoas, em 19 mapas e 5 modos, e mais 10 pistas no modo kart. rounds, tempo e troca de mapa são com quem cria a sala. cada um leva cinco coisas: arma principal, secundária, corpo a corpo, granada e uma bugiganga. o que ainda falta tá em [docs/TODO.md](docs/TODO.md).
 
 ## jogar com os amigos
 
@@ -32,7 +32,7 @@ sala privada não precisa de conta. as salas pra amigos e as públicas aparecem 
 |---|---|---|
 | mata-mata | o time que matar mais no tempo | volta em 3 segundos |
 | eliminação | o último time de pé | espera e assiste |
-| casual | um time planta a **bombona** no curral ou na horta, o outro desarma. na metade, troca | espera e assiste |
+| casual | um time planta a **bombona** e o outro desarma. tem dinheiro, loja e troca de lado na metade | espera e assiste |
 | rouba-bandeira | pega a bandeira deles e traz até a sua, três vezes | volta |
 | escadinha | cada morte dá a próxima arma. quem matar com a faca no fim leva | volta |
 
