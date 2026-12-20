@@ -47,7 +47,7 @@ async function start(): Promise<void> {
   bindUiSounds(document.body, audio);
   fillCredits();
   let app: App | null = null;
-  let wanted = findMap(mapFromLink());
+  let wanted = findMap(mapFromLink() ?? MAPS[0].id);
   let pending: ReturnType<typeof setTimeout>;
 
   const menu = new Menu(
