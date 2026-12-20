@@ -6,6 +6,7 @@ import { SUN_DIRECTION } from './sun';
 import { HANDGUNS } from './arms/handguns';
 import { LAUNCHERS } from './arms/launchers';
 import { LONG_GUNS } from './arms/longGuns';
+import { BRAWL } from './arms/brawl';
 import { GIZMOS } from './arms/gizmos';
 import { TOOLS } from './arms/tools';
 import { ODD_MODELS } from './oddModels';
@@ -14,7 +15,7 @@ import type { Dress } from './weaponParts';
 
 /** Pixels por metro acima do mapa: a arma fica colada na câmera. */
 const PIXELS = 7;
-const MODELS: Record<string, WeaponModel> = { ...WEAPON_MODELS, ...ODD_MODELS, ...HANDGUNS, ...LONG_GUNS, ...LAUNCHERS, ...TOOLS, ...GIZMOS };
+const MODELS: Record<string, WeaponModel> = { ...WEAPON_MODELS, ...ODD_MODELS, ...HANDGUNS, ...LONG_GUNS, ...LAUNCHERS, ...TOOLS, ...BRAWL, ...GIZMOS };
 /** O par inteiro, pra ícone e chão, ou só a arma de uma das mãos. */
 type Part = 'whole' | 'right' | 'left';
 const cache = new Map<string, BufferGeometry>();

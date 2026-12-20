@@ -22,7 +22,7 @@ function hold(c: CombatState, input: Partial<PlayerInput>, seconds: number): num
 describe('arsenal', () => {
   it('tem armas pros cinco lugares, com nomes diferentes', () => {
     const inSlot = (slot: number) => WEAPONS.filter((w) => w.slot === slot && w.kind !== 'cenário').length;
-    expect([0, 1, 2, 3, 4].map(inSlot)).toEqual([44, 9, 11, 8, 13]);
+    expect([0, 1, 2, 3, 4].map(inSlot)).toEqual([44, 9, 21, 8, 13]);
     expect(new Set(WEAPONS.map((w) => w.id)).size).toBe(WEAPONS.length);
   });
 
