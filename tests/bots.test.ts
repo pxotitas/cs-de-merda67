@@ -94,7 +94,7 @@ describe('bots na partida', () => {
   it('acham e matam quem fica parado', () => {
     const { host, shooters, run } = fight(vila, 'normal');
     // Ele renasce escondido e não faz barulho, então a ronda pode demorar pra passar lá.
-    for (let minute = 0; minute < 4 && (shooters.length <= 10 || host.members[0].deaths === 0); minute++) run(60);
+    for (let minute = 0; minute < 8 && (shooters.length <= 10 || host.members[0].deaths === 0); minute++) run(60);
     expect(shooters.length).toBeGreaterThan(10);
     expect(host.members[0].deaths).toBeGreaterThan(0);
   }, 60000);

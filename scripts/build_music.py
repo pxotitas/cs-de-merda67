@@ -3,7 +3,8 @@
 uso: python3 scripts/build_music.py <pasta com os clones> [id ...]
 
 as prontas vêm dos espelhos CC0 do OpenGameArt no GitHub (zuujis-cc0/opengameart-music, -2, -3...).
-os dois funks são compostos aqui mesmo, com percussão de Robj1925/free-sfx-library. precisa de ffmpeg, numpy e scipy.
+a da vizinhança é um arranjo próprio do tema do opus 76 de beethoven (1809), o mesmo da marcha turca, lido da partitura CC0 do
+Mutopia Project. ela e os dois funks são compostos aqui mesmo, com percussão de Robj1925/free-sfx-library. precisa de ffmpeg, numpy e scipy.
 """
 import subprocess
 import sys
@@ -135,7 +136,98 @@ def funk(bpm, riff, bass):
     return np.tanh(out * 0.9)
 
 
+# Tema do opus 76: (nota MIDI ou None, duração em semicolcheias). Duas partes de 8 compassos de 2/4.
+F, G, A, AS, B, CS, D, E, F2 = 66, 67, 69, 70, 71, 73, 74, 76, 78
+MARCH_HEAD = [(A, 2), (F, 2), (F, 2), (F, 2), (A, 2), (F, 2), (F, 2), (F2, 2), (E, 1), (D, 1), (CS, 1), (B, 1), (A, 2)]
+MARCH_A = MARCH_HEAD + [(G, 2), (F, 2), (G, 2), (A, 4)] + MARCH_HEAD + [(AS, 2), (B, 4)]
+MARCH_B = [(D, 2), (B, 2), (B, 2), (B, 2), (E, 2), (CS, 2), (CS, 2), (CS, 2), (E, 2), (CS, 2), (E, 2), (CS, 2), (F2, 2), (D, 2), (F2, 2), (D, 2)] + MARCH_HEAD + [(CS, 2), (D, 4), (None, 4)]
+CHORDS_A = ["D", "D", "A", "D", "D", "D", "A", "Bm"]
+CHORDS_B = ["Bm", "A", "A", "D", "D", "D", "A", "D"]
+CHORDS = {"D": (38, (62, 66, 69)), "A": (33, (61, 64, 69)), "Bm": (35, (62, 66, 71))}
+
+
+def courtyard(bpm=94):
+    """Batida de rap preguiçosa com um clarinete torto por cima e um acordeão marcando o contratempo."""
+    step = 60 / bpm / 4
+    rng = np.random.default_rng(11)
+    t = lambda length: np.arange(int(length * RATE)) / RATE
+    hz = lambda midi: 440 * 2 ** ((midi - 69) / 12)
+    low = lambda x, f: sosfilt(butter(2, f, "low", fs=RATE, output="sos"), x)
+    band = lambda x, a, b: sosfilt(butter(2, [a, b], "band", fs=RATE, output="sos"), x)
+    k = t(0.4)
+    kick = np.sin(2 * np.pi * np.cumsum(44 + 110 * np.exp(-k * 30)) / RATE) * np.exp(-k * 8) * 1.1
+    s = t(0.24)
+    snare = band(rng.normal(size=len(s)), 700, 6000) * np.exp(-s * 20) * 0.75 + np.sin(2 * np.pi * 190 * s) * np.exp(-s * 26) * 0.5
+    h = t(0.06)
+    hat = sosfilt(butter(2, 7000, "high", fs=RATE, output="sos"), rng.normal(size=len(h))) * np.exp(-h * 80) * 0.2
+    tap = drum("Conga/Quinto_HitN_v3_rr1_Sum.wav", 0.2, 0.3)
+
+    def clarinet(midi, length, gain):
+        n = t(length * 1.15)
+        f = hz(midi) * (1 + 0.006 * np.sin(2 * np.pi * 5.6 * n) * np.minimum(1, n * 5))
+        phase = 2 * np.pi * np.cumsum(f) / RATE
+        wave = np.sin(phase) + 0.42 * np.sin(3 * phase) + 0.2 * np.sin(5 * phase) + 0.08 * np.sin(7 * phase)
+        return wave * np.minimum(1, n / 0.018) * np.minimum(1, (n[-1] - n) / 0.05).clip(0, 1) * np.exp(-n * 1.2) * gain
+
+    def accordion(midi, length, gain):
+        n = t(length)
+        wave = sum(((hz(midi) * d * n) % 1) * 2 - 1 for d in (0.994, 1, 1.006)) / 3
+        return low(wave, 2400) * np.minimum(1, n / 0.012) * np.minimum(1, (length - n) / 0.04) * gain
+
+    def bass(midi, length, gain):
+        n = t(length)
+        return np.tanh(np.sin(2 * np.pi * hz(midi) * n) * 1.8) * np.minimum(1, n / 0.006) * np.minimum(1, (length - n) / 0.05) * gain
+
+    # Cada parte: melodia, acordes, oitava da melodia, e o que toca junto.
+    parts = [(None, CHORDS_A, 0, "levinho"), (MARCH_A, CHORDS_A, 0, "levinho"), (MARCH_A, CHORDS_A, 0, "tudo"), (MARCH_B, CHORDS_B, 0, "tudo"), (MARCH_B, CHORDS_B, 12, "tudo"),
+             (None, CHORDS_B, 0, "tudo"), (MARCH_A, CHORDS_A, 12, "cheio"), (MARCH_B, CHORDS_B, 0, "cheio"), (MARCH_A, CHORDS_A, 0, "seco")]
+    total = int(len(parts) * 64 * step * RATE)
+    out = np.zeros((total, 2))
+
+    def put(sound, at, pan=0.0):
+        place = np.arange(int(at * RATE), int(at * RATE) + len(sound)) % total
+        out[place, 0] += sound * (1 - max(0, pan))
+        out[place, 1] += sound * (1 + min(0, pan))
+
+    # A segunda semicolcheia de cada par atrasa um pouco: é o balanço.
+    swing = lambda i: (i + (0.22 if i % 2 else 0)) * step
+    for p, (tune, chords, octave, mood) in enumerate(parts):
+        start = p * 64
+        at = start
+        for midi, length in tune or []:
+            if midi is not None:
+                put(clarinet(midi + octave, length * step * 0.92, 0.3), swing(at), 0.12)
+                if mood == "cheio":
+                    put(clarinet(midi + octave - 12, length * step * 0.92, 0.16), swing(at), -0.35)
+                put(clarinet(midi + octave, length * step * 0.7, 0.06), swing(at + 3), -0.6)
+            at += length
+        for bar, name in enumerate(chords):
+            root, notes = CHORDS[name]
+            here = start + bar * 8
+            for beat in (2, 6):
+                for midi in notes:
+                    put(accordion(midi, step * 1.3, 0.085), swing(here + beat), -0.3)
+            put(bass(root, step * 3.4, 0.5), swing(here))
+            if mood != "levinho":
+                put(bass(root + (12 if bar % 2 else 7), step * 1.6, 0.36), swing(here + 5))
+            hits = ((0, kick), (4, snare)) if bar % 2 == 0 else ((0, kick), (3, kick), (4, snare))
+            if mood != "seco" or bar % 4 == 3:
+                for i, hit in hits:
+                    put(hit, swing(here + i))
+            if mood in ("tudo", "cheio"):
+                for i in range(8) if mood == "cheio" else range(0, 8, 2):
+                    put(hat * (0.7 + 0.5 * rng.random()), swing(here + i), 0.3)
+            if mood == "cheio":
+                for i in (1, 3, 6):
+                    put(tap, swing(here + i), 0.5)
+    # Chiado de vinil, bem baixinho.
+    crackle = (rng.random(total) > 0.99985) * rng.normal(size=total)
+    out += low(crackle, 5000)[:, None] * 0.5
+    return np.tanh(out * 0.95)
+
+
 FUNKS = {
+    "vizinhanca": courtyard,
     "favela": lambda: funk(
         130,
         [[(0, 69), (3, 72), (6, 71), (8, 69), (10, 67), (12, 69)], [(0, 69), (3, 72), (6, 76), (8, 74), (12, 72)], [(0, 77), (3, 76), (6, 74), (8, 72), (10, 71), (12, 72)], [(0, 71), (3, 68), (6, 71), (12, 64)]],

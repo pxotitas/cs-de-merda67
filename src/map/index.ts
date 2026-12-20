@@ -17,9 +17,10 @@ import { telhados } from './telhados';
 import { torres } from './torres';
 import type { GameMap } from './types';
 import { vila } from './vila';
+import { vizinhanca } from './vizinhanca';
 
 export const MAPS: readonly GameMap[] = [
-  vila, favela, deserto, castelo, cidade, navio, praia, neve, cemiterio, biblioteca, estadio, labirinto, telhados, torres, rampas, pista, backrooms,
+  vila, favela, deserto, castelo, cidade, navio, praia, neve, cemiterio, biblioteca, estadio, labirinto, telhados, torres, rampas, pista, backrooms, vizinhanca,
 ];
 
 /** Cada modo tem os seus mapas: kart só corre em pista, e o resto não passa nela. */

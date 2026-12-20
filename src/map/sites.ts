@@ -29,6 +29,7 @@ const SPOTS: Record<string, readonly [Spot, Spot]> = {
   rampas: [[9, 0, 2.5], [-16, 0, 19.5]],
   pista: [[16, 0, 14.5], [-24, 0, 24]],
   backrooms: [[18, 0, 22], [-18, 0, 22]],
+  vizinhanca: [[7.4, 0, 7.6], [-7.4, 0, 29]],
 };
 
 /** Os dois lugares do lado de quem defende. O lado vermelho é o mesmo girado 180°. */
@@ -56,6 +57,7 @@ const BASES: Record<string, Spot> = {
   rampas: [0, 22, 86.5],
   pista: [0, 0, 42.5],
   backrooms: [0, 0, 30],
+  vizinhanca: [0, 0, 30],
 };
 
 export function basesOf({ id }: GameMap): Record<Team, { x: number; y: number; z: number }> {
