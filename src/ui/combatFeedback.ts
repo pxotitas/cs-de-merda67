@@ -1,5 +1,6 @@
 import type { KillEvent } from '../combat/events';
 import type { Member } from '../net/protocol';
+import { PICTURE_TITLES, PICTURES } from '../render/pictureNames';
 import { COMBAT } from '../sim/config';
 import { weaponIndex } from '../sim/weapons';
 import { find } from './dom';
@@ -14,9 +15,10 @@ const STREAK_SHOWN = 2200;
 const SHEEP_EVERY = 5;
 const STREAK_TITLES = ['', '', 'dupla!', 'tripla!', 'quadra!', 'chacina!', 'tá possuído!'];
 
-const NEXTBOT_WEAPON = weaponIndex('nextbot');
 const SKY_WEAPON = weaponIndex('ceu');
 const BOMB_WEAPON = weaponIndex('bombona');
+
+const pictureLabel = (name: string) => Object.assign(document.createElement('span'), { textContent: name, className: 'picture-name' });
 
 /** Avisos da briga: acerto, dano, quem matou quem e a tela de morte. */
 export class CombatFeedback {
@@ -26,7 +28,7 @@ export class CombatFeedback {
   private readonly feed = find<HTMLElement>('#feed');
   private readonly death = find<HTMLElement>('#death');
   private readonly deathTitle = find<HTMLElement>('#death strong');
-  private readonly deathText = find<HTMLElement>('#death span');
+  private readonly deathText = find<HTMLElement>('#death p > span');
   private readonly deathIcon = find<HTMLImageElement>('#death img');
   private readonly streakTitle = find<HTMLElement>('#streak');
   private readonly silly = new Silly();
@@ -73,14 +75,16 @@ export class CombatFeedback {
     return this.life;
   }
 
-  kill({ killer, victim, weapon, head }: KillEvent, members: readonly Member[], selfId: number): void {
+  kill({ killer, victim, weapon, head, picture }: KillEvent, members: readonly Member[], selfId: number): void {
     const label = (id: number) => {
       const member = members.find((m) => m.id === id);
       return Object.assign(document.createElement('span'), { textContent: member?.name ?? 'alguém', className: `${member?.team ?? 'blue'}-name` });
     };
     const row = document.createElement('li');
     row.classList.toggle('mine', killer === selfId || victim === selfId);
-    if (killer !== victim) row.append(label(killer));
+    const hunter = picture === undefined ? null : PICTURE_TITLES[PICTURES[picture]];
+    if (hunter) row.append(pictureLabel(hunter));
+    else if (killer !== victim) row.append(label(killer));
     row.append(Object.assign(new Image(), { src: this.icons[weapon], alt: 'matou' }));
     if (head) row.append(Object.assign(document.createElement('b'), { textContent: 'na cabeça' }));
     row.append(label(victim));
@@ -93,7 +97,8 @@ export class CombatFeedback {
     this.diedAt = performance.now();
     this.deathTitle.textContent = 'morreu';
     const name = members.find((m) => m.id === killer)?.name;
-    this.deathText.textContent = weapon === BOMB_WEAPON ? 'ficou perto demais da bombona' : weapon === NEXTBOT_WEAPON ? 'a foto te pegou' : weapon === SKY_WEAPON ? 'não se atira em quem ilumina os outros' : killer === selfId ? 'parabéns, foi você mesmo' : name ? `${name} te pegou${head ? ' na cabeça' : ''}` : 'foi um acidente';
+    this.deathText.textContent = weapon === BOMB_WEAPON ? 'ficou perto demais da bombona' : weapon === SKY_WEAPON ? 'não se atira em quem ilumina os outros' : killer === selfId ? 'parabéns, foi você mesmo' : name ? `${name} te pegou${head ? ' na cabeça' : ''}` : 'foi um acidente';
+    if (hunter) this.deathText.replaceChildren(pictureLabel(hunter), ' te pegou');
     this.deathIcon.src = this.icons[weapon];
   }
 

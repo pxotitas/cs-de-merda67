@@ -1,4 +1,5 @@
 import { faceOf, pickPosters, POSTER_SIZE } from '../map/posters';
+import { PICTURES } from '../render/pictureNames';
 import type { GameMap } from '../map/types';
 import { COMBAT, TICK, TICK_RATE } from '../sim/config';
 import { tracePlayer, traceWorld, type Ray } from '../sim/hitscan';
@@ -37,6 +38,7 @@ const chestOf = ({ x, y, z }: PlayerState): Point => ({ x, y: y + 1, z });
 /** Atirou num quadro, a imagem sai da parede e corre atrás de todo mundo. Um por vez. Só o host usa. */
 export class Nextbot {
   private readonly faces: readonly ReturnType<typeof faceOf>[];
+  private readonly images: readonly number[];
   private poster = -1;
   private at: Point = { x: 0, y: 0, z: 0 };
   private health = 0;
@@ -47,7 +49,9 @@ export class Nextbot {
   private crumbs: Point[] = [];
 
   constructor(map: GameMap, private readonly world: World, seed: number) {
-    this.faces = pickPosters(map, seed).map(faceOf);
+    const posters = pickPosters(map, seed);
+    this.faces = posters.map(faceOf);
+    this.images = posters.map(({ image }) => PICTURES.findIndex((name) => name === image));
   }
 
   private posterHit(ray: Ray, limit: number): number {
@@ -109,7 +113,7 @@ export class Nextbot {
       return Math.hypot(chest.x - this.at.x, chest.z - this.at.z) < BODY.reach && Math.abs(chest.y - this.at.y) < BODY.height / 2 + 0.5;
     });
     if (caught) {
-      referee.hurt(outcome, caught.id, caught, COMBAT.health, NEXTBOT_WEAPON, false, tick);
+      referee.hurt(outcome, caught.id, caught, COMBAT.health, NEXTBOT_WEAPON, false, tick, this.images[this.poster]);
       if (outcome.hits.length > 0) this.calmUntil = tick + FULL;
     }
     return outcome;

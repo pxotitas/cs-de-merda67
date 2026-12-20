@@ -31,6 +31,8 @@ export interface KillEvent {
   victim: number;
   weapon: number;
   head: boolean;
+  /** Posição em PICTURES, quando foi uma imagem que pegou. */
+  picture?: number;
 }
 
 /** Algo que voava chegou no fim: explodiu, cegou, fez fumaça ou cravou. */

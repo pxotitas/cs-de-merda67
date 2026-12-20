@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { History } from '../src/combat/history';
+import type { KillEvent } from '../src/combat/events';
 import { NEXTBOT_STATE } from '../src/combat/nextbot';
 import { Referee, type Fighter } from '../src/combat/referee';
 import { Roamers } from '../src/combat/roamers';
@@ -9,6 +10,7 @@ import { seeded } from '../src/pieces/geometry';
 import type { GameMap } from '../src/map/types';
 import { createWorld } from '../src/map/world';
 import { ROAMER_PICTURES } from '../src/render/materials';
+import { PICTURES } from '../src/render/pictureNames';
 import { isFree } from '../src/sim/collision';
 import { createCombat } from '../src/sim/combat';
 import { TICK_RATE } from '../src/sim/config';
@@ -23,10 +25,11 @@ function release(map: GameMap) {
   const referee = new Referee(world);
   const roamers = new Roamers(map, world, seeded(SEED));
   const people: Fighter[] = [];
+  const kills: KillEvent[] = [];
   let tick = 0;
   const run = (seconds: number, each: () => boolean | void = () => {}) => {
     for (let i = 0; i < seconds * TICK_RATE; i++) {
-      roamers.step(++tick, people, referee);
+      kills.push(...roamers.step(++tick, people, referee).kills);
       if (each() === false) return;
     }
   };
@@ -35,7 +38,7 @@ function release(map: GameMap) {
     people.push(person);
     return person;
   };
-  return { world, roamers, run, join, now: () => tick };
+  return { world, kills, roamers, run, join, now: () => tick };
 }
 
 describe('imagens que rondam o mapa', () => {
@@ -57,13 +60,14 @@ describe('imagens que rondam o mapa', () => {
   });
 
   it('correm atrás de quem enxergam e pegam quem ficou parado', () => {
-    const { roamers, run, join } = release(construcao);
+    const { kills, roamers, run, join } = release(construcao);
     const [x, , z] = roamers.view()[1];
     const victim = join(x + 4, z);
     run(1);
     expect(roamers.view().some((one) => one[4] === NEXTBOT_STATE.chasing)).toBe(true);
     run(20, () => victim.combat.health > 0);
     expect(victim.combat.health).toBe(0);
+    expect(PICTURES[kills[0].picture!]).toBe(ROAMER_PICTURES[1]);
   });
 
   it('desistem de quem sumiu de vista', () => {

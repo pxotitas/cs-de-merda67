@@ -79,7 +79,7 @@ todo mapa tem a sua em `public/music/<id>.mp3`, em volta, com uns 60 a 150 segun
 
 ## quadros e telão
 
-a cada carregamento, 12 lugares de `posterSpots` são sorteados pras imagens de `public/posters`. pra adicionar uma imagem, salve um JPG quadrado de 384 px ali e coloque o nome em `POSTERS`, em `src/render/materials.ts`. o sorteio é de `src/map/posters.ts`, igual no host e em quem desenha, porque atirar num quadro solta a imagem como nextbot (`src/combat/nextbot.ts`).
+a cada carregamento, 12 lugares de `posterSpots` são sorteados pras imagens de `public/posters`. pra adicionar uma imagem, salve um JPG quadrado de 384 px ali e coloque o nome em `POSTERS`, em `src/render/materials.ts`, e o nome bonito, que aparece quando ela pega alguém, em `src/render/pictureNames.ts`. o sorteio é de `src/map/posters.ts`, igual no host e em quem desenha, porque atirar num quadro solta a imagem como nextbot (`src/combat/nextbot.ts`).
 
 o telão toca `public/video/baldi.mp4`, sem som e só durante o jogo.
 

@@ -292,6 +292,12 @@ describe('o host não confia em ninguém', () => {
     }
   });
 
+  it('a morte leva junto o nome da imagem que pegou, e ignora imagem que não existe', () => {
+    const kill = { type: 'kill', epoch: 1, map: 'vila', seed: 1, killer: 1, victim: 1, weapon: 0, head: false };
+    expect(readHostEvent({ ...kill, picture: 2 })).toMatchObject({ picture: 2 });
+    for (const picture of [999, -1, 'x', undefined]) expect(readHostEvent({ ...kill, picture })).toMatchObject({ picture: undefined });
+  });
+
   it('bilhete com formato errado é ignorado', () => {
     const hello = { type: 'hello', version: 1, name: 'px', character: 2 };
     expect(readHello({ ...hello, ticket: "'; drop table --" })?.ticket).toBeNull();

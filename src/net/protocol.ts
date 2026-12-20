@@ -11,13 +11,14 @@ import { DEALS, SHOP_SELF_LENGTH, type Deal, type ShopView } from '../session/ca
 import { MATCH_LENGTH, type MatchView } from '../session/match';
 import { WRATH_LENGTH, type WrathView } from '../combat/wrath';
 import { ROAMER_PICTURES } from '../render/materials';
+import { PICTURES } from '../render/pictureNames';
 import { isRaceView, type RaceView } from '../kart/raceView';
 import { SKY_BODIES } from '../sim/daylight';
 import { cleanCharacter } from '../sim/characters';
 import { SLOTS, WEAPONS, type Loadout, type Slot } from '../sim/weapons';
 
 /** Aumente quando mudar mensagem, mapa ou física: versões diferentes não jogam juntas. */
-export const PROTOCOL_VERSION = 31;
+export const PROTOCOL_VERSION = 32;
 export const MAX_PLAYERS = 10;
 export const NAME_LENGTH = 16;
 /** Até esta quantidade de convidados, o host manda o estado a cada tick. Com mais gente, a cada dois, pra não encher a internet dele. */
@@ -357,7 +358,7 @@ export function readHostEvent(data: unknown): HostEvent | null {
       return { type: 'reject', reason: REASONS.find((reason) => reason === data.reason) ?? 'full' };
     case 'kill':
       if (!WEAPONS[data.weapon as number]) return null;
-      return { type: 'kill', killer: count(data.killer), victim: count(data.victim), weapon: data.weapon as number, head: data.head === true };
+      return { type: 'kill', killer: count(data.killer), victim: count(data.victim), weapon: data.weapon as number, head: data.head === true, picture: PICTURES[data.picture as number] ? (data.picture as number) : undefined };
     default:
       return null;
   }

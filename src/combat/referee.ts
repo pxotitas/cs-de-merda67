@@ -67,12 +67,12 @@ export class Referee {
   }
 
   /** Tira vida e anota quem fez. Recém-nascido não sente. */
-  hurt(into: Pick<Verdict, 'hits' | 'kills'>, attacker: number, victim: Fighter, amount: number, weapon: number, head: boolean, tick: number): void {
+  hurt(into: Pick<Verdict, 'hits' | 'kills'>, attacker: number, victim: Fighter, amount: number, weapon: number, head: boolean, tick: number, picture?: number): void {
     const { combat, id } = victim;
     if (tick < victim.shieldUntil || combat.health <= 0) return;
     const damage = Math.min(combat.health, Math.max(1, Math.round(victim.armor ? soften(victim.armor, amount, weapon, head) : amount)));
     combat.health -= damage;
     into.hits.push({ attacker, victim: id, damage, head });
-    if (combat.health === 0) into.kills.push({ killer: attacker, victim: id, weapon, head });
+    if (combat.health === 0) into.kills.push({ killer: attacker, victim: id, weapon, head, picture });
   }
 }

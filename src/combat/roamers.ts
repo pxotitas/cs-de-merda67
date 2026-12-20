@@ -1,5 +1,6 @@
 import type { GameMap } from '../map/types';
 import { ROAMER_PICTURES } from '../render/materials';
+import { PICTURES } from '../render/pictureNames';
 import { findFloor } from '../sim/collision';
 import { COMBAT, TICK, TICK_RATE } from '../sim/config';
 import { tracePlayer, traceWorld, type Ray } from '../sim/hitscan';
@@ -157,7 +158,7 @@ export class Roamers {
     const caught = people.find(({ body, combat }) => combat.health > 0 && Math.hypot(body!.x - one.at.x, body!.z - one.at.z) < BODY.reach && Math.abs(body!.y + 1 - one.at.y) < BODY.height / 2 + 0.5);
     if (!caught) return;
     const before = outcome.hits.length;
-    referee.hurt(outcome, caught.id, caught, COMBAT.health * 10, NEXTBOT_WEAPON, false, tick);
+    referee.hurt(outcome, caught.id, caught, COMBAT.health * 10, NEXTBOT_WEAPON, false, tick, PICTURES.indexOf(ROAMER_PICTURES[one.picture]));
     if (outcome.hits.length === before) return;
     Object.assign(one, { calmUntil: tick + FULL, prey: -1, lastSeen: null, goal: this.nearest(one.at) });
   }

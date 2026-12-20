@@ -3219,6 +3219,15 @@ body:not(.playing) #dread {
   font: 400 20px/1 var(--display);
 }
 
+.picture-name {
+  color: var(--accent);
+  font-family: var(--display);
+}
+
+#death .picture-name {
+  font-size: 28px;
+}
+
 .blue-name {
   color: var(--blue);
 }
