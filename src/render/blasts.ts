@@ -77,10 +77,11 @@ export class Blasts {
     this.smoke.visible = false;
   }
 
-  burst(effect: BlastEffect, at: Vector3, radius: number, stuff?: Stuff): void {
+  /** size: cacos maiores e mais rápidos, pra queda que merece. */
+  burst(effect: BlastEffect, at: Vector3, radius: number, stuff?: Stuff, size = 1): void {
     this.burning = true;
     const colors = stuff ? SHARDS[stuff] : COLORS[effect];
-    const big = effect === 'blast' ? radius / 4 : 0.5;
+    const big = (effect === 'blast' ? radius / 4 : 0.5) * size;
     for (let n = 0; n < COUNT[effect]; n++) {
       const index = this.next++ % CUBES;
       const cube = this.cubes[index];

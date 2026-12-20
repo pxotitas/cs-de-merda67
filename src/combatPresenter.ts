@@ -3,7 +3,8 @@ import { ShuffleBag } from './audio/shuffleBag';
 import type { GameAudio, SoundName } from './audio/audio';
 import type { Point } from './audio/sounds';
 import type { BlastEvent, CombatHooks, HitEvent, HurtEvent, KillEvent, ShotEvent } from './combat/events';
-import { stuffAt, type Stuff } from './map/breaks';
+import { stuffAt } from './map/breaks';
+import { BREAK_SOUNDS } from './breakSounds';
 import type { GameMap } from './map/types';
 import type { RemoteView } from './net/interpolation';
 import type { Member } from './net/protocol';
@@ -40,16 +41,6 @@ const BLAST_SOUNDS: Record<BlastEffect, [sound: SoundName, gain: number, reach: 
   plasma: ['plasma_hit', 0.7, 6],
   crumble: ['break_wood', 1, 8],
   splash: ['eat', 1, 8],
-};
-const BREAK_SOUNDS: Record<Stuff, SoundName> = {
-  madeira: 'break_wood',
-  vidro: 'break_glass',
-  barro: 'break_clay',
-  plástico: 'break_plastic',
-  neve: 'break_snow',
-  abóbora: 'break_snow',
-  metal: 'clang',
-  concreto: 'break_clay',
 };
 const SHAKE_RANGE = 14;
 /** Dos pés até a câmera de quem está jogando. */

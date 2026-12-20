@@ -220,6 +220,26 @@ describe('carros', () => {
     }
   });
 
+  it('joga caixa, mesa e barril pro alto, e só quebra quando cai', () => {
+    const { host, press } = garage([{ kind: 'fragile', look: 'caixote', size: [1, 1, 1], at: [0, 0, 5] }, { kind: 'barrel', at: [0.4, 0, 3] }]);
+    const landed: number[] = [];
+    const blasts = host['arena'];
+    const announce = blasts.onBlast;
+    blasts.onBlast = (weapon, at) => {
+      landed.push(at.z);
+      announce(weapon, at);
+    };
+    for (let i = 0; i < 120 && host.loose.knocks.length === 0; i++) press({ forward: 1 }, TICK);
+    expect(host.loose.broken).toHaveLength(1);
+    expect(landed).toHaveLength(0);
+    press({ forward: 1 }, 2.5);
+    expect(host.loose.knocks).toHaveLength(0);
+    expect(host.loose.broken).toHaveLength(2);
+    // Só o barril explode, e longe de onde estava.
+    expect(landed).toHaveLength(1);
+    expect(landed[0]).toBeLessThan(1.5);
+  });
+
   it('o que o motorista está fazendo chega inteiro do outro lado', () => {
     const p = { ...createPlayer(1, 2, 3), ride: 4, seat: 2, out: 7, heading: 1.25, drift: -40, boost: 12, star: 0, spin: 3 };
     expect(unpackSelf(packSelf(p, createCombat(DEFAULT_LOADOUT))).player).toEqual(p);

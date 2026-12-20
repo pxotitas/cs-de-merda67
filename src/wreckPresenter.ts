@@ -2,6 +2,7 @@ import { Vector3 } from 'three';
 import type { GameAudio, SoundName } from './audio/audio';
 import { breakOf, breakablesOf, type Stuff } from './map/breaks';
 import type { GameMap } from './map/types';
+import { BREAK_SOUNDS } from './breakSounds';
 import type { Stage } from './render/stage';
 import { TIRES, ZONE, isGlass } from './sim/carHull';
 import type { World } from './sim/types';
@@ -16,9 +17,20 @@ export class WreckPresenter {
 
   constructor(private readonly stage: Stage, private readonly audio: GameAudio, map: () => GameMap) {
     stage.arena.onKnock = (piece, at) => {
-      const { stuff } = breakOf(breakablesOf(map())[piece])!;
+      const { stuff, toss } = breakOf(breakablesOf(map())[piece])!;
+      if (toss) {
+        stage.blasts.burst('arrow', at.clone().setY(at.y + 0.3), 1, stuff, 1.6);
+        audio.play('impact', { gain: 1, reach: HEARD.knock, at, pitch: 0.6 + Math.random() * 0.15 });
+        return;
+      }
       stage.blasts.burst('crumble', at.clone().setY(at.y + 0.4), 1, stuff);
       audio.play(KNOCK_SOUNDS[stuff] ?? 'break_wood', { gain: 0.9, reach: HEARD.knock, at, pitch: 0.9 + Math.random() * 0.2 });
+    };
+    stage.arena.onSmash = (stuff, at, burst) => {
+      if (burst) return;
+      stage.blasts.burst('crumble', at, 1, stuff, 1.7);
+      stage.blasts.burst('arrow', at, 1, 'concreto', 2);
+      audio.play(BREAK_SOUNDS[stuff], { gain: 1, reach: HEARD.knock, at, pitch: 0.82 + Math.random() * 0.16 });
     };
   }
 

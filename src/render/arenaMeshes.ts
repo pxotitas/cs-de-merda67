@@ -2,7 +2,7 @@ import { Group, Mesh, Vector3, type BufferGeometry, type ShaderMaterial } from '
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DROPS, type DropKind } from '../combat/drops';
 import type { GameMap } from '../map/types';
-import { breakOf, breakablesOf } from '../map/breaks';
+import { breakOf, breakablesOf, type Stuff } from '../map/breaks';
 import type { Knock } from '../net/protocol';
 import { partsOf, type Piece } from '../pieces';
 import { chamferBox, lathe } from '../pieces/geometry';
@@ -112,6 +112,8 @@ export class ArenaMeshes {
   private topple(knocks: readonly Knock[], dt: number): void {
     for (const [index, one] of this.fallen) {
       if (knocks.some(([piece]) => piece === index)) continue;
+      const { toss, stuff } = breakOf(this.loose[index])!;
+      if (toss) this.onSmash(stuff, one.center, this.loose[index].kind === 'barrel');
       one.mesh.removeFromParent();
       this.fallen.delete(index);
     }
@@ -119,7 +121,7 @@ export class ArenaMeshes {
       let one = this.fallen.get(index);
       if (!one) {
         const piece = this.loose[index];
-        one = new Fallen(piece, breakOf(piece)!.knock!, way, force, this.material);
+        one = new Fallen(piece, breakOf(piece)!.knock ?? 'arremessa', way, force, this.material);
         this.fallen.set(index, one);
         this.group.add(one.mesh);
         this.onKnock(index, one.mesh.position);
@@ -130,6 +132,8 @@ export class ArenaMeshes {
 
   /** Alguma coisa acabou de ser derrubada. */
   onKnock: (piece: number, at: Vector3) => void = () => {};
+  /** O que tinha sido jogado pro alto caiu e acabou. burst: já tem explosão própria. */
+  onSmash: (stuff: Stuff, at: Vector3, burst: boolean) => void = () => {};
 
   update({ flying, broken, knocks, drops }: LooseThings, dt: number, seconds: number): void {
     this.topple(knocks, dt);

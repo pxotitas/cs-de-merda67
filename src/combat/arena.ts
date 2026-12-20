@@ -4,9 +4,10 @@ import type { GameMap } from '../map/types';
 import type { Knock } from '../net/protocol';
 import type { Piece } from '../pieces';
 import { damageOf, type Shot } from '../sim/combat';
-import { BARREL, BLAST, PLAYER } from '../sim/config';
+import { BARREL, BLAST, PLAYER, TICK } from '../sim/config';
 import { DRIVE } from '../sim/driveConfig';
 import { heightOf } from '../sim/player';
+import { tossAt, tossFrom, tossLands, type Toss } from '../sim/toss';
 import type { Collider, World } from '../sim/types';
 import { WEAPONS, weaponIndex, type BlastEffect } from '../sim/weapons';
 import { blast, type Point } from './blast';
@@ -53,8 +54,8 @@ const TOUCH = 0.03;
 const isDirect = (effect: BlastEffect) => effect === 'arrow' || effect === 'plasma';
 const RAM_DAMAGE = 999;
 const RAM_SLACK = 0.15;
-/** Quanto da distância até a explosão vira empurrão. */
-const BLAST_KNOCK = 2.5;
+/** Empurrão da explosão em metros por segundo, colado nela e na beirada. */
+const BLAST_KNOCK = { near: 9, far: 3 };
 const STILL = { x: 0, z: 0 };
 /** Pra onde e com que velocidade a batida vinha. */
 type Way = Pick<Point, 'x' | 'z'>;
@@ -76,6 +77,8 @@ export class Arena {
   private flying: Flying[] = [];
   private blasts: Blast[] = [];
   private readonly knocks = new Map<number, Knock>();
+  /** O que está no ar, girando, antes de se espatifar. */
+  private readonly tossed = new Map<number, { toss: Toss; since: number; height: number }>();
   private nextId = 1;
 
   constructor(private readonly map: GameMap, private readonly world: World, private readonly referee: Referee) {
@@ -101,7 +104,7 @@ export class Arena {
     });
   }
 
-  /** Carro passando por cima: o que quebra, quebra na hora, e o resto é derrubado pro lado em que ele ia. */
+  /** Carro passando por cima: tudo voa ou tomba pro lado em que ele ia. */
   ram(at: Point, driver: number, tick: number, way: Way): void {
     this.damageAt(at, DRIVE.radius + RAM_SLACK, RAM_DAMAGE, driver, tick, () => way);
   }
@@ -111,9 +114,39 @@ export class Arena {
       const thing = this.breakables[i];
       if (thing.health <= 0) return;
       if (Math.min(...boxes.map((box) => gapTo(box, at))) > reach) return;
-      if (breakOf(thing.piece)!.knock) this.knock(i, wayOf(middleOf(boxes[0])), tick);
+      const { knock, toss } = breakOf(thing.piece)!;
+      if (knock) this.knock(i, wayOf(middleOf(boxes[0])), tick);
+      else if (toss && damage >= thing.health) this.toss(i, wayOf(middleOf(boundsOf(boxes))), owner, tick);
       else this.damage(i, damage, owner, tick, thing.piece.kind === 'barrel' ? BARREL.chain : 0);
     });
+  }
+
+  private toss(index: number, { x, z }: Way, owner: number, tick: number): void {
+    const box = boundsOf(this.field.bodies[index]);
+    const knock: Knock = [index, round(Math.atan2(x, z)), round(Math.hypot(x, z))];
+    Object.assign(this.breakables[index], { health: 0, owner, backAt: Infinity });
+    this.knocks.set(index, knock);
+    this.tossed.set(index, { toss: tossFrom({ ...middleOf(box), y: box.minY }, knock[1], knock[2]), since: tick, height: box.maxY - box.minY });
+    this.refresh();
+  }
+
+  /** Caiu: barril explode onde bateu, e o resto só se espatifa, que os convidados mostram sozinhos. */
+  private stepTossed(tick: number, fighters: readonly Fighter[], outcome: Outcome): void {
+    for (const [index, { toss, since, height }] of this.tossed) {
+      const age = (tick - since) * TICK;
+      if (!tossLands(this.world.solid, toss, age, TICK, height)) continue;
+      const thing = this.breakables[index];
+      const at = tossAt(toss, age);
+      this.tossed.delete(index);
+      this.knocks.delete(index);
+      thing.backAt = tick + BARREL.backTicks;
+      if (thing.piece.kind === 'barrel') this.explode({ ...at, y: at.y + height / 2 }, BARREL_WEAPON, thing.owner, tick, fighters, outcome);
+      this.spill(thing.piece, at, tick);
+    }
+  }
+
+  private spill(piece: Piece, { x, y, z }: Point, tick: number): void {
+    if (Math.random() < luckOf(piece)) this.drops.add(Math.floor(Math.random() * DROPS.length), x, y, z, tick);
   }
 
   /** Derrubou: não quebra nem explode, só deixa de ser parede. */
@@ -135,6 +168,7 @@ export class Arena {
   step(tick: number, fighters: readonly Fighter[]): Outcome {
     const outcome: Outcome = { hits: [], kills: [] };
     this.flying = this.flying.filter((thing) => this.fly(thing, tick, fighters, outcome));
+    this.stepTossed(tick, fighters, outcome);
     this.stepBreakables(tick, fighters, outcome);
     this.drops.step(tick, fighters);
     this.blasts = this.blasts.filter(({ until }) => tick < until);
@@ -185,7 +219,12 @@ export class Arena {
     for (const hit of blast(this.world, at, projectile!, damage, source, fighters)) {
       this.referee.hurt(outcome, owner, hit.fighter, hit.damage, weapon, false, tick);
     }
-    if (damage > 0) this.damageAt(at, projectile!.radius * 0.8, damage, owner, tick, (to) => ({ x: (to.x - at.x) * BLAST_KNOCK, z: (to.z - at.z) * BLAST_KNOCK }));
+    if (damage > 0) this.damageAt(at, projectile!.radius * 0.8, damage, owner, tick, (to) => {
+      const [x, z] = [to.x - at.x, to.z - at.z];
+      const gap = Math.hypot(x, z) || 1;
+      const force = Math.max(BLAST_KNOCK.far, BLAST_KNOCK.near * (1 - gap / projectile!.radius));
+      return { x: (x / gap) * force, z: (z / gap) * force };
+    });
   }
 
   private stepBreakables(tick: number, fighters: readonly Fighter[], outcome: Outcome): void {
@@ -200,7 +239,7 @@ export class Arena {
         this.refresh();
         const explosive = thing.piece.kind === 'barrel';
         this.explode(explosive ? { ...middle, y: box.minY + 0.5 } : middle, explosive ? BARREL_WEAPON : CRUMBLE, thing.owner, tick, fighters, outcome);
-        if (Math.random() < luckOf(thing.piece)) this.drops.add(Math.floor(Math.random() * DROPS.length), middle.x, box.minY, middle.z, tick);
+        this.spill(thing.piece, { ...middle, y: box.minY }, tick);
       }
       if (thing.backAt === 0 || tick < thing.backAt) return;
       const crowded = fighters.some(({ body }) => body && gapTo(box, { ...body, y: box.minY }) < ROOM && Math.abs(body.y - box.minY) < PLAYER.height);

@@ -12,19 +12,21 @@ interface Break {
   stuff: Stuff;
   /** Não quebra com tiro: batida e explosão derrubam. voa sai rolando, e tomba cai em volta do pé. */
   knock?: 'voa' | 'tomba';
+  /** Batida e explosão jogam pro alto, e só quebra (ou explode) quando cai. Com tiro quebra na hora. */
+  toss?: boolean;
 }
 
-const CRATE: Break = { health: FRAGILE.caixote, stuff: 'madeira' };
+const CRATE: Break = { health: FRAGILE.caixote, stuff: 'madeira', toss: true };
 const PANE: Break = { health: FRAGILE.vidro, stuff: 'vidro' };
 const flies = (stuff: Stuff): Break => ({ health: Infinity, stuff, knock: 'voa' });
 const topples = (stuff: Stuff): Break => ({ health: Infinity, stuff, knock: 'tomba' });
 const BY_KIND: Partial<Record<Piece['kind'], Break>> = {
-  barrel: { health: BARREL.health, stuff: 'madeira' },
-  pot: { health: FRAGILE.vaso, stuff: 'barro' },
-  chair: { health: FRAGILE.cadeira, stuff: 'plástico' },
-  barTable: { health: FRAGILE.mesinha, stuff: 'plástico' },
-  table: { health: FRAGILE.mesa, stuff: 'madeira' },
-  bench: { health: FRAGILE.banco, stuff: 'madeira' },
+  barrel: { health: BARREL.health, stuff: 'madeira', toss: true },
+  pot: { health: FRAGILE.vaso, stuff: 'barro', toss: true },
+  chair: { health: FRAGILE.cadeira, stuff: 'plástico', toss: true },
+  barTable: { health: FRAGILE.mesinha, stuff: 'plástico', toss: true },
+  table: { health: FRAGILE.mesa, stuff: 'madeira', toss: true },
+  bench: { health: FRAGILE.banco, stuff: 'madeira', toss: true },
   snowman: { health: FRAGILE.neve, stuff: 'neve' },
   pole: topples('concreto'),
   payphone: topples('plástico'),
@@ -34,13 +36,13 @@ const BY_KIND: Partial<Record<Piece['kind'], Break>> = {
   tomb: topples('concreto'),
 };
 const BY_MODEL: Partial<Record<Extract<Piece, { kind: 'prop' }>['model'], Break>> = {
-  abobora: { health: FRAGILE.abobora, stuff: 'abóbora' },
-  'abobora-inteira': { health: FRAGILE.abobora, stuff: 'abóbora' },
+  abobora: { health: FRAGILE.abobora, stuff: 'abóbora', toss: true },
+  'abobora-inteira': { health: FRAGILE.abobora, stuff: 'abóbora', toss: true },
   cone: flies('plástico'),
   barreira: flies('plástico'),
   boia: flies('plástico'),
-  presente: { health: FRAGILE.presente, stuff: 'madeira' },
-  privada: { health: FRAGILE.privada, stuff: 'barro' },
+  presente: { health: FRAGILE.presente, stuff: 'madeira', toss: true },
+  privada: { health: FRAGILE.privada, stuff: 'barro', toss: true },
   'boneco-de-neve': { health: FRAGILE.neve, stuff: 'neve' },
 };
 
