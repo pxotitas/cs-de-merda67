@@ -12,8 +12,12 @@ function handsOf(p: PlayerState, input: PlayerInput, idle: PlayerInput): PlayerI
   return inCar(p) ? { ...idle, slot: input.slot, reload: input.reload } : idle;
 }
 
+/** Antes do round começar dá pra olhar, agachar, trocar de arma e recarregar. Andar e atirar, não. */
+const rooted = (input: PlayerInput): PlayerInput => ({ ...input, forward: 0, right: 0, jump: false, sprint: false, fire: false, alt: false, use: false });
+
 /** Um tick inteiro de um jogador: corpo e arma. Morto só cai. */
-export function stepSoldier(p: PlayerState, c: CombatState, input: PlayerInput, pitch: number, world: World): Shot | null {
+export function stepSoldier(p: PlayerState, c: CombatState, wanted: PlayerInput, pitch: number, world: World): Shot | null {
+  const input = world.held && !isRiding(p) ? rooted(wanted) : wanted;
   const idle = { ...IDLE_INPUT, yaw: input.yaw };
   const alive = c.health > 0;
   if (!alive && inCar(p)) leaveCar(p, world);

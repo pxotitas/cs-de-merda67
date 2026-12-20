@@ -1,7 +1,7 @@
 import type { Point } from '../combat/blast';
-import { Bomb, type BombView, type Handler } from '../combat/bomb';
+import { Bomb, NOBODY, type BombView, type Handler } from '../combat/bomb';
 import { Flags, type FlagsView } from '../combat/flags';
-import { basesOf, sitesOf } from '../map/sites';
+import { ATTACK_SIDE, basesOf, sitesOf } from '../map/sites';
 import type { GameMap, Team } from '../map/types';
 import { BOMB, FLAGS } from '../sim/config';
 import type { World } from '../sim/types';
@@ -30,7 +30,7 @@ export class Objective {
     this.captures = { blue: 0, red: 0 };
     if (this.mode === 'rouba-bandeira') this.flags = new Flags(basesOf(this.map), this.world);
     if (this.mode === 'escadinha') this.ladder = new Ladder();
-    if (this.mode === 'casual') this.bomb = new Bomb(attackers, sitesOf(this.map, attackers), this.world, this.map.spawns.find(({ team }) => team === attackers)!);
+    if (this.mode === 'casual') this.bomb = new Bomb(attackers, sitesOf(this.map), this.world, this.map.spawns.find(({ team }) => team === ATTACK_SIDE)!);
   }
 
   /** As armas que o modo obriga, ou null se cada um usa as suas. */
@@ -61,14 +61,23 @@ export class Objective {
   }
 
   call(players: readonly Handler[]): Call | undefined {
-    if (this.champion) return { winner: this.champion, onTime: null };
+    if (this.champion) return { winner: this.champion, onTime: null, reason: 'eliminação' };
     if (!this.bomb) return undefined;
     const { attackers, armed, winner } = this.bomb;
     const defenders = other(attackers);
     const gone = (team: Team) => !players.some((one) => one.team === team && one.alive);
     const both = TEAMS.every((team) => players.some((one) => one.team === team));
     const wiped = !both ? null : gone(defenders) ? attackers : gone(attackers) && !armed ? defenders : null;
-    return { winner: winner ?? wiped, onTime: armed ? null : defenders };
+    return { winner: winner ?? wiped, onTime: armed ? null : defenders, reason: winner === attackers ? 'estouro' : winner ? 'desarme' : 'eliminação' };
+  }
+
+  /** Quem plantou e quem desarmou, pro pagamento. */
+  get hands(): { planter: number; defuser: number } {
+    return { planter: this.bomb?.planted ?? NOBODY, defuser: this.bomb?.defusedBy ?? NOBODY };
+  }
+
+  releaseBomb(id: number, ahead: Point, tick: number): boolean {
+    return this.bomb?.release(id, ahead, tick) ?? false;
   }
 
   flagsView(tick: number): FlagsView | null {

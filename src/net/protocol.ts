@@ -7,6 +7,7 @@ import { FLAGS_LENGTH, type FlagsView } from '../combat/flags';
 import { NEXTBOT_LENGTH, type NextbotView } from '../combat/nextbot';
 import { DROPS } from '../combat/drops';
 import { FISH, PET_LENGTH, type PackedPet } from '../combat/pets';
+import { DEALS, SHOP_SELF_LENGTH, type Deal, type ShopView } from '../session/casual';
 import { MATCH_LENGTH, type MatchView } from '../session/match';
 import { WRATH_LENGTH, type WrathView } from '../combat/wrath';
 import { isRaceView, type RaceView } from '../kart/raceView';
@@ -44,7 +45,7 @@ export interface Command {
 }
 
 export type Hello = { type: 'hello'; version: number; name: string; character: number; ticket: string | null };
-export type ClientEvent = Hello | { type: 'team' } | { type: 'loadout'; loadout: Loadout } | { type: 'character'; character: number } | { type: 'chat'; text: string; team: boolean };
+export type ClientEvent = Hello | { type: 'team' } | { type: 'loadout'; loadout: Loadout } | { type: 'character'; character: number } | { type: 'chat'; text: string; team: boolean } | { type: 'trade'; deal: Deal; item: number };
 export type HostEvent =
   | ({ type: 'kill' } & KillEvent)
   | { type: 'welcome'; id: number; epoch: number; map: string; seed: number; members: Member[] }
@@ -105,6 +106,10 @@ export interface Snapshot {
   match: MatchView | null;
   wrath: WrathView | null;
   bomb: BombView | null;
+  /** Dinheiro e loja do casual. */
+  shop: ShopView | null;
+  /** id, arma, x, y, z do que foi largado no chão. */
+  guns: Placed[];
   flags: FlagsView | null;
   pets: PackedPet[];
   cars: PackedCar[];
@@ -364,6 +369,18 @@ function isPlaced(data: unknown, kinds: number): boolean {
   return Array.isArray(data) && data.length <= MAX_PLACED && data.every((entry) => isNumbers(entry, 5) && Number.isInteger(entry[1]) && entry[1] >= 0 && entry[1] < kinds);
 }
 
+function isShop(data: unknown): data is ShopView {
+  if (!Array.isArray(data) || data.length !== 3) return false;
+  const [self, wallets, bought] = data;
+  return isNumbers(self, SHOP_SELF_LENGTH) && Array.isArray(wallets) && wallets.length <= MAX_PLAYERS && wallets.every((wallet) => isNumbers(wallet, 2)) && Array.isArray(bought) && bought.every(Number.isInteger);
+}
+
+/** Pedido de loja de um convidado, ou null se não faz sentido. */
+export function readTrade({ deal, item }: { deal?: unknown; item?: unknown }): { deal: Deal; item: number } | null {
+  const known = DEALS.find((one) => one === deal);
+  return known && Number.isInteger(item) ? { deal: known, item: item as number } : null;
+}
+
 function isNews(data: unknown): data is News {
   if (!Array.isArray(data) || data.length !== 4 || !Number.isInteger(data[0])) return false;
   const isRows = (list: unknown): list is number[][] => Array.isArray(list) && list.every((row) => Array.isArray(row) && row.every(Number.isFinite));
@@ -376,6 +393,7 @@ export function readSnapshot(data: unknown): Snapshot | null {
   if (!isPlaced(data.flying, WEAPONS.length) || !isPlaced(data.blasts, WEAPONS.length) || !isPlaced(data.drops, DROPS.length)) return null;
   if (!(data.wrath === null || (isNumbers(data.wrath, WRATH_LENGTH) && SKY_BODIES[data.wrath[1]] !== undefined))) return null;
   if (!(data.bomb === null || isNumbers(data.bomb, BOMB_LENGTH))) return null;
+  if (!(data.shop === null || isShop(data.shop)) || !isPlaced(data.guns, WEAPONS.length)) return null;
   if (!Array.isArray(data.pets) || data.pets.length > MAX_PLACED || !data.pets.every((pet) => isNumbers(pet, PET_LENGTH) && FISH[pet[1]] !== undefined)) return null;
   if (!(data.flags === null || isNumbers(data.flags, FLAGS_LENGTH))) return null;
   if (!(data.match === null || isNumbers(data.match, MATCH_LENGTH))) return null;

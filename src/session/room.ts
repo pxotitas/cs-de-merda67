@@ -12,6 +12,7 @@ import {
   readHello,
   readHostEvent,
   readSnapshot,
+  readTrade,
   type ClientEvent,
   type HostEvent,
   type Member,
@@ -171,6 +172,11 @@ class HostRoom implements Room {
     const event = data as Partial<ClientEvent> | null;
     if (event?.type === 'loadout') {
       this.session.setLoadout(entry.id, cleanLoadout(event.loadout));
+      return;
+    }
+    if (event?.type === 'trade') {
+      const trade = readTrade(event);
+      if (trade) this.session.tradeFor(entry.id, trade.deal, trade.item);
       return;
     }
     if (event?.type === 'character') {

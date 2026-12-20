@@ -116,7 +116,11 @@ export const BOMB = {
   pickReach: 1.2,
   defuseReach: 1.7,
   plantTicks: 3 * TICK_RATE,
-  defuseTicks: 6 * TICK_RATE,
+  defuseTicks: 10 * TICK_RATE,
+  /** Com o alicate. */
+  quickDefuseTicks: 5 * TICK_RATE,
+  /** Quem largou a bombona fica este tempo sem pegar de volta. */
+  shyTicks: 1.5 * TICK_RATE,
   fuseTicks: 40 * TICK_RATE,
   /** Andando mais rápido que isto o trabalho para. */
   stillSpeed: 0.8,
@@ -125,6 +129,17 @@ export const BOMB = {
   killRadius: 7,
   radius: 16,
   damage: 260,
+};
+
+/** Loja do casual. Tempos em ticks, distância em metros. */
+export const SHOP = {
+  /** Parado na base, só comprando. */
+  freezeTicks: 10 * TICK_RATE,
+  /** Depois que o round começa, ainda dá pra comprar por este tempo, perto da base. */
+  openTicks: 20 * TICK_RATE,
+  reach: 14,
+  /** Arma largada cai um pouco à frente. */
+  toss: 1.7,
 };
 
 /** Rouba-bandeira. */

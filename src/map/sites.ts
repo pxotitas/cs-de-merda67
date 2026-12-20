@@ -12,7 +12,7 @@ export interface Site {
 }
 
 /**
- * Onde dá pra plantar no casual, na metade azul. Quem ataca sempre ataca esta metade ou a espelhada.
+ * Onde dá pra plantar no casual, na metade azul. Quem ataca nasce sempre na vermelha.
  * Cada par fica em dois pontos conhecidos do mapa, em lados opostos, pra defesa ter que se dividir.
  */
 const SPOTS: Record<string, readonly [readonly [string, ...Spot], readonly [string, ...Spot]]> = {
@@ -38,11 +38,10 @@ const SPOTS: Record<string, readonly [readonly [string, ...Spot], readonly [stri
 
 const LETTERS = ['a', 'b'] as const;
 
-/** Os dois lugares do lado de quem defende. O lado vermelho é o mesmo girado 180°. */
-export function sitesOf(map: GameMap, attackers: Team): Site[] {
-  const side = attackers === 'red' ? 1 : -1;
-  return SPOTS[map.id].map(([name, x, y, z], i) => ({ name, letter: LETTERS[i], x: x * side, y, z: z * side }));
-}
+/** De que lado do mapa nasce quem ataca. Quando os papéis trocam, quem troca de lado são os times. */
+export const ATTACK_SIDE: Team = 'red';
+
+export const sitesOf = (map: GameMap): Site[] => SPOTS[map.id].map(([name, x, y, z], i) => ({ name, letter: LETTERS[i], x, y, z }));
 
 /** "pro píer", "pra igreja", "pros fundos". */
 export const towards = (name: string): string => name.replace(/^o/, 'pro').replace(/^a/, 'pra');

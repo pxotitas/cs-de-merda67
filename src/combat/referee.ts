@@ -4,6 +4,7 @@ import { COMBAT, TICK_RATE } from '../sim/config';
 import type { World } from '../sim/types';
 import { shove } from './blast';
 import type { PlayerState } from '../sim/types';
+import { soften, type Armor } from '../sim/prices';
 import { WEAPONS } from '../sim/weapons';
 import type { HitEvent, HurtEvent, KillEvent, ShotEvent } from './events';
 import type { History } from './history';
@@ -16,6 +17,8 @@ export interface Fighter {
   history: History;
   /** O corpo, pra empurrar. */
   body?: PlayerState;
+  /** Colete e capacete, só no casual. */
+  armor?: Armor;
   /** Tick até quando não leva dano. */
   shieldUntil: number;
 }
@@ -67,7 +70,7 @@ export class Referee {
   hurt(into: Pick<Verdict, 'hits' | 'kills'>, attacker: number, victim: Fighter, amount: number, weapon: number, head: boolean, tick: number): void {
     const { combat, id } = victim;
     if (tick < victim.shieldUntil || combat.health <= 0) return;
-    const damage = Math.min(combat.health, Math.max(1, Math.round(amount)));
+    const damage = Math.min(combat.health, Math.max(1, Math.round(victim.armor ? soften(victim.armor, amount, weapon, head) : amount)));
     combat.health -= damage;
     into.hits.push({ attacker, victim: id, damage, head });
     if (combat.health === 0) into.kills.push({ killer: attacker, victim: id, weapon, head });

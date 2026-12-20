@@ -1,5 +1,6 @@
 import type { CombatHooks } from '../combat/events';
 import type { GameMap } from '../map/types';
+import type { Deal } from './casual';
 import type { RemoteView } from '../net/interpolation';
 import type { Command, Member, Snapshot } from '../net/protocol';
 import type { CombatState } from '../sim/combat';
@@ -44,6 +45,10 @@ export interface Session {
   readonly match: Snapshot['match'];
   /** A bombona do modo casual, como o time daqui pode ver. */
   readonly bomb: Snapshot['bomb'];
+  /** Dinheiro e loja, só no casual. */
+  readonly shop: Snapshot['shop'];
+  /** Armas largadas no chão. */
+  readonly guns: Snapshot['guns'];
   /** As duas do rouba-bandeira. */
   readonly flags: Snapshot['flags'];
   readonly pets: Snapshot['pets'];
@@ -58,6 +63,8 @@ export interface Session {
   enter(): void;
   /** Escolhe as armas. Vale na hora ou no próximo respawn, quem decide é o host. */
   arm(loadout: Loadout): void;
+  /** Compra, devolve ou larga a arma da mão. Quem decide se vale é o host. */
+  trade(deal: Deal, item: number): void;
   /** Troca o personagem. */
   dress(character: number): void;
   advance(dt: number): void;

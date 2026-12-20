@@ -45,10 +45,10 @@ export function createCombat(loadout: Loadout): CombatState {
   return {
     health: COMBAT.health,
     loadout,
-    slot: 0,
+    slot: firstSlot(loadout),
     ammo: of('mag'),
     reserve: of('reserve'),
-    wait: ticks(WEAPONS[loadout[0]].draw),
+    wait: ticks(WEAPONS[loadout[firstSlot(loadout)]].draw),
     reload: 0,
     zoom: 0,
     fireHeld: false,
@@ -136,8 +136,28 @@ function spent(c: CombatState, slot: Slot): boolean {
   return slot >= FIRST_CONSUMABLE && c.ammo[slot] + c.reserve[slot] === 0;
 }
 
-/** Na escadinha os lugares vagos repetem uma arma que já está em outro. */
-export const isVacant = ({ loadout }: CombatState, slot: number) => loadout.indexOf(loadout[slot]) !== slot;
+/** Lugar vago repete uma arma que já está em outro. Ela vale no lugar do tipo dela, ou no primeiro em que aparece. */
+function vacantIn(loadout: Loadout, slot: number): boolean {
+  const home = WEAPONS[loadout[slot]].slot;
+  return (loadout[home] === loadout[slot] ? home : loadout.indexOf(loadout[slot])) !== slot;
+}
+
+export const isVacant = ({ loadout }: Pick<CombatState, 'loadout'>, slot: number) => vacantIn(loadout, slot);
+
+const firstSlot = (loadout: Loadout): Slot => ([0, 1, 2] as const).find((slot) => !vacantIn(loadout, slot)) ?? MELEE;
+
+/** Põe uma arma no lugar dela, ou tira, com null. Arma de fogo nova já vem pra mão. */
+export function equip(c: CombatState, slot: Slot, gun: { weapon: number; ammo: number; reserve: number } | null): void {
+  const put = (list: readonly number[], value: number) => list.map((old, i) => (i === slot ? value : old));
+  c.loadout = put(c.loadout, gun?.weapon ?? c.loadout[MELEE]) as unknown as Loadout;
+  c.ammo = put(c.ammo, gun?.ammo ?? 0);
+  c.reserve = put(c.reserve, gun?.reserve ?? 0);
+  const next = gun && slot < MELEE && slot <= c.slot ? slot : isVacant(c, c.slot) ? firstSlot(c.loadout) : c.slot;
+  if (next === c.slot && next !== slot) return;
+  c.slot = next;
+  c.zoom = c.reload = c.spray = c.charge = 0;
+  c.wait = ticks(currentWeapon(c).draw);
+}
 
 function select(c: CombatState, slot: Slot): void {
   if (slot === c.slot || isVacant(c, slot) || spent(c, slot)) return;
@@ -193,7 +213,7 @@ export function stepCombat(c: CombatState, p: PlayerState, input: PlayerInput, p
     c.reload = ticks(weapon.reload);
     c.zoom = c.spray = c.charge = 0;
   }
-  if (c.wait === 0 && spent(c, c.slot)) select(c, 0);
+  if (c.wait === 0 && spent(c, c.slot)) select(c, firstSlot(c.loadout));
   return shot;
 }
 

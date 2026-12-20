@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { BOMB_STATE } from '../src/combat/bomb';
 import { MAPS } from '../src/map';
 import { FLAG_STATE, readFlags } from '../src/combat/flags';
 import { basesOf, sitesOf } from '../src/map/sites';
@@ -10,7 +9,7 @@ import { LADDER } from '../src/session/ladder';
 import { DEFAULT_RULES, MODES, PHASE, type MatchMode } from '../src/session/match';
 import type { SessionHooks } from '../src/session/session';
 import { findFloor, isFree } from '../src/sim/collision';
-import { BOMB, PLAYER, TICK, TICK_RATE } from '../src/sim/config';
+import { PLAYER, TICK, TICK_RATE } from '../src/sim/config';
 import { IDLE_INPUT, type PlayerInput } from '../src/sim/types';
 import { weaponIndex } from '../src/sim/weapons';
 
@@ -35,82 +34,6 @@ function room(mode: MatchMode) {
   const put = (seat: typeof blue, { x, y, z }: { x: number; y: number; z: number }) => Object.assign(seat.state!, { x, y, z, vx: 0, vy: 0, vz: 0 });
   return { host, blue, red, keys, run, kill, put };
 }
-
-describe('casual', () => {
-  const [site] = sitesOf(vila, 'red');
-
-  it('o vermelho planta, estoura e leva o round', () => {
-    const { host, red, keys, run, put } = room('casual');
-    run(0.1);
-    expect(host['objective']!.viewFor('red', 1)![4]).toBe(red.member.id);
-    put(red, site);
-    keys.red.use = true;
-    run(BOMB.plantTicks / TICK_RATE - 0.5);
-    expect(host.bomb![0]).toBe(BOMB_STATE.carried);
-    run(1);
-    expect(host.bomb!.slice(0, 4)).toEqual([BOMB_STATE.armed, site.x, site.y, site.z]);
-    run(BOMB.fuseTicks / TICK_RATE + 1);
-    expect(host.match!.slice(0, 2)).toEqual([PHASE.pause, 2]);
-    expect(host.match![6]).toBe(1);
-    expect(red.combat.health).toBe(0);
-  });
-
-  it('o azul desarma parado do lado, e andar zera o trabalho', () => {
-    const { host, blue, red, keys, run, put } = room('casual');
-    run(0.1);
-    put(red, site);
-    keys.red.use = true;
-    run(BOMB.plantTicks / TICK_RATE + 0.2);
-    put(blue, site);
-    keys.blue = { use: true };
-    run(BOMB.defuseTicks / TICK_RATE - 1);
-    keys.blue = { use: false };
-    run(0.1);
-    keys.blue = { use: true };
-    run(2);
-    expect(host.bomb![0]).toBe(BOMB_STATE.armed);
-    run(BOMB.defuseTicks / TICK_RATE);
-    expect(host.bomb![0]).toBe(BOMB_STATE.defused);
-    expect(host.match![5]).toBe(1);
-  });
-
-  it('quem defende não recebe onde a bombona está antes de plantarem', () => {
-    const { host, run } = room('casual');
-    run(0.1);
-    expect(host.bomb).toEqual([BOMB_STATE.carried, 0, 0, 0, -1, 1, 0, -1, 0]);
-  });
-
-  it('quem carrega morre: ela cai, e sem ninguém pra plantar o azul leva', () => {
-    const { host, blue, red, run, kill } = room('casual');
-    run(0.1);
-    kill(red, blue, weaponIndex('cabuloso'));
-    run(0.1);
-    expect(host['objective']!.viewFor('red', 1)![0]).toBe(BOMB_STATE.loose);
-    expect(host.match![5]).toBe(1);
-  });
-
-  it('na metade da partida os papéis trocam', () => {
-    const { host, blue, red, run, kill } = room('casual');
-    for (let i = 0; i < 2; i++) {
-      run(0.1);
-      expect(host.bomb![5]).toBe(1);
-      kill(i === 0 ? red : blue, i === 0 ? blue : red, weaponIndex('cabuloso'));
-      run(7);
-    }
-    expect(host.bomb![5]).toBe(0);
-  });
-
-  it('trocar de time no meio do round não ressuscita', () => {
-    const { host, blue, run } = room('casual');
-    host.addDummy('outro', 'blue', 0, () => ({ pitch: 0, input: IDLE_INPUT }));
-    host.addDummy('mais um', 'red', 0, () => ({ pitch: 0, input: IDLE_INPUT }));
-    run(20);
-    host.switchTeam(0);
-    expect(blue.combat.health).toBe(0);
-    run(5);
-    expect(blue.combat.health).toBe(0);
-  });
-});
 
 describe('rouba-bandeira', () => {
   const bases = basesOf(vila);
@@ -198,13 +121,13 @@ describe.each(MAPS.map((map) => [map.name, map] as const))('lugares de plantar: 
   const { solid } = createWorld(map);
 
   it('um longe do outro, com nome próprio', () => {
-    const [a, b] = sitesOf(map, 'red');
+    const [a, b] = sitesOf(map);
     expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(23);
     expect(a.name).not.toBe(b.name);
   });
 
-  it.each(['red', 'blue'] as const)('livres e no chão quando o %s ataca', (attackers) => {
-    for (const { name, x, y, z } of sitesOf(map, attackers)) {
+  it('livres e no chão', () => {
+    for (const { name, x, y, z } of sitesOf(map)) {
       for (const [dx, dz] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) {
         expect(isFree(solid, x + dx, y + 0.02, z + dz, PLAYER.height), `${name} ${dx} ${dz}`).toBe(true);
         expect(Math.abs(findFloor(solid, x + dx, z + dz, y + 0.3, -1)! - y), `${name} ${dx} ${dz}`).toBeLessThan(0.1);

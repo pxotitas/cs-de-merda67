@@ -15,6 +15,8 @@ import { stepSoldier } from '../sim/soldier';
 import type { PlayerState, World } from '../sim/types';
 import { DEFAULT_LOADOUT, WEAPONS, type Loadout } from '../sim/weapons';
 import { TickClock } from './clock';
+import type { Deal } from './casual';
+import { PHASE } from './match';
 import type { LocalInput, LooseThings, Session, SessionHooks } from './session';
 import { OwnBlasts } from './ownBlasts';
 import { pickSpawn } from './spawns';
@@ -46,6 +48,8 @@ export class ClientSession implements Session {
   loose: LooseThings = { flying: [], broken: [], knocks: [], drops: [], wrath: null };
   match: Snapshot['match'] = null;
   bomb: Snapshot['bomb'] = null;
+  shop: Snapshot['shop'] = null;
+  guns: Snapshot['guns'] = [];
   flags: Snapshot['flags'] = null;
   pets: Snapshot['pets'] = [];
   race: Snapshot['race'] = null;
@@ -96,6 +100,10 @@ export class ClientSession implements Session {
 
   arm(loadout: Loadout): void {
     this.tell({ type: 'loadout', loadout });
+  }
+
+  trade(deal: Deal, item: number): void {
+    this.tell({ type: 'trade', deal, item });
   }
 
   dress(character: number): void {
@@ -149,11 +157,13 @@ export class ClientSession implements Session {
     this.loose = snapshot;
     this.match = snapshot.match;
     this.bomb = snapshot.bomb;
+    this.shop = snapshot.shop;
+    this.guns = snapshot.guns;
     this.flags = snapshot.flags;
     this.pets = snapshot.pets;
     this.race = snapshot.race;
     this.nextbot = snapshot.nextbot;
-    this.world.held = snapshot.race?.[0] === RACE_PHASE.grid;
+    this.world.held = snapshot.race?.[0] === RACE_PHASE.grid || snapshot.match?.[0] === PHASE.freeze;
     this.field.setBroken(snapshot.broken);
     setCars(this.world, unpackCars(this.homes, snapshot.cars));
     for (const [id, weapon, x, y, z] of snapshot.blasts) {
