@@ -26,6 +26,7 @@ const PIECES: Piece[] = [
   { kind: 'waterTank', at },
   { kind: 'waterTank', at, legs: 2.2 },
   { kind: 'bench', at },
+  { kind: 'capstone', at, size: [3, 2, 3], material: 'gold' },
   { kind: 'column', at, height: 4, material: 'sandstone' },
   { kind: 'column', at, height: 2, material: 'sandstone', broken: true },
   { kind: 'container', at, paint: 'wool_blue' },

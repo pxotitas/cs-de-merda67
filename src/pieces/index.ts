@@ -9,6 +9,7 @@ import { bridge, type Bridge } from './bridge';
 import { building, type Building } from './building';
 import { bush, type Bush } from './bush';
 import { cannon, type Cannon } from './cannon';
+import { capstone, type Capstone } from './capstone';
 import { car, type Car } from './car';
 import { cart, type Cart } from './cart';
 import { chair, type Chair } from './chair';
@@ -74,6 +75,7 @@ export type Piece =
   | Building
   | Bush
   | Cannon
+  | Capstone
   | Car
   | Cart
   | Chair
@@ -137,6 +139,7 @@ const KINDS: { [K in Piece['kind']]: PieceKind<Extract<Piece, { kind: K }>> } = 
   building,
   bush,
   cannon,
+  capstone,
   car,
   cart,
   chair,

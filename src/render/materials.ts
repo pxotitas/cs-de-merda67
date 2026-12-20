@@ -46,6 +46,9 @@ export const BLOCK_TEXTURES = [
   'carpet',
   'ceiling_tile',
   'checker',
+  'hieroglyphs',
+  'gold',
+  'nemes',
 ] as const;
 /** Não recebe luz nem sombra. */
 export const GLOWING = ['lantern', 'lamp_panel', 'lava'] as const;
@@ -76,6 +79,7 @@ const VARIED: readonly SolidMaterial[] = [
   'dark_planks',
   'dirt',
   'grass_top',
+  'hieroglyphs',
   'oak_planks',
   'sandstone',
   'stone',

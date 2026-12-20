@@ -127,6 +127,12 @@ export function plan({ id, name, about, half: [x, z], ground, wall, blue, center
   };
 }
 
+/** Laguinho raso com beirada. */
+export const pond = (x: number, z: number, w: number, d: number): Piece[] => [
+  { kind: 'floor', at: [x, 0, z], size: [w, d], material: 'water' },
+  { kind: 'ring', at: [x, 0, z], size: [w + 0.4, 0.35, d + 0.4], thick: 0.5, material: 'stone' },
+];
+
 const TILE = 26;
 /** Mar em placas, pra neblina fechar aos poucos. Uma placa só ficaria toda da cor dos cantos. */
 export function sea(y: number, inside: (x: number, z: number) => boolean = () => true): Piece[] {
