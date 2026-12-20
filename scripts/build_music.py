@@ -29,6 +29,7 @@ READY = {
     "cidade": ("2", "cool-city/cool_city_bpm124.mp3"),
     "construcao": ("7", "project-marion-03/empty_fields_0.ogg"),
     "deserto": ("6", "osiris-tomb/osiris_tomb_3-1_loop.ogg"),
+    "egito": ("6", "osiris-tomb/osiris_tomb_earlier_releases_0/osiris_tomb-2-fast.ogg"),
     "estadio": ("4", "fast-cheerful-punk-rock-lo-fi/fastsong_0.ogg"),
     "labirinto": ("8", "the-arplands/the_arplands_0.ogg"),
     "navio": ("4", "ghost-beach-spicy/ghost_beach_spicy_2.mp3"),

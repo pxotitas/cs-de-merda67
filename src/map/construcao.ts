@@ -1,6 +1,6 @@
 import type { Piece } from '../pieces';
 import type { SolidMaterial } from '../render/materials';
-import { AIR, at, block, crates, plan, ring } from './build';
+import { AIR, at, block, crates, plan, pond, ring } from './build';
 
 const X = 46;
 const Z = 40;
@@ -130,12 +130,6 @@ const colorRoom = (x: number, z: number): Piece[] => [
     block([x + sx * 2.9, 0.06, z + sz * 0.2], [5.2, 3, 0.4], material, 0),
     block([x + sx * 0.2, 0.06, z + sz * 3], [0.4, 3, 5.2], material, 0),
   ]),
-];
-
-/** Laguinho raso com beirada. */
-const pond = (x: number, z: number, w: number, d: number): Piece[] => [
-  { kind: 'floor', at: [x, 0, z], size: [w, d], material: 'water' },
-  { kind: 'ring', at: [x, 0, z], size: [w + 0.4, 0.35, d + 0.4], thick: 0.5, material: 'stone' },
 ];
 
 export const construcao = plan({

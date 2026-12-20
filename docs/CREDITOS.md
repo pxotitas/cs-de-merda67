@@ -19,7 +19,7 @@ a licença pede que versões modificadas dessas texturas continuem em CC BY-SA 4
 
 ## personagens
 
-as texturas `wallpaper`, `carpet`, `ceiling_tile`, `lamp_panel`, `lava` e `checker` são nossas, desenhadas por `scripts/paint_own.py`. os karts e os itens também (`kartModel.ts` e `itemModels.ts`), e o zumbido de lâmpada é feito na hora pelo navegador.
+as texturas `wallpaper`, `carpet`, `ceiling_tile`, `lamp_panel`, `lava`, `checker`, `hieroglyphs`, `gold` e `nemes` são nossas, desenhadas por `scripts/paint_own.py`. os karts e os itens também (`kartModel.ts` e `itemModels.ts`), e o zumbido de lâmpada é feito na hora pelo navegador.
 
 nossos: as ovelhas e os bodes ficam em `src/render/sheep.ts` e `flock.ts`, e os peixes de tênis em `fish.ts`. a pelagem é a textura de reboco do mapa, tingida em `fur.ts`.
 
@@ -80,6 +80,7 @@ uma por mapa, com o nome do mapa. quase todas em CC0, do [OpenGameArt](https://o
 | `cidade` | [Cool City](https://opengameart.org/content/cool-city) | MintoDog |
 | `construcao` | [Project Marion 03 (Empty Fields)](https://opengameart.org/content/project-marion-03) | Centurion_of_war |
 | `deserto` | [Osiris Tomb](https://opengameart.org/content/osiris-tomb) | Bobjt |
+| `egito` | [Osiris Tomb](https://opengameart.org/content/osiris-tomb), a versão rápida. provisória, até o leopoldo terminar a dele | Bobjt |
 | `estadio` | [Fast Cheerful punk rock lo-fi](https://opengameart.org/content/fast-cheerful-punk-rock-lo-fi) | annandistance |
 | `labirinto` | [The Arplands](https://opengameart.org/content/the-arplands) | LordZintick |
 | `navio` | [Ghost Beach Spicy](https://opengameart.org/content/ghost-beach-spicy) | Pro Sensory |

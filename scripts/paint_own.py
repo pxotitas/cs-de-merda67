@@ -52,3 +52,38 @@ lava[heat < 0.22] = (112, 28, 14)
 save('lava', lava)
 
 save('checker', np.where((((x // 8) + (y // 8)) % 2 == 0)[..., None], flat((238, 235, 226)), flat((32, 30, 34))) + grain(8, 3))
+
+# Hieróglifos de mentira: desenhos nossos, quatro por bloco, sorteados entre três folhas.
+GLYPHS = {
+    'olho': ('.......', '.#####.', '#..b..#', '.#####.', '..#.#..', '.#...#.', '.......'),
+    'ankh': ('..###..', '..#.#..', '..###..', '#######', '...#...', '...#...', '...#...'),
+    'água': ('.......', 'b..b..b', '.bb.bb.', '.......', 'b..b..b', '.bb.bb.', '.......'),
+    'sol': ('...r...', '.r...r.', '..rrr..', 'r.rrr.r', '..rrr..', '.r...r.', '...r...'),
+    'ave': ('.##....', '####...', '..###..', '..####.', '...####', '...#.#.', '..##.##'),
+    'bode': ('#...#..', '.#.#...', '.###...', '.######', '...####', '...#..#', '...#..#'),
+    'pena': ('...##..', '..####.', '..##.#.', '..####.', '..##...', '...#...', '...#...'),
+    'cobra': ('.......', '.##....', '#..#..#', '...#.#.', '...##..', '..#....', '.######'),
+    'besouro': ('#.....#', '.#bbb#.', '..bbb..', '##bbb##', '..bbb..', '.#bbb#.', '#.....#'),
+    'vaso': ('..###..', '...#...', '..###..', '.#####.', '.#####.', '..###..', '..###..'),
+    'mão': ('#.#.#..', '#.#.#..', '#####.#', '.#####.', '.####..', '..##...', '..##...'),
+    'barco': ('...r...', '..rr...', '.rrr...', '...#...', '#..#..#', '#######', '.#####.'),
+}
+INK = {'#': (92, 58, 38), 'b': (38, 96, 148), 'r': (168, 52, 34)}
+SHEETS = (('olho', 'ave', 'água', 'ankh'), ('bode', 'sol', 'cobra', 'besouro'), ('vaso', 'pena', 'barco', 'mão'))
+for i, names in enumerate(SHEETS):
+    wall = flat((226, 196, 138)) + grain(20 + i, 4)
+    wall[(x == 15) | (y == 15)] -= 26
+    for k, name in enumerate(names):
+        left, top = k % 2 * 8, k // 2 * 8
+        for row, line in enumerate(GLYPHS[name]):
+            for column, mark in enumerate(line):
+                if mark in INK:
+                    wall[top + row, left + column] = INK[mark]
+    save('hieroglyphs' + ('' if i == 0 else f'_{i + 1}'), wall)
+
+gold = flat((236, 182, 48)) + grain(30, 6)
+gold[y % 8 == 0] += 14
+gold[y % 8 == 7] -= 44
+save('gold', gold)
+
+save('nemes', np.where((y % 4 < 2)[..., None], flat((34, 74, 138)), flat((236, 182, 48))) + grain(31, 5))
