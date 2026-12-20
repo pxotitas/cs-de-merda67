@@ -30,7 +30,7 @@
 | torres | `torres.ts` | pilares no vazio, feito pra rojão e mola |
 | pátio da vizinhança | `vizinhanca.ts` | dois pátios de casas coladas, varal, tanque e poço. desenho nosso, sem nada de programa nenhum |
 
-a ordem do menu é a de `MAPS`, em `src/map/index.ts`. os de `FEATURED` aparecem grandes no alto, e o primeiro da lista é o que abre selecionado.
+a ordem do menu é a de `MAPS`, em `src/map/index.ts`. os mais legais vêm antes, e o primeiro da lista é o que abre selecionado.
 
 tema: peça, comida e enfeite combinam com o lugar. orelhão, boteco, caixa d'água, coxinha e guaraná ficam na favela.
 

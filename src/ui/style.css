@@ -652,19 +652,6 @@ ul {
   object-fit: cover;
 }
 
-.map-tiles .featured {
-  grid-column: span 2;
-}
-
-.map-tiles .featured strong {
-  font-size: 18px;
-  color: var(--accent);
-}
-
-.map-tiles .featured:has(:checked) strong {
-  color: inherit;
-}
-
 .map-tiles strong {
   display: block;
   padding: 3px 6px 2px;
