@@ -3,7 +3,7 @@ import { MAPS } from '../src/map';
 import { hideoutsOf } from '../src/map/hideouts';
 import { vila } from '../src/map/vila';
 import { createWorld } from '../src/map/world';
-import { pickRespawn, type Scene } from '../src/session/spawns';
+import { pickRespawn, pickSpawn, type Scene } from '../src/session/spawns';
 import { findFloor, isFree } from '../src/sim/collision';
 import { PLAYER } from '../src/sim/config';
 import { traceWorld } from '../src/sim/hitscan';
@@ -15,12 +15,11 @@ const gap = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.h
 
 describe('renascer', () => {
   it.each(MAPS.map((map) => [map.name, map] as const))('%s: tem cantos livres, com chão, dos dois lados', (_, map) => {
-    const { solid } = createWorld(map);
-    const spots = hideoutsOf(map);
-    expect(spots.length).toBeGreaterThanOrEqual(12);
-    for (const { x, y, z } of spots) {
+    const { solid, parked } = createWorld(map);
+    expect(hideoutsOf(map).length).toBeGreaterThanOrEqual(12);
+    for (const { x, y, z } of [...map.spawns, ...hideoutsOf(map)]) {
       const name = `${x} ${y} ${z}`;
-      expect(isFree(solid, x, y, z, PLAYER.height), name).toBe(true);
+      expect(isFree([...solid, ...parked!], x, y, z, PLAYER.height), name).toBe(true);
       expect(findFloor(solid, x, z, y, y - 0.5), name).not.toBeNull();
     }
   });
@@ -39,6 +38,15 @@ describe('renascer', () => {
   it('não repete o lugar dos últimos', () => {
     const first = pickRespawn(vila, 'blue', scene());
     expect(gap(pickRespawn(vila, 'blue', scene({ recent: [first] })), first)).toBeGreaterThan(1);
+  });
+
+  it('pula o lugar em que alguém largou um carro', () => {
+    const first = pickRespawn(vila, 'blue', scene());
+    const car = { minX: first.x - 1, maxX: first.x + 1, minY: 0, maxY: 2, minZ: first.z - 2, maxZ: first.z + 2 };
+    expect(gap(pickRespawn(vila, 'blue', scene({ world: { ...world, parked: [car] } })), first)).toBeGreaterThan(1);
+    const [spawn] = vila.spawns;
+    const onSpawn = { minX: spawn.x - 1, maxX: spawn.x + 1, minY: 0, maxY: 2, minZ: spawn.z - 2, maxZ: spawn.z + 2 };
+    expect(gap(pickSpawn(vila, spawn.team, [], [onSpawn]), spawn)).toBeGreaterThan(1);
   });
 
   it('com bandeira, volta na própria metade', () => {

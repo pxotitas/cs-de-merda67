@@ -1,14 +1,21 @@
 import { hideoutsOf } from '../map/hideouts';
 import type { GameMap, Spawn, Team } from '../map/types';
+import { isFree } from '../sim/collision';
 import { PLAYER } from '../sim/config';
 import { traceWorld } from '../sim/hitscan';
 import type { PlayerState, World } from '../sim/types';
 
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
+/** Os lugares sem carro em cima. Carro anda, então quem está livre muda durante a partida. */
+function clearOf(spawns: readonly Spawn[], parked: World['parked']): readonly Spawn[] {
+  const clear = spawns.filter(({ x, y, z }) => isFree(parked ?? [], x, y, z, PLAYER.height));
+  return clear.length ? clear : spawns;
+}
+
 /** O começo do round: o time nasce junto, cada um no lugar mais longe de quem já está em pé por perto. */
-export function pickSpawn(map: GameMap, team: Team, players: readonly PlayerState[]): Spawn {
-  const spawns = map.spawns.filter((spawn) => spawn.team === team);
+export function pickSpawn(map: GameMap, team: Team, players: readonly PlayerState[], parked?: World['parked']): Spawn {
+  const spawns = clearOf(map.spawns.filter((spawn) => spawn.team === team), parked);
   const room = (spawn: Spawn) => Math.min(Infinity, ...players.map((p) => apart(p, spawn)));
   return spawns.reduce((best, spawn) => (room(spawn) > room(best) + 0.01 ? spawn : best));
 }
@@ -43,7 +50,7 @@ function sees(world: World, from: PlayerState, spawn: Spawn): boolean {
 /** Renascer no meio da partida: longe de inimigo, fora da vista dele e num lugar diferente do último. */
 export function pickRespawn(map: GameMap, team: Team, { world, enemies, friends, recent, wholeMap, random }: Scene): Spawn {
   const hideouts = hideoutsOf(map).filter((spawn) => wholeMap || spawn.team === team);
-  const options = [...map.spawns.filter((spawn) => spawn.team === team), ...hideouts];
+  const options = clearOf([...map.spawns.filter((spawn) => spawn.team === team), ...hideouts], world.parked);
   const taken = [...enemies, ...friends];
   const score = (spawn: Spawn) =>
     Math.min(FAR, ...enemies.map((enemy) => apart(enemy, spawn))) -
