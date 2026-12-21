@@ -52,6 +52,7 @@ começou inspirado no counter-strike, mas a gente **não quer fazer um cs**. é 
 | só quebra o que não segura nada em cima | senão a comida da mesa ia ficar flutuando |
 | toque ou mouse é decidido pelo ponteiro principal do aparelho | notebook com tela de toque continua no mouse. fica em `src/browser/device.ts` |
 | no toque, a mira anda mais devagar em cima do inimigo | compensa o dedo contra o mouse sem mirar sozinha. não funciona através de parede e dá pra desligar |
+| sensibilidade geral da mira vale pro mouse e pro toque | no celular, o ajuste extra de toque complementa a sensibilidade geral |
 | opções de vídeo não passam do pc pro celular | o gráfico que roda num trava o outro. armas, bicho, mira e teclas passam |
 | dia e noite pelo relógio do computador | cinco minutos cada. ninguém precisa mandar a hora, e ela só muda a imagem |
 | a sombra não gira com o sol | ela é calculada uma vez por mapa. girar ia sair caro em placa fraca |

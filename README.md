@@ -86,7 +86,7 @@ quase todas dá pra trocar na página **controles**. o desenho da cruz muda na p
 
 ### celular e tablet
 
-abre o mesmo link com o aparelho deitado. a esquerda da tela anda (empurra pouco pra não fazer barulho, passa da borda pra correr) e o resto mira. o dedo que atira também mira. pra trocar de arma, toca nela, lá embaixo. tamanho e lugar dos botões, sensibilidade e ajuda de mira ficam na página **controles**.
+abre o mesmo link com o aparelho deitado. a esquerda da tela anda (empurra pouco pra não fazer barulho, passa da borda pra correr) e o resto mira. o dedo que atira também mira. pra trocar de arma, toca nela, lá embaixo. ajuste a sensibilidade geral da mira em **opções**; o ajuste extra do toque, tamanho e lugar dos botões e ajuda de mira ficam em **controles**.
 
 no iphone o safari não deixa site abrir em tela cheia, então usa **compartilhar > adicionar à tela de início**. e se der, cria a sala por um pc, porque a partida roda em quem criou.
 

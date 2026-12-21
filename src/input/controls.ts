@@ -111,7 +111,7 @@ export class Controls implements LocalInput {
 
   /** Dedo arrastando a mira, em pixels. */
   drag(x: number, y: number): void {
-    this.turn(x, y, RADIANS_PER_DRAG * this.touchSensitivity * this.grip);
+    this.turn(x, y, RADIANS_PER_DRAG * this.sensitivity * this.touchSensitivity * this.grip);
   }
 
   /** Aperta um botão da tela, e segura até o `lift`. */

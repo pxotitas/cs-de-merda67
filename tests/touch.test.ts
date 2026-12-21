@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aimGrip } from '../src/input/aimGrip';
+import { Controls } from '../src/input/controls';
 import { readStick } from '../src/input/stick';
 import { cleanLayout, DEFAULT_LAYOUT, placeButton, TOUCH_BUTTON_NAMES } from '../src/input/touchLayout';
 import { box } from '../src/pieces/geometry';
@@ -35,6 +36,28 @@ describe('lugar dos botões', () => {
   it('lixo salvo volta pro padrão', () => {
     expect(cleanLayout('oi')).toEqual(DEFAULT_LAYOUT);
     expect(cleanLayout({ scale: 99, sensitivity: 'x', moved: { fire: [1], jump: [30, 40], nada: [1, 2] } })).toEqual({ ...DEFAULT_LAYOUT, scale: 1.6, moved: { jump: [30, 40] } });
+  });
+});
+
+describe('sensibilidade do toque', () => {
+  it('combina a sensibilidade geral com o ajuste extra do toque', () => {
+    const yawAfterDrag = (sensitivity: number, touchSensitivity: number) => {
+      const controls = Object.create(Controls.prototype) as Controls;
+      Object.assign(controls, {
+        look: { yaw: 0, pitch: 0 },
+        lookedAt: 0,
+        sensitivity,
+        touchSensitivity,
+        grip: 1,
+        zoom: 1,
+        selfie: false,
+      });
+      controls.drag(100, 0);
+      return controls.look.yaw;
+    };
+
+    expect(yawAfterDrag(2, 1)).toBeCloseTo(yawAfterDrag(1, 1) * 2);
+    expect(yawAfterDrag(1, 2)).toBeCloseTo(yawAfterDrag(1, 1) * 2);
   });
 });
 
