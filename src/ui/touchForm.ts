@@ -32,10 +32,11 @@ export class TouchForm {
 
   show(): void {
     const { scale, sensitivity, opacity, lockRange, targetLock, assist } = this.pad.layout;
-    for (const [input, value] of [[this.scale, scale], [this.sensitivity, sensitivity], [this.opacity, opacity], [this.lockRange, lockRange]] as const) {
+    for (const [input, value] of [[this.scale, scale], [this.sensitivity, sensitivity], [this.opacity, opacity]] as const) {
       input.valueAsNumber = value;
       find(`output[for="${input.id}"]`).textContent = `${Math.round(value * 100)}%`;
     }
+    find('output[for="touch-lock-range"]').textContent = `${Math.round(lockRange)} m`;
     this.assist.checked = assist;
     this.targetLock.checked = targetLock;
   }
