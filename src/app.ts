@@ -236,6 +236,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       };
       const target = selectTarget(session.world, eye, forward, enemies(), targetId, touch.layout.lockRange);
       targetId = target?.id ?? null;
+      touch.setTargetFound(target !== null);
       if (target) {
         const wanted = lookAtTarget(eye, target);
         const turn = Math.atan2(Math.sin(wanted.yaw - controls.look.yaw), Math.cos(wanted.yaw - controls.look.yaw));
@@ -245,6 +246,7 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
       }
     } else {
       targetId = null;
+      touch?.setTargetFound(false);
     }
     const look = { yaw: controls.look.yaw + combat.kickYaw + driver.swing(session.before, player, session.alpha, dt), pitch: controls.look.pitch + combat.kickPitch };
     playerCamera.update(camera, session.before, player, session.alpha, session.correction, look, combat.health <= 0, dt);
