@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { aimGrip } from '../src/input/aimGrip';
 import { Controls } from '../src/input/controls';
 import { readStick } from '../src/input/stick';
+import { lookAtTarget, selectTarget } from '../src/input/targetLock';
 import { cleanLayout, DEFAULT_LAYOUT, placeButton, TOUCH_BUTTON_NAMES } from '../src/input/touchLayout';
 import { box } from '../src/pieces/geometry';
 import { splitColliders } from '../src/sim/world';
@@ -76,5 +77,33 @@ describe('ajuda de mira do toque', () => {
 
   it('não entrega quem está atrás da parede', () => {
     expect(aimGrip(splitColliders([box(4, 3, 0.5, 0, 0, -3)]), eye, ahead, [enemy])).toBe(1);
+  });
+});
+
+describe('trava de alvo', () => {
+  const eye = { x: 0, y: 1.62, z: 0 };
+  const forward = { x: 0, y: 0, z: -1 };
+  const open = splitColliders([]);
+  const enemy = { id: 1, x: 0.3, y: 0, z: -10, crouched: false, dead: false };
+
+  it('escolhe o inimigo visível mais perto do centro da mira', () => {
+    expect(selectTarget(open, eye, forward, [{ ...enemy, id: 2, x: 3 }, enemy], null, 45)?.id).toBe(1);
+  });
+
+  it('mantém o alvo atual e troca quando ele morre ou some', () => {
+    expect(selectTarget(open, eye, forward, [enemy, { ...enemy, id: 2, x: 0.1 }], 1, 45)?.id).toBe(1);
+    expect(selectTarget(open, eye, forward, [{ ...enemy, dead: true }, { ...enemy, id: 2 }], 1, 45)?.id).toBe(2);
+  });
+
+  it('não seleciona inimigo longe, fora do cone ou atrás da parede', () => {
+    expect(selectTarget(open, eye, forward, [{ ...enemy, z: -60 }], null, 45)).toBeNull();
+    expect(selectTarget(open, eye, forward, [{ ...enemy, x: 9 }], null, 45)).toBeNull();
+    const wall = splitColliders([box(4, 3, 0.5, 0, 0, -3)]);
+    expect(selectTarget(wall, eye, forward, [enemy], null, 45)).toBeNull();
+  });
+
+  it('calcula yaw e pitch até o centro do alvo', () => {
+    expect(lookAtTarget(eye, enemy).yaw).toBeCloseTo(-Math.atan2(0.3, 10));
+    expect(lookAtTarget(eye, enemy).pitch).toBeCloseTo(0);
   });
 });
