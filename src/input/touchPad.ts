@@ -88,6 +88,10 @@ export class TouchPad {
     button.ariaPressed = String(this.lockOn);
   }
 
+  setTargetFound(found: boolean): void {
+    find('#touch-lock').classList.toggle('target-found', found && this.lockOn);
+  }
+
   /** Desliga o que ficou ligado com um toque, como agachar e mirar. */
   unlatch(): void {
     for (const action of [...this.latched]) this.toggle(action);
