@@ -38,9 +38,11 @@ body.touch :is(button, label, summary) {
   display: grid;
   place-items: center;
   padding: 0;
-  background: rgb(12 6 5 / 0.5);
+  border: 1px solid rgb(244 233 210 / 0.28);
+  background: rgb(12 6 5 / 0.62);
+  box-shadow: inset 0 1px rgb(244 233 210 / 0.12), 0 2px 8px rgb(0 0 0 / 0.3);
   clip-path: var(--notch);
-  transition: none;
+  transition: background-color 100ms steps(3, end), transform 100ms steps(3, end);
 }
 
 #touch [data-touch] {
@@ -50,10 +52,35 @@ body.touch :is(button, label, summary) {
 
 #touch button.on {
   background: var(--accent);
+  border-color: var(--accent);
+  transform: scale(0.94);
 }
 
 #touch button.on svg {
   fill: var(--ground);
+}
+
+#touch-top button {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+#touch-top button:active:enabled {
+  background: var(--raised-hover);
+  transform: scale(0.94);
+}
+
+#touch-top button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+#touch-top button.on svg {
+  fill: var(--ground);
+}
+
+#touch-top button:disabled {
+  opacity: 0.35;
 }
 
 #touch [data-touch='fire']:not(.on) {
@@ -482,4 +509,24 @@ body.touch #race-speed {
   body.touch #chat {
     top: 176px;
   }
+}
+
+
+/* opções de toque: controles maiores e fáceis de alcançar com o polegar */
+body.touch .touch-only .slider {
+  padding: 10px 0;
+}
+
+body.touch .touch-only .check {
+  min-height: 52px;
+  padding: 4px 0;
+}
+
+body.touch .touch-only #touch-arrange {
+  width: 100%;
+  min-height: 50px;
+}
+
+body.touch #touch-lock {
+  box-shadow: inset 0 1px rgb(244 233 210 / 0.16), 0 0 0 1px rgb(255 226 26 / 0.12), 0 2px 8px rgb(0 0 0 / 0.35);
 }
