@@ -38,6 +38,10 @@ describe('lugar dos botões', () => {
     expect(cleanLayout('oi')).toEqual(DEFAULT_LAYOUT);
     expect(cleanLayout({ scale: 99, sensitivity: 'x', moved: { fire: [1], jump: [30, 40], nada: [1, 2] } })).toEqual({ ...DEFAULT_LAYOUT, scale: 1.6, moved: { jump: [30, 40] } });
   });
+
+  it('limita alcance e opacidade e respeita target lock desligado', () => {
+    expect(cleanLayout({ opacity: 2, lockRange: 4, targetLock: false })).toEqual({ ...DEFAULT_LAYOUT, opacity: 1, lockRange: 10, targetLock: false });
+  });
 });
 
 describe('sensibilidade do toque', () => {
