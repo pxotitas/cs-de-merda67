@@ -36,6 +36,7 @@ export class TouchForm {
       input.valueAsNumber = value;
       find(`output[for="${input.id}"]`).textContent = `${Math.round(value * 100)}%`;
     }
+    this.lockRange.valueAsNumber = lockRange;
     find('output[for="touch-lock-range"]').textContent = `${Math.round(lockRange)} m`;
     this.assist.checked = assist;
     this.targetLock.checked = targetLock;
