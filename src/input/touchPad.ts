@@ -17,6 +17,8 @@ interface Finger {
 export class TouchPad {
   /** Nesta arma mirar liga e desliga com um toque. Nas outras, vale enquanto o dedo está nela. */
   aimStays: () => boolean = () => false;
+  onTargetLock: (on: boolean) => void = () => {};
+  private lockOn = false;
   layout = loadLayout();
   private editing = false;
   private readonly root = find<HTMLElement>('#touch');
@@ -47,6 +49,11 @@ export class TouchPad {
     find('#touch-pause').addEventListener('click', () => controls.pause());
     find('#touch-turn-pause').addEventListener('click', () => controls.pause());
     find('#touch-camera').addEventListener('click', () => this.tap('camera'));
+    find<HTMLButtonElement>('#touch-lock').addEventListener('click', () => {
+      if (!this.layout.targetLock) return;
+      this.setTargetLock(!this.lockOn);
+      this.onTargetLock(this.lockOn);
+    });
     find('#touch-chat').addEventListener('click', () => this.tap('chat'));
     find('#touch-scoreboard').addEventListener('click', () => this.toggle('scoreboard'));
     find('#touch-done').addEventListener('click', () => this.edit(false));
@@ -60,12 +67,25 @@ export class TouchPad {
     this.layout = layout;
     this.controls.touchSensitivity = layout.sensitivity;
     if (save) saveLayout(layout);
+    const lockButton = find<HTMLButtonElement>('#touch-lock');
+    lockButton.disabled = !layout.targetLock;
+    if (!layout.targetLock && this.lockOn) {
+      this.setTargetLock(false);
+      this.onTargetLock(false);
+    }
     this.arrange();
   }
 
   /** Relê o que está salvo, quando a conta trouxe outro arranjo. */
   refresh(): void {
     this.setLayout(loadLayout(), false);
+  }
+
+  setTargetLock(on: boolean): void {
+    this.lockOn = on && this.layout.targetLock;
+    const button = find<HTMLButtonElement>('#touch-lock');
+    button.classList.toggle('on', this.lockOn);
+    button.ariaPressed = String(this.lockOn);
   }
 
   /** Desliga o que ficou ligado com um toque, como agachar e mirar. */
@@ -78,6 +98,10 @@ export class TouchPad {
     for (const finger of this.fingers.values()) finger.end();
     this.fingers.clear();
     this.unlatch();
+    if (this.lockOn) {
+      this.setTargetLock(false);
+      this.onTargetLock(false);
+    }
   }
 
   /** Arrastar os botões em vez de jogar. */
@@ -93,7 +117,7 @@ export class TouchPad {
     if (clientWidth === 0) return;
     for (const [name, button] of this.buttons) {
       const { right, bottom, side } = placeButton(name, this.layout, clientWidth, clientHeight);
-      Object.assign(button.style, { width: `${side}px`, height: `${side}px`, right: `${right - side / 2}px`, bottom: `${bottom - side / 2}px` });
+      Object.assign(button.style, { width: `${side}px`, height: `${side}px`, right: `${right - side / 2}px`, bottom: `${bottom - side / 2}px`, opacity: String(this.layout.opacity) });
     }
   }
 
