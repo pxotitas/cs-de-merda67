@@ -145,6 +145,8 @@ ideias que ficaram de fora: passar o host pra outra pessoa quando ele sai.
 - [x] gráfico baixo e sem sombra por padrão no toque
 - [x] tamanho, lugar dos botões e sensibilidade na página de controles
 - [x] ajuda de mira leve, que dá pra desligar
+- [x] target lock mobile: câmera acompanha inimigo vivo e visível, com troca automática de alvo
+- [x] ajustes mobile: alcance da trava e opacidade dos botões
 - [x] testar em aparelho de verdade: android, iphone e tablet, com fps. só foi testado simulando toque no computador
 
 ## fase 7: personagens ovelha
