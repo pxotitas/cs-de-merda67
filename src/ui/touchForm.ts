@@ -7,7 +7,7 @@ export class TouchForm {
   private readonly scale = this.slider('#touch-scale', SCALE_RANGE, (scale) => ({ scale }));
   private readonly sensitivity = this.slider('#touch-sensitivity', SENSITIVITY_RANGE, (sensitivity) => ({ sensitivity }));
   private readonly opacity = this.slider('#touch-opacity', OPACITY_RANGE, (opacity) => ({ opacity }));
-  private readonly lockRange = this.slider('#touch-lock-range', LOCK_RANGE, (lockRange) => ({ lockRange }));
+  private readonly lockRange = this.slider('#touch-lock-range', LOCK_RANGE, (lockRange) => ({ lockRange }), 1);
   private readonly targetLock = find<HTMLInputElement>('#touch-target-lock');
   private readonly assist = find<HTMLInputElement>('#touch-assist');
 
@@ -18,9 +18,9 @@ export class TouchForm {
     this.show();
   }
 
-  private slider(id: string, [min, max]: readonly [number, number], part: (value: number) => Partial<TouchLayout>): HTMLInputElement {
+  private slider(id: string, [min, max]: readonly [number, number], part: (value: number) => Partial<TouchLayout>, step = 0.05): HTMLInputElement {
     const input = find<HTMLInputElement>(id);
-    Object.assign(input, { min, max, step: 0.05 });
+    Object.assign(input, { min, max, step });
     input.addEventListener('input', () => this.change(part(input.valueAsNumber)));
     return input;
   }
