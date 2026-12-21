@@ -104,6 +104,6 @@ describe('trava de alvo', () => {
 
   it('calcula yaw e pitch até o centro do alvo', () => {
     expect(lookAtTarget(eye, enemy).yaw).toBeCloseTo(-Math.atan2(0.3, 10));
-    expect(lookAtTarget(eye, enemy).pitch).toBeCloseTo(0);
+    expect(lookAtTarget(eye, enemy).pitch).toBeCloseTo(Math.atan2(-0.72, Math.hypot(0.3, 10)));
   });
 });
