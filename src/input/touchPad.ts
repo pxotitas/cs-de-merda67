@@ -86,6 +86,7 @@ export class TouchPad {
     const button = find<HTMLButtonElement>('#touch-lock');
     button.classList.toggle('on', this.lockOn);
     button.ariaPressed = String(this.lockOn);
+    if (!this.lockOn) button.classList.remove('target-found');
   }
 
   setTargetFound(found: boolean): void {
