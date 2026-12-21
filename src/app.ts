@@ -8,6 +8,7 @@ import { traceShot } from './combat/trace';
 import { CombatPresenter } from './combatPresenter';
 import { keyName, type Bindings } from './input/bindings';
 import { aimGrip } from './input/aimGrip';
+import { lookAtTarget, selectTarget } from './input/targetLock';
 import { Controls } from './input/controls';
 import { TouchPad } from './input/touchPad';
 import { FrameLoop } from './loop';
@@ -28,6 +29,7 @@ import { MODES, respawnsIn, type MatchRules } from './session/match';
 import type { Session, SessionHooks } from './session/session';
 import { currentWeapon, spreadOf } from './sim/combat';
 import { PLAYER } from './sim/config';
+import { heightOf } from './sim/player';
 import type { World } from './sim/types';
 import { createSolo } from './session/solo';
 import { canSee } from './sight';
@@ -166,6 +168,8 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   let viewpoint: (typeof VIEWPOINTS)[number] = 'primeira';
   let shownZoom = 1;
   let aiming = 0;
+  let targetLockOn = false;
+  let targetId: number | null = null;
 
   const presenter = new CombatPresenter(stage, audio, feedback, () => ({
     map: session.map,
@@ -216,6 +220,34 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
     const { camera } = stage;
     const { combat, player } = session;
     driver.recenter(player, controls.look, controls.lookedAt, dt);
+    const lockEnabled = Boolean(touch?.layout.targetLock && targetLockOn && started && combat.health > 0 && !isRiding(player) && player.sitting < 0);
+    if (lockEnabled && touch) {
+      const mix = (a: number, b: number) => a + (b - a) * session.alpha;
+      const eye = {
+        x: mix(session.before.x, player.x) + session.correction.x,
+        y: mix(session.before.y + heightOf(session.before), player.y + heightOf(player)) - PLAYER.eyeBelowTop + session.correction.y,
+        z: mix(session.before.z, player.z) + session.correction.z,
+      };
+      const cosine = Math.cos(controls.look.pitch);
+      const forward = {
+        x: -Math.sin(controls.look.yaw) * cosine,
+        y: Math.sin(controls.look.pitch),
+        z: -Math.cos(controls.look.yaw) * cosine,
+      };
+      const target = selectTarget(session.world, eye, forward, enemies(), targetId, touch.layout.lockRange);
+      targetId = target?.id ?? null;
+      touch.setTargetFound(target !== null);
+      if (target) {
+        const wanted = lookAtTarget(eye, target);
+        const turn = Math.atan2(Math.sin(wanted.yaw - controls.look.yaw), Math.cos(wanted.yaw - controls.look.yaw));
+        const ease = 1 - Math.exp(-12 * dt);
+        controls.look.yaw += turn * ease;
+        controls.look.pitch += (wanted.pitch - controls.look.pitch) * ease;
+      }
+    } else {
+      targetId = null;
+      touch?.setTargetFound(false);
+    }
     const look = { yaw: controls.look.yaw + combat.kickYaw + driver.swing(session.before, player, session.alpha, dt), pitch: controls.look.pitch + combat.kickPitch };
     playerCamera.update(camera, session.before, player, session.alpha, session.correction, look, combat.health <= 0, dt);
     const ride = driver.passengerAt(player, others, session.world);
@@ -560,6 +592,10 @@ export async function createApp(settings: Settings, menu: Menu, audio: GameAudio
   };
   controls.onCamera = () => {
     viewpoint = VIEWPOINTS[(VIEWPOINTS.indexOf(viewpoint) + 1) % VIEWPOINTS.length];
+  };
+  if (touch) touch.onTargetLock = (on) => {
+    targetLockOn = on;
+    if (!on) targetId = null;
   };
   controls.onDrop = () => session.trade('drop', 0);
   controls.onArsenal = () => {
