@@ -12,10 +12,7 @@ import { createBlockMaterial, applyLook, type Lighting, type Look } from './bloc
 import type { RideMeshes } from './rideMeshes';
 import type { Death } from './deathPose';
 import { modelOf, pairOffset, weaponGeometry } from './weaponMesh';
-import { createNameTag, disposeNameTag } from './nameTag';
-
-/** Nome de inimigo só aparece com a mira quase em cima dele. */
-const AIM_COSINE = Math.cos(0.05);
+import { createNameTag, disposeNameTag, shouldShowNameTag } from './nameTag';
 
 interface Avatar {
   root: Group;
@@ -102,7 +99,7 @@ export class Avatars {
     for (const id of [...this.avatars.keys()]) this.remove(id);
   }
 
-  update(views: readonly RemoteView[], members: readonly Member[], own: { id: number; team: Team }, eye: Vector3, forward: Vector3, dt: number, spots: readonly SitSpot[] = [], hidden: ReadonlySet<number> = new Set(), rides: Pick<RideMeshes, 'leanOf' | 'riderOf'> | null = null): void {
+  update(views: readonly RemoteView[], members: readonly Member[], own: { id: number; team: Team }, dt: number, spots: readonly SitSpot[] = [], hidden: ReadonlySet<number> = new Set(), rides: Pick<RideMeshes, 'leanOf' | 'riderOf'> | null = null): void {
     const present = new Set(views.map((view) => view.id));
     for (const id of [...this.avatars.keys()]) if (!present.has(id)) this.remove(id);
 
@@ -148,8 +145,7 @@ export class Avatars {
       body.rotation.set(lean?.pitch ?? 0, lean?.yaw ?? (rider && !armed ? rider.legs : view.yaw), 0, 'YXZ');
       shadow.visible = view.grounded && !view.dead && view.sitting < 0 && !lean && !rider;
       tag.position.y = (view.crouched ? PLAYER.crouchHeight : PLAYER.height) + 0.16;
-      const to = new Vector3(view.x, view.y + 1, view.z).sub(eye);
-      tag.visible = !view.dead && view.id !== own.id && (member.team === own.team || inKart(view) || to.normalize().dot(forward) > AIM_COSINE);
+      tag.visible = shouldShowNameTag(view, member.team, own);
     }
   }
 

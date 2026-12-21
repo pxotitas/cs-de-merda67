@@ -36,7 +36,7 @@ começou inspirado no counter-strike, mas a gente **não quer fazer um cs**. é 
 | corrida com fôlego, ligada por ctrl ou X | foi a dona que pediu o ctrl. um toque liga e outro desliga, pra ele não ficar segurado junto do W (ctrl+W fecha a aba). agora dá pra trocar nas teclas |
 | `keyboard.lock` só com o esc | assim o primeiro esc só pausa em tela cheia. pedir qualquer outra tecla desliga volume, brilho e atalhos no wayland |
 | jogar sozinho é ser host de uma sala vazia | é um caminho só pras regras, então o que funciona sozinho funciona na sala |
-| nome de inimigo só com a mira em cima | nome flutuando ia entregar a posição de todo mundo |
+| inimigos não mostram o nome nos modos de tiro; no kart, todos mostram | o nome no inimigo entrega a posição; no kart, os nomes ajudam a identificar quem está correndo |
 | shader próprio em vez dos materiais do three | a luz já vem gravada na malha, e sobra quase nada por pixel |
 | surf com controle mais forte que o ar comum | com a aceleração normal ninguém se segura na rampa, e aumentar em tudo ia estragar o tiroteio |
 | mapa espelhado em 180° | os dois times jogam exatamente nas mesmas condições |
