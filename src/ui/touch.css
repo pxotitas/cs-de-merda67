@@ -83,6 +83,10 @@ body.touch :is(button, label, summary) {
   opacity: 0.35;
 }
 
+#touch-top #touch-lock.target-found {
+  box-shadow: inset 0 0 0 2px var(--text), 0 0 12px rgb(255 226 26 / 0.35);
+}
+
 #touch [data-touch='fire']:not(.on) {
   background: rgb(150 18 20 / 0.62);
 }
