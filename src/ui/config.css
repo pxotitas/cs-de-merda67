@@ -1,0 +1,21 @@
+#corner { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 30; display: flex; gap: 8px; }
+#corner button { width: 44px; height: 44px; padding: 10px; display: grid; place-items: center; }
+#corner svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; }
+#menu[data-state='closed'] #corner { display: none; }
+#config { display: none; }
+#menu.configuring { --side: min(680px, 94vw, 94dvh); }
+#menu.configuring::after { content: ''; position: fixed; inset: 0; background: rgb(0 0 0 / 0.65); z-index: 20; }
+#menu.configuring #config,
+#menu.configuring .page:not([hidden]) {
+  position: fixed; left: 50%; translate: -50% 0; width: var(--side); margin: 0; box-sizing: border-box; z-index: 21;
+}
+#menu.configuring #config { display: block; top: calc(50% - var(--side) / 2); height: 124px; padding: 10px 14px; overflow: hidden; }
+#config header { display: flex; justify-content: space-between; align-items: center; }
+#config h2 { margin: 0; font-family: var(--display); color: var(--accent); }
+#config nav { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; }
+#config nav button { white-space: nowrap; }
+#config nav [aria-current] { background: var(--accent); color: var(--ground); }
+#menu.configuring .page:not([hidden]) {
+  top: calc(50% - var(--side) / 2 + 124px); height: calc(var(--side) - 124px); overflow-y: auto; align-content: start;
+}
+#menu #bar { padding-right: 124px; }

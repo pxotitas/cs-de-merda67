@@ -1,8 +1,11 @@
+import './config.css';
 import { find } from './dom';
 
 /** home: tela inicial. paused: por cima do jogo parado. closed: jogando. */
 export type MenuState = 'home' | 'paused' | 'closed';
 export type Page = 'play-page' | 'create' | 'join-page' | 'arsenal' | 'wardrobe' | 'account' | 'options' | 'aim' | 'keys' | 'credits';
+
+export const CONFIG_PAGES: readonly Page[] = ['options', 'aim', 'keys', 'account', 'credits'];
 
 export class Menu {
   private readonly root = find<HTMLElement>('#menu');
@@ -53,6 +56,7 @@ export class Menu {
   openPage(page: Page): void {
     this.root.dataset.page = page;
     for (const inner of ['create', 'join-page'] as const) find<HTMLElement>(`#${inner}`).hidden = page !== inner;
+    this.root.classList.toggle('configuring', CONFIG_PAGES.includes(page));
     this.root.scrollTop = 0;
     for (const tab of this.tabs) {
       const open = tab.dataset.page === page;

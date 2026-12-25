@@ -10,13 +10,13 @@ import { createGate } from './account/gate';
 import type { App } from './app';
 import { GameAudio } from './audio/audio';
 import { isTouch } from './browser/device';
-import { canFullscreen, isFullscreen, setFullscreen } from './browser/fullscreen';
 import { mapFromLink, rememberMap, rememberRoom, roomFromLink, shareLink } from './browser/link';
 import { findMap, MAPS, mapsFor } from './map';
 import { cleanCode } from './net/code';
 import { CrosshairForm } from './ui/crosshairForm';
 import { find } from './ui/dom';
 import { fillCredits } from './ui/credits';
+import { bindCorner } from './ui/corner';
 import { bindEscape } from './ui/escapeKey';
 import { AccountPanel } from './ui/accountPanel';
 import { showFailure } from './ui/failure';
@@ -57,6 +57,8 @@ async function start(): Promise<void> {
     () => app?.leave(),
   );
 
+  bindCorner(menu);
+
   /** Espera um instante pra imagem de fundo trocar antes de montar o mapa. */
   const prepare = () => {
     menu.setBusy(true);
@@ -74,17 +76,8 @@ async function start(): Promise<void> {
     if (app) prepare();
   });
 
-  const fullscreenButton = find<HTMLButtonElement>('#toggle-fullscreen');
-  fullscreenButton.hidden = !canFullscreen;
-  const toggleFullscreen = () => {
-    setFullscreen(!isFullscreen()).catch(() => menu.say('o navegador não deixou abrir em tela cheia.'));
-  };
-  fullscreenButton.addEventListener('click', toggleFullscreen);
   const toast = new Toast();
   if (!isTouch) bindEscape(toast, () => audio.play('ui_ask', { gain: 0.5 }));
-  document.addEventListener('fullscreenchange', () => {
-    fullscreenButton.textContent = isFullscreen() ? 'sair da tela cheia' : 'tela cheia';
-  });
   find('#share').addEventListener('click', async () => menu.say(await shareLink()));
 
   const account = new Account();

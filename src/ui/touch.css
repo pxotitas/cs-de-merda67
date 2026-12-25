@@ -392,10 +392,6 @@ body.touch #scoreboard {
 
 /* menu */
 
-body.touch #toggle-fullscreen {
-  display: none;
-}
-
 body.touch #menu {
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
