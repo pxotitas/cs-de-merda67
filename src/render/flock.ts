@@ -1,5 +1,5 @@
 import { dye, flat, hide, horn, plate, ring, square, tuft, type Knot } from './furry';
-import { arm, bandana, BODY_WOOL, ear, eye, face, fleece, HEAD_SIDE_WOOL, HEAD_WOOL, leg, limbs, purpleSheep, SIDE_WOOL, skull, wool } from './sheep';
+import { arm, bandana, BODY_WOOL, ear, eye, face, skullCap, fleece, HEAD_SIDE_WOOL, HEAD_WOOL, leg, limbs, purpleSheep, SIDE_WOOL, skull, wool } from './sheep';
 import { both, loosen, type Prop, type Vec } from './prop';
 
 export const sides = (make: (s: number) => Vec[]): Vec[] => [-1, 1].flatMap(make);
@@ -14,7 +14,7 @@ export const forelock = (): Prop => hide('head', 'lã', [...sides((s): Vec[] => 
 export const beard = (length: number): Prop => loosen('dangle', [0, -0.01, -0.3], [hide('head', 'lã', [...sides((s): Vec[] => [[s * 0.07, -0.0, -0.4], [s * 0.08, -0.01, -0.22], [s * 0.04, -length * 0.6, -0.39]]), [0, -length, -0.4], [0, -length * 0.7, -0.3]])])[0];
 
 /** Cabeça de quem não tem lã: nuca coberta, chifre, orelha e olho. */
-export const bareHead = (lids?: Parameters<typeof face>[0]): Prop[] => [...face(lids), hide('head', 'pelo', [...sides((s): Vec[] => [[s * 0.15, 0.4, -0.1], [s * 0.15, 0.3, 0.12], [s * 0.1, 0.1, 0.12]]), [0, 0.42, 0.1]])];
+export const bareHead = (lids?: Parameters<typeof face>[0]): Prop[] => [...face(lids), skullCap()];
 
 export const horns = (path: (s: number) => Knot[]): Prop[] => both((s) => [horn('head', 'chifre', path(s))]);
 

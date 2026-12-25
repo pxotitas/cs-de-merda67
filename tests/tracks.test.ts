@@ -15,9 +15,9 @@ const TIGHTEST = 11;
 /** Altura que separa dois trechos que se cruzam. */
 const STOREY = 4.5;
 
-it('são dez pistas, e nenhuma entra nos outros modos', () => {
-  expect(TRACKS).toHaveLength(10);
-  expect(new Set(TRACKS.map(({ id }) => id)).size).toBe(10);
+it('são doze pistas, e nenhuma entra nos outros modos', () => {
+  expect(TRACKS).toHaveLength(12);
+  expect(new Set(TRACKS.map(({ id }) => id)).size).toBe(12);
   for (const track of TRACKS) expect(MAPS).not.toContain(track);
 });
 

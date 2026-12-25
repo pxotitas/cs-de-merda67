@@ -67,6 +67,9 @@ export const skull = (): Prop[] => [
   ]),
 ];
 
+export const skullCap = (): Prop =>
+  hide('head', 'pelo', [-1, 1].flatMap((s): Vec[] => [[s * 0.15, 0.4, -0.1], [s * 0.155, 0.34, 0.11], [s * 0.12, 0.1, 0.14], [s * 0.15, 0.16, -0.02], [s * 0.1, 0.44, 0.04], [s * 0.05, 0.43, -0.12]]));
+
 const dressed = (bone: Bone, color: Color | undefined, points: readonly Vec[]) => (color ? flat(bone, color, points) : hide(bone, 'pelo', points));
 
 const HOOF = 0.15;

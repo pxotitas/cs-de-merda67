@@ -47,6 +47,12 @@ const LIFT = 0.16;
 export const GRID = { first: 5, gap: 3.4, lane: 2.4 };
 const SLOTS = 10;
 
+/** Miudeza que todo campo aberto ganha. */
+const MEADOW: readonly Scatter[] = [
+  { count: 40, room: 0.8, from: 0.5, to: 14, make: (at) => ({ kind: 'bush', at, size: 1 }) },
+  { count: 22, room: 1.4, from: 1, to: 22, make: (at, _, random) => ({ kind: 'rock', at, size: [1 + random(), 0.6 + random(), 1 + random()] }) },
+];
+
 /** Largada em duas filas, atrás da linha. */
 function gridOf(track: Track): Spawn[] {
   return Array.from({ length: SLOTS }, (_, i): Spawn => {
@@ -89,7 +95,8 @@ export function circuit({ id, name, about, track: flat, look, ground, air, scatt
   const track = new Track(plan);
   const reach = (axis: 'x' | 'z') => Math.ceil(Math.max(...track.spots.map((spot) => Math.abs(spot[axis]))) + MARGIN);
   BOX_ROWS.set(id, boxes);
-  const around = [...pieces.map(spaced), ...scatter.flatMap((one, i) => sprinkle(track, { ...one, count: Math.round(one.count * STRETCH.crowd) }, i + 1))].map((piece) => ({ ...piece, steady: true }));
+  const details = ground === 'grass_top' && !indoor ? [...scatter, ...MEADOW] : scatter;
+  const around = [...pieces.map(spaced), ...details.flatMap((one, i) => sprinkle(track, { ...one, count: Math.round(one.count * STRETCH.crowd) }, i + 1))].map((piece) => ({ ...piece, steady: true }));
   return {
     id,
     name,
