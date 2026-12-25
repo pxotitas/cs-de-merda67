@@ -15,6 +15,6 @@ const LARGE = 4;
 export const blockCut = ({ size, cut }: Pick<Block, 'size' | 'cut'>): number => cut ?? (Math.max(...size) >= LARGE ? 0 : DEFAULT_CUT);
 
 export const block: PieceKind<Block> = {
-  colliders: ({ size: [w, h, d] }) => [box(w, h, d)],
+  colliders: ({ size: [w, h, d], material }) => (material === 'water' ? [] : [box(w, h, d)]),
   build: (piece) => [{ geometry: chamferBox(...piece.size, blockCut(piece)), material: piece.material }],
 };
