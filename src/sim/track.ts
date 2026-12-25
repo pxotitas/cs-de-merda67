@@ -89,7 +89,10 @@ export class Track {
       const four = [at(i - 1), at(i), at(i + 1), at(i + 2)];
       for (let k = 0; k < FINE; k++) {
         const along = (axis: 0 | 1 | 2) => bend(four[0][axis] ?? 0, four[1][axis] ?? 0, four[2][axis] ?? 0, four[3][axis] ?? 0, k / FINE);
-        fine.push([along(0), along(2), along(1)]);
+        const [from, to] = [four[1][2] ?? 0, four[2][2] ?? 0];
+        // a curva passava do ponto antes da subida e afundava o asfalto no chão
+        const height = Math.min(Math.max(along(2), Math.min(from, to)), Math.max(from, to));
+        fine.push([along(0), height, along(1)]);
       }
     }
     const { places, step } = spread(relax(spread(fine).places));
