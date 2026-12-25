@@ -24,6 +24,8 @@ const CHUNK = 14;
 const GROUND_CELL = 4;
 /** Fora do muro: pedaços grandes, porque quase sempre estão tampados. */
 const OUTER_CHUNK = 90;
+/** A curva da pista passa um pouco do ponto mais alto do traçado. */
+const ROAD_OVERSHOOT = 1.5;
 const OUTER_CELL = 20;
 const OUTER_REACH = 160;
 
@@ -98,7 +100,8 @@ function groupOf(objects: Object3D[]): Group {
 /** Face virada pra fora de tudo onde o jogador pode estar: ninguém nunca vê. */
 function facesAway(map: GameMap) {
   const [x, z] = map.halfSize;
-  const top = Math.max(...map.spawns.map((s) => s.y)) + 14;
+  const roads = map.pieces.flatMap((p) => (p.kind === 'track' ? p.plan.points.map(([, , y = 0]) => y * ROAD_OVERSHOOT) : []));
+  const top = Math.max(...map.spawns.map((s) => s.y), ...roads) + 14;
   const bottom = map.ground ? 0 : map.voidY;
   return (p: readonly number[], n: readonly number[]) =>
     (n[0] > 0 ? x : -x) * n[0] + (n[1] > 0 ? top : bottom) * n[1] + (n[2] > 0 ? z : -z) * n[2] <
