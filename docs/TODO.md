@@ -164,3 +164,5 @@ regras que continuam: o lugar de acertar não muda, a cor do time aparece de fre
 ## bugs conhecidos
 
 nenhum por enquanto. se achar um, anota aqui o que você fez, o que aconteceu, o que devia acontecer e a posição do F3.
+
+- `kart-oasis` e `kart-bosque` usam por enquanto a música e a foto do curral. falta fazer as próprias.
