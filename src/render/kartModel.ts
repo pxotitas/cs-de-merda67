@@ -22,6 +22,7 @@ export function kartGeometry(paint: Color): BufferGeometry {
     ...solid('grafite', chamferBox(1.1, 0.12, 0.14, 0.04, 0, 0.2, -1.06), chamferBox(1.0, 0.12, 0.14, 0.04, 0, 0.26, 1.0), chamferBox(0.6, 0.5, 0.12, 0.04, 0, 0.34, 0.5), chamferBox(0.56, 0.08, 0.5, 0.03, 0, 0.32, 0.22)),
     ...solid('ferro', lathe([[0.07, 0], [0.09, 0.4]], 7).rotateX(Math.PI / 2 - 0.3).translate(-0.24, 0.42, 0.8), lathe([[0.07, 0], [0.09, 0.4]], 7).rotateX(Math.PI / 2 - 0.3).translate(0.24, 0.42, 0.8)),
     ...solid('preto', ...wheels.map(([x, z, radius, wide]) => wheel(x, z, radius, wide)), lathe([[0.17, -0.02], [0.17, 0.02]], 9).rotateX(1.05).translate(0, 0.72, -0.44)),
+    ...solid('ferro', lathe([[0.035, 0], [0.035, 0.44]], 6).rotateX(1.05).translate(0, 0.5, -0.82)),
     ...solid('branco', ...wheels.map(([x, z, radius, wide]) => hub(x, z, radius, wide)), chamferBox(0.34, 0.02, 0.34, 0.01, 0, 0.5, -0.72)),
   ]);
 }
