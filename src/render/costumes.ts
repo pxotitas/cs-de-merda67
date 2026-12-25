@@ -3,13 +3,13 @@ import { bareHead, beard, curl, forelock, goatHorns, horns, kidHorns, sides, tai
 import { dye, flat, hide, horn, plate, ring, square, type Knot } from './furry';
 import type { Color } from './palette';
 import { both, loosen, type Prop, type Vec } from './prop';
-import { bandana, ear, eye, face, fleece, HEAD_SIDE_WOOL, HEAD_WOOL, limbs, skull, wool } from './sheep';
+import { bandana, ear, eye, face, fleece, HEAD_SIDE_WOOL, HEAD_WOOL, limbs, skull, skullCap, wool } from './sheep';
 
 /** Sólido de revolução em pé na cabeça: pares de altura e raio. */
 export const turned = (bone: Bone, color: Color, levels: readonly (readonly [y: number, radius: number])[], x = 0, z = -0.03, count = 8): Prop =>
   flat(bone, color, levels.flatMap(([y, radius]) => ring(count, y, radius, x, z)));
 /** Lã da cabeça sem o topete, pra caber chapéu. */
-export const underHat = (): Prop[] => wool('head', [HEAD_WOOL[2]], []);
+export const underHat = (): Prop[] => [skullCap(), ...wool('head', [HEAD_WOOL[2]], [])];
 export const fluffyHead = (): Prop[] => wool('head', HEAD_WOOL, HEAD_SIDE_WOOL);
 export const sheepBody = (): Prop[] => [...fleece(), ...bandana()];
 /** Casaco justo por cima do tronco. */
