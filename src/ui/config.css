@@ -1,6 +1,6 @@
-#corner { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 30; display: flex; gap: 8px; }
-#corner button { width: 44px; height: 44px; padding: 10px; display: grid; place-items: center; }
-#corner svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; }
+#corner { position: fixed; top: calc(12px + env(safe-area-inset-top, 0px)); right: 12px; z-index: 30; display: flex; align-items: center; gap: 8px; }
+#corner button { display: grid; flex: 0 0 44px; place-items: center; width: 44px; height: 44px; padding: 10px; line-height: 0; }
+#corner svg { display: block; width: 22px; height: 22px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #menu[data-state='closed'] #corner { display: none; }
 #config { display: none; }
 #menu.configuring { --side: min(680px, 94vw, 94dvh); }
